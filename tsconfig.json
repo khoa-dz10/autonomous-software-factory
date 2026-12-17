@@ -1,0 +1,17 @@
+{
+    "compilerOptions":  {
+                            "target":  "ES2022",
+                            "module":  "ES2022",
+                            "strict":  true,
+                            "outDir":  "dist",
+                            "lib":  [
+                                        "ES2022",
+                                        "DOM"
+                                    ],
+                            "noEmitOnError":  true,
+                            "rootDir":  "frontend"
+                        },
+    "include":  [
+                    "frontend/**/*.ts"
+                ]
+}

@@ -1,0 +1,17 @@
+{
+  "name": "studio",
+  "version": "1.0.0",
+  "description": "Run: python app.py Open: http://127.0.0.1:8765 Local-only MVP. Creates project scaffolds and displays development stages. AI integration and stage editing are future work.",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "typescript": "^7.0.2"
+  }
+}

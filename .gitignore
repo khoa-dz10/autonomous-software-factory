@@ -1,0 +1,6 @@
+node_modules/
+__pycache__/
+src-tauri/target/
+*.sqlite3
+*.sqlite3-*
+dist/
