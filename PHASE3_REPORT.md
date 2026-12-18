@@ -12,3 +12,6 @@
 - Windows debug build completed in 94.10 seconds.
 - UI regression completed in 23.93 seconds: saved draft, restarted, retrieved content; SQLite read-only query confirmed persistence. Workflow remained Plan and draft verified=false.
 - Draft entry is manual; automatic AI output provenance and verified test evidence remain pending.
+
+### Desktop self-test acceptance
+Checkpoint 8e8ffe8: TypeScript build and 29 Rust tests passed. Desktop UI rejected unapproved execution and returned accepted=true, passed=29, failed=0, exit_code=0, elapsed_ms=163112. Sampled linker working set reached 1327038464 bytes; not a measured peak. Previous 600s timeout did not recur. Cache reuse across repeated runs remains to be measured. Scope: Studio only; no external project evidence or live cloud verification.
