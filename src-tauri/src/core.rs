@@ -139,3 +139,8 @@ pub fn workflow_history(db:&rusqlite::Connection,name:&str)->Result<serde_json::
  Ok(serde_json::json!({"project":project,"stage":stage,"events":events}))
 }
 #[cfg(test)] mod restart_tests {use super::*;#[test] fn reopen(){let path=std::env::temp_dir().join(format!("studio-workflow-{}.sqlite3",std::process::id()));{let mut db=rusqlite::Connection::open(&path).unwrap();db.execute_batch("CREATE TABLE projects(name TEXT PRIMARY KEY COLLATE NOCASE); INSERT INTO projects VALUES('Alpha');").unwrap();persist_advance(&mut db,"Alpha",0,true,"approved design").unwrap();}{let db=rusqlite::Connection::open(&path).unwrap();let h=workflow_history(&db,"Alpha").unwrap();assert_eq!(h["stage"],1);assert_eq!(h["events"][0]["evidence"],"approved design");}std::fs::remove_file(path).unwrap();}}
+pub fn workflow_task(stage:i64)->Result<serde_json::Value,String>{
+ let phase=match WorkflowStage::from_index(stage)?{WorkflowStage::Design=>"design",WorkflowStage::Plan=>"plan",WorkflowStage::Implement=>"implement",WorkflowStage::Test=>"test",WorkflowStage::Review=>"review",WorkflowStage::Verify=>"verify",WorkflowStage::Done=>return Err("Workflow already complete".into())};
+ Ok(serde_json::json!({"phase":phase,"guidance":workflow_guidance(phase)?,"route":route_task(phase,"simple",0)?,"automatic_advance":false}))
+}
+#[cfg(test)] mod task_tests {use super::*;#[test] fn stage_routing(){assert_eq!(workflow_task(0).unwrap()["phase"],"design");assert_eq!(workflow_task(1).unwrap()["route"]["recommended"],"cloud");assert_eq!(workflow_task(2).unwrap()["route"]["recommended"],"local");assert_eq!(workflow_task(5).unwrap()["automatic_advance"],false);assert!(workflow_task(6).is_err());assert!(workflow_task(-1).is_err());}}
