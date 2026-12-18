@@ -91,3 +91,16 @@ pub fn cloud_status(provider:&str)->Result<serde_json::Value,String>{let endpoin
 
 #[cfg(test)] mod key_tests {use super::*;#[test] fn isolated_names(){assert_eq!(cloud_key_name("openai").unwrap(),"STUDIO_OPENAI_API_KEY");assert_eq!(cloud_key_name("openrouter").unwrap(),"STUDIO_OPENROUTER_API_KEY");assert!(cloud_key_name("other").is_err());}}
 
+impl Core {
+ pub fn workflow_source(&self,phase:&str)->Result<String,String>{
+  use std::io::Read;
+  let skill=WORKFLOW_SKILLS.iter().find(|(p,_)|*p==phase).map(|(_,s)|*s).ok_or("Unknown workflow phase")?;
+  let base=self.root.join("Skills/superpowers/skills").canonicalize().map_err(|_|"Skills unavailable")?;
+  let path=base.join(skill).join("SKILL.md").canonicalize().map_err(|_|"Skill unavailable")?;
+  if !path.starts_with(&base){return Err("Skill path outside registry".into());}
+  let mut bytes=Vec::new();std::fs::File::open(path).map_err(|_|"Skill read failed")?.take(32769).read_to_end(&mut bytes).map_err(|_|"Skill read failed")?;
+  if bytes.len()>32768{return Err("Skill exceeds size limit".into());}
+  String::from_utf8(bytes).map_err(|_|"Invalid skill encoding".into())
+ }
+}
+#[cfg(test)] mod source_tests {use super::*;#[test] fn rejects_unknown(){let c=Core::new("nonexistent-workspace");assert!(c.workflow_source("../bad").is_err());assert!(c.workflow_source("design").is_err());}}
