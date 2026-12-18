@@ -175,3 +175,15 @@ pub fn studio_test_command(root:&std::path::Path)->Result<std::process::Command,
  let mut cmd=std::process::Command::new(cargo);cmd.current_dir(studio).args(studio_test_args()).env("CARGO_HOME",root.join("Tools/cargo")).env("RUSTUP_HOME",root.join("Tools/rustup")).env("CARGO_NET_OFFLINE","true").env("CARGO_BUILD_JOBS","1");Ok(cmd)
 }
 #[cfg(test)] mod runner_command_tests {use super::*;#[test] fn fixed_command(){assert_eq!(studio_test_args()[0],"test");assert!(studio_test_args().contains(&"--offline"));assert!(studio_test_command(std::path::Path::new("missing-studio-root")).is_err());}}
+
+static TEST_RUN_LOCK:std::sync::Mutex<()>=std::sync::Mutex::new(());
+pub fn run_studio_tests(root:&std::path::Path)->Result<serde_json::Value,String>{
+ use std::io::Read;use std::process::Stdio;
+ let _guard=TEST_RUN_LOCK.try_lock().map_err(|_|"Test runner busy")?;
+ let mut child=studio_test_command(root)?.stdout(Stdio::piped()).stderr(Stdio::null()).spawn().map_err(|e|e.to_string())?;
+ let mut stdout=child.stdout.take().ok_or("Missing stdout")?;
+ let reader=std::thread::spawn(move||{let mut buf=[0u8;8192];let mut data=Vec::new();let mut overflow=false;loop{let n=stdout.read(&mut buf)?;if n==0{break;}if data.len()+n<=262144&&!overflow{data.extend_from_slice(&buf[..n]);}else{overflow=true;}}Ok::<_,std::io::Error>((data,overflow))});
+ let start=std::time::Instant::now();let status=loop{if let Some(s)=child.try_wait().map_err(|e|e.to_string())?{break s;}if start.elapsed().as_secs()>=600{let _=child.kill();let _=child.wait();return Err("Test runner timed out".into());}std::thread::sleep(std::time::Duration::from_millis(100));};
+ let (data,overflow)=reader.join().map_err(|_|"Reader failed")?.map_err(|e|e.to_string())?;if overflow{return Err("Test output too large".into());}
+ let mut result=verified_test_summary(&String::from_utf8_lossy(&data),status.success())?;result["scope"]=serde_json::json!("Studio self-test");result["elapsed_ms"]=serde_json::json!(start.elapsed().as_millis());Ok(result)
+}
