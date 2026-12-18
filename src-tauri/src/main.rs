@@ -20,7 +20,7 @@ fn list_projects(store: tauri::State<Store>) -> Result<Vec<Project>,String> {
 fn create_project(store: tauri::State<Store>,name:String,goal:String) -> Result<Project,String> { create_at(&store.0,name,goal) }
 fn create_at(path:&Path,name:String,goal:String)->Result<Project,String>{
  let name=name.trim().to_owned(); if !valid(&name)||goal.chars().count()>2000{return Err("Invalid project".into())} let mut db=connect(path)?; let tx=db.transaction().map_err(|e|e.to_string())?;
- tx.execute("INSERT INTO projects(name,goal) VALUES (?1,?2)",params![name,goal]).map_err(|e|e.to_string())?;
+ tx.execute("INSERT INTO projects(name,goal) VALUES (?1,?2)",params![name,goal]).map_err(|e|if e.sqlite_error_code()==Some(rusqlite::ErrorCode::ConstraintViolation){"Project already exists".to_string()}else{e.to_string()})?;
  let project=Project{name,goal,stage:0,stages:stages()};
  let root=path.parent().and_then(Path::parent).ok_or("Invalid workspace")?.join(&project.name);
  std::fs::create_dir(&root).map_err(|e|e.to_string())?;
@@ -57,3 +57,4 @@ mod integration_tests {
  std::fs::remove_dir_all(root).unwrap();
  }
 }
+
