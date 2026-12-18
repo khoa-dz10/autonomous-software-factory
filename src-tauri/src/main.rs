@@ -56,7 +56,11 @@ fn workflow_history(store:tauri::State<Store>,name:String)->Result<serde_json::V
 fn workflow_advance(store:tauri::State<Store>,name:String,expected:i64,approved:bool,evidence:String)->Result<i64,String>{core::persist_advance(&mut connect(&store.0)?,&name,expected,approved,&evidence)}
 #[tauri::command]
 fn workflow_task(stage:i64)->Result<serde_json::Value,String>{core::workflow_task(stage)}
-fn main(){tauri::Builder::default().setup(|app|{let path=std::path::PathBuf::from(r"F:\AppDevelopment\Projects\Studio\studio.sqlite3");migrate(&path).map_err(std::io::Error::other)?;app.manage(Store(path));Ok(())}).invoke_handler(tauri::generate_handler![list_projects,create_project,core_status,local_infer,cancel_infer,project_context,workflow_skills,workflow_guidance,route_task,cloud_preview,cloud_status,cloud_session_usage,cloud_send,workflow_source,workflow_history,workflow_advance,workflow_task]).run(tauri::generate_context!()).expect("Studio runtime error");}
+#[tauri::command]
+fn workflow_save_draft(store:tauri::State<Store>,name:String,stage:i64,content:String)->Result<(),String>{core::save_ai_draft(&connect(&store.0)?,&name,stage,&content)}
+#[tauri::command]
+fn workflow_list_drafts(store:tauri::State<Store>,name:String)->Result<serde_json::Value,String>{core::list_ai_drafts(&connect(&store.0)?,&name)}
+fn main(){tauri::Builder::default().setup(|app|{let path=std::path::PathBuf::from(r"F:\AppDevelopment\Projects\Studio\studio.sqlite3");migrate(&path).map_err(std::io::Error::other)?;app.manage(Store(path));Ok(())}).invoke_handler(tauri::generate_handler![list_projects,create_project,core_status,local_infer,cancel_infer,project_context,workflow_skills,workflow_guidance,route_task,cloud_preview,cloud_status,cloud_session_usage,cloud_send,workflow_source,workflow_history,workflow_advance,workflow_task,workflow_save_draft,workflow_list_drafts]).run(tauri::generate_context!()).expect("Studio runtime error");}
 #[cfg(test)] mod tests {use super::*; #[test] fn names(){assert!(valid("Demo_1"));for n in ["../bad","CON","Studio","LPT1",""]{assert!(!valid(n));}} #[test] fn sqlite(){let db=connect(Path::new(":memory:")).unwrap();db.execute("INSERT INTO projects(name,goal) VALUES (?1,?2)",params!["Demo","test"]).unwrap();assert_eq!(db.query_row("SELECT count(*) FROM projects",[],|r|r.get::<_,i64>(0)).unwrap(),1);}}
 
 

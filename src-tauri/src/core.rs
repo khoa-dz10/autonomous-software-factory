@@ -144,3 +144,18 @@ pub fn workflow_task(stage:i64)->Result<serde_json::Value,String>{
  Ok(serde_json::json!({"phase":phase,"guidance":workflow_guidance(phase)?,"route":route_task(phase,"simple",0)?,"automatic_advance":false}))
 }
 #[cfg(test)] mod task_tests {use super::*;#[test] fn stage_routing(){assert_eq!(workflow_task(0).unwrap()["phase"],"design");assert_eq!(workflow_task(1).unwrap()["route"]["recommended"],"cloud");assert_eq!(workflow_task(2).unwrap()["route"]["recommended"],"local");assert_eq!(workflow_task(5).unwrap()["automatic_advance"],false);assert!(workflow_task(6).is_err());assert!(workflow_task(-1).is_err());}}
+pub fn save_ai_draft(db:&rusqlite::Connection,name:&str,stage:i64,content:&str)->Result<(),String>{
+ if stage<0||stage>=6||content.trim().is_empty()||content.len()>65536{return Err("Invalid AI draft".into());}
+ let h=workflow_history(db,name)?;if h["stage"].as_i64()!=Some(stage){return Err("Workflow state changed".into());}
+ db.execute_batch("CREATE TABLE IF NOT EXISTS workflow_drafts(id INTEGER PRIMARY KEY, project TEXT COLLATE NOCASE NOT NULL, stage INTEGER NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);").map_err(|e|e.to_string())?;
+ db.execute("INSERT INTO workflow_drafts(project,stage,content) VALUES(?1,?2,?3)",rusqlite::params![h["project"].as_str().ok_or("Invalid project")?,stage,content]).map_err(|e|e.to_string())?;Ok(())
+}
+#[cfg(test)] mod draft_tests {use super::*;#[test] fn draft_is_not_evidence(){let db=rusqlite::Connection::open_in_memory().unwrap();db.execute_batch("CREATE TABLE projects(name TEXT PRIMARY KEY COLLATE NOCASE); INSERT INTO projects VALUES('Alpha');").unwrap();save_ai_draft(&db,"Alpha",0,"Proposed design").unwrap();assert_eq!(workflow_history(&db,"Alpha").unwrap()["stage"],0);assert!(save_ai_draft(&db,"Alpha",1,"stale").is_err());assert!(save_ai_draft(&db,"Alpha",0,"").is_err());let n:i64=db.query_row("SELECT count(*) FROM workflow_drafts",[],|r|r.get(0)).unwrap();assert_eq!(n,1);}}
+pub fn list_ai_drafts(db:&rusqlite::Connection,name:&str)->Result<serde_json::Value,String>{
+ let h=workflow_history(db,name)?;let project=h["project"].as_str().ok_or("Invalid project")?;
+ db.execute_batch("CREATE TABLE IF NOT EXISTS workflow_drafts(id INTEGER PRIMARY KEY, project TEXT COLLATE NOCASE NOT NULL, stage INTEGER NOT NULL, content TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);").map_err(|e|e.to_string())?;
+ let mut stmt=db.prepare("SELECT id,stage,content,created_at FROM workflow_drafts WHERE project=?1 ORDER BY id DESC LIMIT 20").map_err(|e|e.to_string())?;
+ let rows=stmt.query_map([project],|r|Ok(serde_json::json!({"id":r.get::<_,i64>(0)?,"stage":r.get::<_,i64>(1)?,"content":r.get::<_,String>(2)?,"created_at":r.get::<_,String>(3)?,"verified":false}))).map_err(|e|e.to_string())?;
+ Ok(serde_json::json!(rows.collect::<Result<Vec<_>,_>>().map_err(|e|e.to_string())?))
+}
+#[cfg(test)] mod draft_list_tests {use super::*;#[test] fn isolated_drafts(){let db=rusqlite::Connection::open_in_memory().unwrap();db.execute_batch("CREATE TABLE projects(name TEXT PRIMARY KEY COLLATE NOCASE); INSERT INTO projects VALUES('Alpha'),('Beta');").unwrap();save_ai_draft(&db,"Alpha",0,"Draft A").unwrap();assert_eq!(list_ai_drafts(&db,"alpha").unwrap()[0]["content"],"Draft A");assert_eq!(list_ai_drafts(&db,"Alpha").unwrap()[0]["verified"],false);assert_eq!(list_ai_drafts(&db,"Beta").unwrap(),serde_json::json!([]));assert!(list_ai_drafts(&db,"Missing").is_err());}}
