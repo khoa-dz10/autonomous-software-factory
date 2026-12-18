@@ -46,7 +46,9 @@ fn migrate(path:&Path)->Result<(),String>{
 #[tauri::command] fn cloud_status(provider:String)->Result<serde_json::Value,String>{core::cloud_status(&provider)}
 #[tauri::command]
 fn cloud_session_usage()->Result<u64,String>{cloud_transport::session_usage()}
-fn main(){tauri::Builder::default().setup(|app|{let path=std::path::PathBuf::from(r"F:\AppDevelopment\Projects\Studio\studio.sqlite3");migrate(&path).map_err(std::io::Error::other)?;app.manage(Store(path));Ok(())}).invoke_handler(tauri::generate_handler![list_projects,create_project,core_status,local_infer,cancel_infer,project_context,workflow_skills,workflow_guidance,route_task,cloud_preview,cloud_status,cloud_session_usage]).run(tauri::generate_context!()).expect("Studio runtime error");}
+#[tauri::command]
+async fn cloud_send(provider:String,model:String,prompt:String,approved:bool,cap:u64)->Result<serde_json::Value,String>{if std::env::var("STUDIO_ENABLE_CLOUD").ok().as_deref()!=Some("1"){return Err("Cloud network disabled by configuration".into());}cloud_transport::send_session(&provider,&model,&prompt,approved,cap).await}
+fn main(){tauri::Builder::default().setup(|app|{let path=std::path::PathBuf::from(r"F:\AppDevelopment\Projects\Studio\studio.sqlite3");migrate(&path).map_err(std::io::Error::other)?;app.manage(Store(path));Ok(())}).invoke_handler(tauri::generate_handler![list_projects,create_project,core_status,local_infer,cancel_infer,project_context,workflow_skills,workflow_guidance,route_task,cloud_preview,cloud_status,cloud_session_usage,cloud_send]).run(tauri::generate_context!()).expect("Studio runtime error");}
 #[cfg(test)] mod tests {use super::*; #[test] fn names(){assert!(valid("Demo_1"));for n in ["../bad","CON","Studio","LPT1",""]{assert!(!valid(n));}} #[test] fn sqlite(){let db=connect(Path::new(":memory:")).unwrap();db.execute("INSERT INTO projects(name,goal) VALUES (?1,?2)",params!["Demo","test"]).unwrap();assert_eq!(db.query_row("SELECT count(*) FROM projects",[],|r|r.get::<_,i64>(0)).unwrap(),1);}}
 
 
@@ -70,6 +72,7 @@ mod integration_tests {
  std::fs::remove_dir_all(root).unwrap();
  }
 }
+
 
 
 
