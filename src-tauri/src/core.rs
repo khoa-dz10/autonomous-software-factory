@@ -187,3 +187,10 @@ pub fn run_studio_tests(root:&std::path::Path)->Result<serde_json::Value,String>
  let (data,overflow)=reader.join().map_err(|_|"Reader failed")?.map_err(|e|e.to_string())?;if overflow{return Err("Test output too large".into());}
  let diagnostic=diagnostics.join().map_err(|_|"Diagnostic reader failed")?.map_err(|e|e.to_string())?; let mut result=verified_test_summary(&String::from_utf8_lossy(&data),status.success())?;result["exit_code"]=serde_json::json!(status.code());if !status.success(){result["diagnostic"]=serde_json::json!(String::from_utf8_lossy(&diagnostic));}result["scope"]=serde_json::json!("Studio self-test");result["elapsed_ms"]=serde_json::json!(start.elapsed().as_millis());Ok(result)
 }
+
+pub fn record_studio_test(db:&rusqlite::Connection,result:&serde_json::Value)->Result<i64,String>{
+ if result.get("scope").and_then(|v|v.as_str())!=Some("Studio self-test"){return Err("Invalid test scope".into());}
+ db.execute_batch("CREATE TABLE IF NOT EXISTS studio_test_runs(id INTEGER PRIMARY KEY, result TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").map_err(|e|e.to_string())?;
+ db.execute("INSERT INTO studio_test_runs(result) VALUES (?1)",[result.to_string()]).map_err(|e|e.to_string())?;Ok(db.last_insert_rowid())
+}
+#[cfg(test)] mod test_evidence_tests {use super::*;#[test] fn scope_isolated(){let db=rusqlite::Connection::open_in_memory().unwrap();assert!(record_studio_test(&db,&serde_json::json!({"scope":"Other project"})).is_err());let result=serde_json::json!({"scope":"Studio self-test","accepted":true,"passed":29});assert_eq!(record_studio_test(&db,&result).unwrap(),1);let saved:String=db.query_row("SELECT result FROM studio_test_runs WHERE id=1",[],|r|r.get(0)).unwrap();assert_eq!(serde_json::from_str::<serde_json::Value>(&saved).unwrap(),result);}}
