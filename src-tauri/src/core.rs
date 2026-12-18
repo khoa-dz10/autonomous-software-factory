@@ -81,3 +81,7 @@ pub fn cloud_budget(used:u64,input_limit:u64,output_limit:u64,cap:u64)->Result<u
 
 pub fn cloud_preview(model:&str,prompt:&str,approved:bool,used:u64,cap:u64)->Result<serde_json::Value,String>{let payload=cloud_request(model,prompt,approved)?;let estimate=(prompt.len() as u64).checked_add(128).ok_or("Input overflow")?;let reserved=cloud_budget(used,estimate,512,cap)?;Ok(serde_json::json!({"model":payload["model"],"input_byte_based_estimate":estimate,"output_limit":512,"reserved_total":reserved,"network_enabled":false}))}
 #[cfg(test)] mod preview_tests {use super::*;#[test] fn offline_preview(){let p=cloud_preview("provider/model","hello",true,0,1000).unwrap();assert_eq!(p["reserved_total"],645);assert_eq!(p["network_enabled"],false);assert!(cloud_preview("provider/model","hello",false,0,1000).is_err());assert!(cloud_preview("provider/model","hello",true,900,1000).is_err());}}
+
+pub fn cloud_key_ready()->bool{std::env::var("STUDIO_CLOUD_API_KEY").map(|s|!s.trim().is_empty()).unwrap_or(false)}
+pub fn cloud_endpoint(provider:&str)->Result<&'static str,String>{match provider{"openai"=>Ok("https://api.openai.com/v1/chat/completions"),"openrouter"=>Ok("https://openrouter.ai/api/v1/chat/completions"),_=>Err("Unsupported cloud provider".into())}}
+#[cfg(test)] mod provider_tests {use super::*;#[test] fn allowlist(){assert_eq!(cloud_endpoint("openai").unwrap(),"https://api.openai.com/v1/chat/completions");assert!(cloud_endpoint("https://example.com").is_err());assert!(cloud_endpoint("openrouter").is_ok());}}
