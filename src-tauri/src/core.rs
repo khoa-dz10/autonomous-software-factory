@@ -104,3 +104,12 @@ impl Core {
  }
 }
 #[cfg(test)] mod source_tests {use super::*;#[test] fn rejects_unknown(){let c=Core::new("nonexistent-workspace");assert!(c.workflow_source("../bad").is_err());assert!(c.workflow_source("design").is_err());}}
+#[derive(Debug,PartialEq,Eq)]
+pub enum WorkflowStage {Design,Plan,Implement,Test,Review,Verify,Done}
+impl WorkflowStage {
+ pub fn advance(self,approved:bool,evidence:&str)->Result<Self,String>{
+  if !approved || evidence.trim().is_empty() || evidence.len()>8192{return Err("Approval and bounded evidence required".into());}
+  match self {Self::Design=>Ok(Self::Plan),Self::Plan=>Ok(Self::Implement),Self::Implement=>Ok(Self::Test),Self::Test=>Ok(Self::Review),Self::Review=>Ok(Self::Verify),Self::Verify=>Ok(Self::Done),Self::Done=>Err("Workflow already complete".into())}
+ }
+}
+#[cfg(test)] mod executor_tests {use super::*;#[test] fn gates(){assert!(WorkflowStage::Design.advance(false,"design").is_err());assert!(WorkflowStage::Plan.advance(true,"").is_err());let mut s=WorkflowStage::Design;for _ in 0..6{s=s.advance(true,"QA evidence").unwrap();}assert_eq!(s,WorkflowStage::Done);assert!(s.advance(true,"extra").is_err());}}
