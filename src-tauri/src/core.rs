@@ -159,3 +159,19 @@ pub fn list_ai_drafts(db:&rusqlite::Connection,name:&str)->Result<serde_json::Va
  Ok(serde_json::json!(rows.collect::<Result<Vec<_>,_>>().map_err(|e|e.to_string())?))
 }
 #[cfg(test)] mod draft_list_tests {use super::*;#[test] fn isolated_drafts(){let db=rusqlite::Connection::open_in_memory().unwrap();db.execute_batch("CREATE TABLE projects(name TEXT PRIMARY KEY COLLATE NOCASE); INSERT INTO projects VALUES('Alpha'),('Beta');").unwrap();save_ai_draft(&db,"Alpha",0,"Draft A").unwrap();assert_eq!(list_ai_drafts(&db,"alpha").unwrap()[0]["content"],"Draft A");assert_eq!(list_ai_drafts(&db,"Alpha").unwrap()[0]["verified"],false);assert_eq!(list_ai_drafts(&db,"Beta").unwrap(),serde_json::json!([]));assert!(list_ai_drafts(&db,"Missing").is_err());}}
+
+pub fn verified_test_summary(output:&str,success:bool)->Result<serde_json::Value,String>{
+ if output.len()>262144{return Err("Test output too large".into());}
+ let mut passed=0u64;let mut failed=0u64;let mut suites=0u64;
+ for line in output.lines(){if let Some(rest)=line.trim().strip_prefix("test result: "){let mut parts=rest.split(';');let first=parts.next().unwrap_or("");let second=parts.next().unwrap_or("");let p=first.split_whitespace().nth(1).and_then(|s|s.parse::<u64>().ok()).ok_or("Invalid test summary")?;let f=second.split_whitespace().next().and_then(|s|s.parse::<u64>().ok()).ok_or("Invalid test summary")?;passed=passed.checked_add(p).ok_or("Overflow")?;failed=failed.checked_add(f).ok_or("Overflow")?;suites+=1;}}
+ Ok(serde_json::json!({"passed":passed,"failed":failed,"suites":suites,"exit_success":success,"accepted":success&&suites>0&&passed>0&&failed==0}))
+}
+#[cfg(test)] mod runner_summary_tests {use super::*;#[test] fn requires_real_results(){let ok="test result: ok. 27 passed; 0 failed; 0 ignored";assert_eq!(verified_test_summary(ok,true).unwrap()["accepted"],true);assert_eq!(verified_test_summary(ok,false).unwrap()["accepted"],false);assert_eq!(verified_test_summary("",true).unwrap()["accepted"],false);assert_eq!(verified_test_summary("test result: FAILED. 1 passed; 1 failed;",true).unwrap()["accepted"],false);assert_eq!(verified_test_summary("test result: ok. 0 passed; 0 failed;",true).unwrap()["accepted"],false);}}
+
+pub fn studio_test_args()->[&'static str;8]{["test","--locked","--offline","--manifest-path","src-tauri/Cargo.toml","-j","1","--no-fail-fast"]}
+pub fn studio_test_command(root:&std::path::Path)->Result<std::process::Command,String>{
+ let root=root.canonicalize().map_err(|e|e.to_string())?;let studio=root.join("Projects/Studio");let cargo=root.join("Tools/cargo/bin/cargo.exe");
+ if !studio.join("src-tauri/Cargo.toml").is_file()||!cargo.is_file(){return Err("Studio test tools unavailable".into());}
+ let mut cmd=std::process::Command::new(cargo);cmd.current_dir(studio).args(studio_test_args()).env("CARGO_HOME",root.join("Tools/cargo")).env("RUSTUP_HOME",root.join("Tools/rustup")).env("CARGO_NET_OFFLINE","true").env("CARGO_BUILD_JOBS","1");Ok(cmd)
+}
+#[cfg(test)] mod runner_command_tests {use super::*;#[test] fn fixed_command(){assert_eq!(studio_test_args()[0],"test");assert!(studio_test_args().contains(&"--offline"));assert!(studio_test_command(std::path::Path::new("missing-studio-root")).is_err());}}
