@@ -85,3 +85,6 @@ pub fn cloud_preview(model:&str,prompt:&str,approved:bool,used:u64,cap:u64)->Res
 pub fn cloud_key_ready()->bool{std::env::var("STUDIO_CLOUD_API_KEY").map(|s|!s.trim().is_empty()).unwrap_or(false)}
 pub fn cloud_endpoint(provider:&str)->Result<&'static str,String>{match provider{"openai"=>Ok("https://api.openai.com/v1/chat/completions"),"openrouter"=>Ok("https://openrouter.ai/api/v1/chat/completions"),_=>Err("Unsupported cloud provider".into())}}
 #[cfg(test)] mod provider_tests {use super::*;#[test] fn allowlist(){assert_eq!(cloud_endpoint("openai").unwrap(),"https://api.openai.com/v1/chat/completions");assert!(cloud_endpoint("https://example.com").is_err());assert!(cloud_endpoint("openrouter").is_ok());}}
+
+pub fn cloud_status(provider:&str)->Result<serde_json::Value,String>{let endpoint=cloud_endpoint(provider)?;Ok(serde_json::json!({"provider":provider,"endpoint":endpoint,"key_configured":cloud_key_ready(),"network_enabled":false}))}
+#[cfg(test)] mod status_tests {use super::*;#[test] fn status(){let s=cloud_status("openai").unwrap();assert_eq!(s["network_enabled"],false);assert!(s["key_configured"].is_boolean());assert!(s.get("key").is_none());assert!(cloud_status("invalid").is_err());}}

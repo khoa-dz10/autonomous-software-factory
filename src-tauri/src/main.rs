@@ -42,7 +42,8 @@ fn migrate(path:&Path)->Result<(),String>{
 #[tauri::command] fn workflow_guidance(phase:String)->Result<String,String>{core::workflow_guidance(&phase).map(str::to_owned)}
 #[tauri::command] fn route_task(phase:String,complexity:String,bytes:usize)->Result<serde_json::Value,String>{core::route_task(&phase,&complexity,bytes)}
 #[tauri::command] fn cloud_preview(model:String,prompt:String,approved:bool,used:u64,cap:u64)->Result<serde_json::Value,String>{core::cloud_preview(&model,&prompt,approved,used,cap)}
-fn main(){tauri::Builder::default().setup(|app|{let path=std::path::PathBuf::from(r"F:\AppDevelopment\Projects\Studio\studio.sqlite3");migrate(&path).map_err(std::io::Error::other)?;app.manage(Store(path));Ok(())}).invoke_handler(tauri::generate_handler![list_projects,create_project,core_status,local_infer,cancel_infer,project_context,workflow_skills,workflow_guidance,route_task,cloud_preview]).run(tauri::generate_context!()).expect("Studio runtime error");}
+#[tauri::command] fn cloud_status(provider:String)->Result<serde_json::Value,String>{core::cloud_status(&provider)}
+fn main(){tauri::Builder::default().setup(|app|{let path=std::path::PathBuf::from(r"F:\AppDevelopment\Projects\Studio\studio.sqlite3");migrate(&path).map_err(std::io::Error::other)?;app.manage(Store(path));Ok(())}).invoke_handler(tauri::generate_handler![list_projects,create_project,core_status,local_infer,cancel_infer,project_context,workflow_skills,workflow_guidance,route_task,cloud_preview,cloud_status]).run(tauri::generate_context!()).expect("Studio runtime error");}
 #[cfg(test)] mod tests {use super::*; #[test] fn names(){assert!(valid("Demo_1"));for n in ["../bad","CON","Studio","LPT1",""]{assert!(!valid(n));}} #[test] fn sqlite(){let db=connect(Path::new(":memory:")).unwrap();db.execute("INSERT INTO projects(name,goal) VALUES (?1,?2)",params!["Demo","test"]).unwrap();assert_eq!(db.query_row("SELECT count(*) FROM projects",[],|r|r.get::<_,i64>(0)).unwrap(),1);}}
 
 
@@ -66,6 +67,7 @@ mod integration_tests {
  std::fs::remove_dir_all(root).unwrap();
  }
 }
+
 
 
 
