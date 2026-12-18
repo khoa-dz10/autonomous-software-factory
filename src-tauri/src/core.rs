@@ -11,14 +11,35 @@ impl Core {
  pub fn project(&self, name: &str) -> Result<PathBuf,String> { if !super::valid(name) { return Err("Invalid project".into()); } let base=self.root.join("Projects").canonicalize().map_err(|e|e.to_string())?; let path=base.join(name).canonicalize().map_err(|e|e.to_string())?; if path.parent()!=Some(base.as_path()) || !path.join("studio-project.json").is_file() {return Err("Project outside workspace or missing metadata".into());} Ok(path) }
 }
 #[cfg(test)] mod tests { use super::*; #[test] fn paths(){let c=Core::new(Path::new("workspace")); assert!(c.model().ends_with("qwen2.5-coder-1.5b-instruct-q4_k_m.gguf")); assert!(c.project("../bad").is_err());} }
+static CANCEL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+pub fn cancel(){CANCEL.store(true,std::sync::atomic::Ordering::SeqCst);}
 static INFERENCE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 impl Core {
  pub fn infer(&self, prompt: &str) -> Result<String,String> {
   if prompt.trim().is_empty() || prompt.len()>3000 {return Err("Invalid prompt length".into());}
   let _guard=INFERENCE.try_lock().map_err(|_|"Local model is busy")?;
   if !self.model().is_file() || !self.engine().is_file(){return Err("Local model unavailable".into());}
-  let output=std::process::Command::new(self.engine()).arg("-m").arg(self.model()).args(["-t","2","-c","2048","-n","512","-st","--simple-io","--no-display-prompt","-p",prompt]).stdin(std::process::Stdio::null()).output().map_err(|e|e.to_string())?;
-  if !output.status.success(){return Err(format!("Local inference failed: {}",output.status));}
-  Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+  CANCEL.store(false,std::sync::atomic::Ordering::SeqCst);
+  let mut child=std::process::Command::new(self.engine()).arg("-m").arg(self.model()).args(["-t","2","-c","2048","-n","512","-st","--simple-io","--no-display-prompt","-p",prompt]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn().map_err(|e|e.to_string())?;
+  let mut stdout=child.stdout.take().ok_or("Missing stdout")?;
+  let reader=std::thread::spawn(move || {use std::io::Read; let mut bytes=Vec::new(); stdout.read_to_end(&mut bytes).map(|_|bytes)});
+  let start=std::time::Instant::now();
+  let status=loop {if CANCEL.load(std::sync::atomic::Ordering::SeqCst)||start.elapsed()>std::time::Duration::from_secs(120){let _=child.kill();let _=child.wait();let _=reader.join();return Err("Inference cancelled or timed out".into());} match child.try_wait(){Ok(Some(status))=>break status,Ok(None)=>std::thread::sleep(std::time::Duration::from_millis(100)),Err(e)=>{let _=child.kill();let _=child.wait();let _=reader.join();return Err(e.to_string());}}};
+  let bytes=reader.join().map_err(|_|"Output reader failed")?.map_err(|e|e.to_string())?;
+  if !status.success(){return Err(format!("Local inference failed: {}",status));}
+  clean_output(&String::from_utf8_lossy(&bytes),prompt)
  }
 }
+
+fn clean_output(raw:&str,prompt:&str)->Result<String,String>{
+ let raw=strip_ansi(raw); let normalized=raw.replace("\r\n","\n");
+ let marker=format!("> {}\n",prompt);
+ let (_,body)=normalized.split_once(&marker).ok_or("Unexpected engine output")?;
+ let (answer,_)=body.rsplit_once("\n[ Prompt:").ok_or("Missing engine completion marker")?;
+ let answer=answer.trim(); if answer.is_empty(){return Err("Empty model response".into());} Ok(answer.to_owned())
+}
+#[cfg(test)] mod output_tests {use super::*; #[test] fn clean(){assert_eq!(clean_output("Loading model...\r\n> test\r\nhello\r\n\r\n[ Prompt: 1 t/s ]\r\nExiting...","test").unwrap(),"hello");assert!(clean_output("bad","test").is_err());} }
+
+
+fn strip_ansi(raw:&str)->String { let mut out=String::new(); let mut chars=raw.chars().peekable(); while let Some(c)=chars.next(){if c=='\u{1b}' && chars.peek()==Some(&'['){chars.next();for x in chars.by_ref(){if ('@'..='~').contains(&x){break;}}}else{out.push(c);}}out }
+#[cfg(test)] mod ansi_tests {use super::*; #[test] fn colors(){assert_eq!(strip_ansi("\u{1b}[0mhello\u{1b}[35m"),"hello");}}

@@ -1,4 +1,4 @@
-﻿interface Project { name: string; goal: string; stages: string[]; stage: number }
+interface Project { name: string; goal: string; stages: string[]; stage: number }
 const native = (window as unknown as { __TAURI__?: { core: { invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> } } }).__TAURI__?.core;
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 async function load(): Promise<void> {
@@ -10,8 +10,10 @@ load().catch(()=>{byId('status').textContent='Connection error';});
 
 interface CoreStatus { model_ready:boolean; engine_ready:boolean; skills_ready:boolean }
 if(native){
- const section=document.createElement('section'); section.innerHTML='<h2>Local AI</h2><p id="core-state" role="status">Checking engine...</p><label for="ai-prompt">Prompt</label><textarea id="ai-prompt" rows="5" maxlength="1000"></textarea><button id="ai-run" type="button" disabled>Run local AI</button><pre id="ai-output" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
- byId('projects').after(section); const run=byId<HTMLButtonElement>('ai-run'); const output=byId('ai-output');
+ const section=document.createElement('section'); section.innerHTML='<h2>Local AI</h2><p id="core-state" role="status">Checking engine...</p><label for="ai-prompt">Prompt</label><textarea id="ai-prompt" rows="5" maxlength="1000"></textarea><button id="ai-run" type="button" disabled>Run local AI</button> <button id="ai-cancel" type="button" disabled>Cancel</button><pre id="ai-output" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
+ byId('projects').after(section); const run=byId<HTMLButtonElement>('ai-run'); const output=byId('ai-output'); const cancel=byId<HTMLButtonElement>('ai-cancel'); cancel.addEventListener('click',async()=>{cancel.disabled=true;output.textContent='Cancelling local model...';try{await native.invoke('cancel_infer');}catch(e){output.textContent=String(e);}});
  native.invoke<CoreStatus>('core_status').then(s=>{byId('core-state').textContent=`Model: ${s.model_ready?'ready':'missing'} | Engine: ${s.engine_ready?'ready':'missing'} | Skills: ${s.skills_ready?'found':'missing'}`;run.disabled=!(s.model_ready&&s.engine_ready);}).catch(e=>{byId('core-state').textContent=String(e);});
- run.addEventListener('click',async()=>{const prompt=byId<HTMLTextAreaElement>('ai-prompt').value.trim();if(!prompt)return;run.disabled=true;output.textContent='Running local model...';try{output.textContent=await native.invoke<string>('local_infer',{prompt});}catch(e){output.textContent=String(e);}finally{run.disabled=false;}});
+ run.addEventListener('click',async()=>{const prompt=byId<HTMLTextAreaElement>('ai-prompt').value.trim();if(!prompt)return;run.disabled=true;cancel.disabled=false;output.textContent='Running local model...';try{output.textContent=await native.invoke<string>('local_infer',{prompt});}catch(e){output.textContent=String(e);}finally{run.disabled=false;cancel.disabled=true;}});
 }
+
+
