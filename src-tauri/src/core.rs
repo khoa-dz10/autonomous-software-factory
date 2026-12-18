@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use serde::Serialize;
 #[derive(Serialize)]
 pub struct CoreStatus { pub model_ready: bool, pub engine_ready: bool, pub skills_ready: bool }
@@ -10,7 +10,7 @@ impl Core {
  pub fn status(&self) -> CoreStatus { CoreStatus { model_ready: self.model().is_file(), engine_ready: self.engine().is_file(), skills_ready: self.root.join("Skills/superpowers").is_dir() } }
  pub fn project(&self, name: &str) -> Result<PathBuf,String> { if !super::valid(name) { return Err("Invalid project".into()); } let base=self.root.join("Projects").canonicalize().map_err(|e|e.to_string())?; let path=base.join(name).canonicalize().map_err(|e|e.to_string())?; if path.parent()!=Some(base.as_path()) || !path.join("studio-project.json").is_file() {return Err("Project outside workspace or missing metadata".into());} Ok(path) }
 }
-#[cfg(test)] mod tests { use super::*; #[test] fn paths(){let c=Core::new(Path::new("workspace")); assert!(c.model().ends_with("qwen2.5-coder-1.5b-instruct-q4_k_m.gguf")); assert!(c.project("../bad").is_err());} }
+#[cfg(test)] mod tests { use super::*; #[test] fn paths(){let c=Core::new(std::path::Path::new("workspace")); assert!(c.model().ends_with("qwen2.5-coder-1.5b-instruct-q4_k_m.gguf")); assert!(c.project("../bad").is_err());} }
 static CANCEL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub fn cancel(){CANCEL.store(true,std::sync::atomic::Ordering::SeqCst);}
 static INFERENCE: std::sync::Mutex<()> = std::sync::Mutex::new(());
@@ -43,3 +43,19 @@ fn clean_output(raw:&str,prompt:&str)->Result<String,String>{
 
 fn strip_ansi(raw:&str)->String { let mut out=String::new(); let mut chars=raw.chars().peekable(); while let Some(c)=chars.next(){if c=='\u{1b}' && chars.peek()==Some(&'['){chars.next();for x in chars.by_ref(){if ('@'..='~').contains(&x){break;}}}else{out.push(c);}}out }
 #[cfg(test)] mod ansi_tests {use super::*; #[test] fn colors(){assert_eq!(strip_ansi("\u{1b}[0mhello\u{1b}[35m"),"hello");}}
+
+impl Core {
+ pub fn project_context(&self,name:&str)->Result<serde_json::Value,String>{
+  let root=self.project(name)?;
+  let file=root.join("studio-project.json");
+  let canonical=file.canonicalize().map_err(|e|e.to_string())?;
+  if canonical.parent()!=Some(root.as_path()){return Err("Metadata outside project".into());}
+  use std::io::Read;
+  let mut bytes=Vec::new(); std::fs::File::open(canonical).map_err(|e|e.to_string())?.take(65537).read_to_end(&mut bytes).map_err(|e|e.to_string())?;
+  if bytes.len()>65536{return Err("Metadata too large".into());}
+  let v:serde_json::Value=serde_json::from_slice(&bytes).map_err(|e|e.to_string())?;
+  if v.get("name").and_then(|x|x.as_str())!=Some(name){return Err("Project name mismatch".into());}
+  Ok(serde_json::json!({"name":name,"goal":v.get("goal"),"stage":v.get("stage"),"stages":v.get("stages")}))
+ }
+}
+#[cfg(test)] mod adapter_tests {use super::*; #[test] fn isolated_context(){let base=std::env::temp_dir().join(format!("studio-adapter-{}",std::process::id())); let projects=base.join("Projects"); let a=projects.join("Alpha");let b=projects.join("Beta");std::fs::create_dir_all(&a).unwrap();std::fs::create_dir_all(&b).unwrap();std::fs::write(a.join("studio-project.json"),r#"{"name":"Alpha","goal":"alpha only","stage":0,"secret":"hidden"}"#).unwrap();std::fs::write(b.join("studio-project.json"),r#"{"name":"Beta","goal":"beta only","stage":1}"#).unwrap();let c=Core::new(&base);let v=c.project_context("Alpha").unwrap();assert_eq!(v["goal"],"alpha only");assert!(v.get("secret").is_none());assert_eq!(c.project_context("Beta").unwrap()["goal"],"beta only");assert!(c.project_context("../Beta").is_err());assert!(c.project_context("Missing").is_err());std::fs::write(a.join("studio-project.json"),vec![b'x';65537]).unwrap();assert!(c.project_context("Alpha").is_err());std::fs::write(a.join("studio-project.json"),r#"{"name":"Beta"}"#).unwrap();assert!(c.project_context("Alpha").is_err());std::fs::remove_dir_all(base).unwrap();}}

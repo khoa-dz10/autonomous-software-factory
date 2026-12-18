@@ -37,7 +37,8 @@ fn migrate(path:&Path)->Result<(),String>{
 #[tauri::command] fn core_status() -> core::CoreStatus { core::Core::new(r"F:\AppDevelopment").status() }
 #[tauri::command] async fn local_infer(prompt:String)->Result<String,String>{tauri::async_runtime::spawn_blocking(move || core::Core::new(r"F:\AppDevelopment").infer(&prompt)).await.map_err(|e|e.to_string())?}
 #[tauri::command] async fn cancel_infer(){core::cancel();}
-fn main(){tauri::Builder::default().setup(|app|{let path=std::path::PathBuf::from(r"F:\AppDevelopment\Projects\Studio\studio.sqlite3");migrate(&path).map_err(std::io::Error::other)?;app.manage(Store(path));Ok(())}).invoke_handler(tauri::generate_handler![list_projects,create_project,core_status,local_infer,cancel_infer]).run(tauri::generate_context!()).expect("Studio runtime error");}
+#[tauri::command] fn project_context(name:String)->Result<serde_json::Value,String>{core::Core::new(r"F:\AppDevelopment").project_context(&name)}
+fn main(){tauri::Builder::default().setup(|app|{let path=std::path::PathBuf::from(r"F:\AppDevelopment\Projects\Studio\studio.sqlite3");migrate(&path).map_err(std::io::Error::other)?;app.manage(Store(path));Ok(())}).invoke_handler(tauri::generate_handler![list_projects,create_project,core_status,local_infer,cancel_infer,project_context]).run(tauri::generate_context!()).expect("Studio runtime error");}
 #[cfg(test)] mod tests {use super::*; #[test] fn names(){assert!(valid("Demo_1"));for n in ["../bad","CON","Studio","LPT1",""]{assert!(!valid(n));}} #[test] fn sqlite(){let db=connect(Path::new(":memory:")).unwrap();db.execute("INSERT INTO projects(name,goal) VALUES (?1,?2)",params!["Demo","test"]).unwrap();assert_eq!(db.query_row("SELECT count(*) FROM projects",[],|r|r.get::<_,i64>(0)).unwrap(),1);}}
 
 
@@ -61,6 +62,7 @@ mod integration_tests {
  std::fs::remove_dir_all(root).unwrap();
  }
 }
+
 
 
 
