@@ -113,3 +113,29 @@ impl WorkflowStage {
  }
 }
 #[cfg(test)] mod executor_tests {use super::*;#[test] fn gates(){assert!(WorkflowStage::Design.advance(false,"design").is_err());assert!(WorkflowStage::Plan.advance(true,"").is_err());let mut s=WorkflowStage::Design;for _ in 0..6{s=s.advance(true,"QA evidence").unwrap();}assert_eq!(s,WorkflowStage::Done);assert!(s.advance(true,"extra").is_err());}}
+impl WorkflowStage {
+ fn index(&self)->i64 {match self{Self::Design=>0,Self::Plan=>1,Self::Implement=>2,Self::Test=>3,Self::Review=>4,Self::Verify=>5,Self::Done=>6}}
+ fn from_index(n:i64)->Result<Self,String>{match n{0=>Ok(Self::Design),1=>Ok(Self::Plan),2=>Ok(Self::Implement),3=>Ok(Self::Test),4=>Ok(Self::Review),5=>Ok(Self::Verify),6=>Ok(Self::Done),_=>Err("Invalid stored workflow state".into())}}
+}
+pub fn persist_advance(db:&mut rusqlite::Connection,name:&str,expected:i64,approved:bool,evidence:&str)->Result<i64,String>{
+ use rusqlite::{params,OptionalExtension};
+ let tx=db.transaction().map_err(|e|e.to_string())?;
+ tx.execute_batch("CREATE TABLE IF NOT EXISTS workflow_events(project TEXT COLLATE NOCASE NOT NULL, stage INTEGER NOT NULL, evidence TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(project,stage));").map_err(|e|e.to_string())?;
+ let project:String=tx.query_row("SELECT name FROM projects WHERE name=?1",[name],|r|r.get(0)).map_err(|_|"Project unavailable")?;
+ let current:i64=tx.query_row("SELECT stage FROM workflow_events WHERE project=?1 ORDER BY stage DESC LIMIT 1",[&project],|r|r.get(0)).optional().map_err(|e|e.to_string())?.unwrap_or(0);
+ if current!=expected{return Err("Workflow state changed".into());}
+ let next=WorkflowStage::from_index(current)?.advance(approved,evidence)?.index();
+ tx.execute("INSERT INTO workflow_events(project,stage,evidence) VALUES(?1,?2,?3)",params![project,next,evidence]).map_err(|e|e.to_string())?;
+ tx.commit().map_err(|e|e.to_string())?; Ok(next)
+}
+#[cfg(test)] mod persistence_tests {use super::*;#[test] fn isolated_history(){let mut db=rusqlite::Connection::open_in_memory().unwrap();db.execute_batch("CREATE TABLE projects(name TEXT PRIMARY KEY COLLATE NOCASE); INSERT INTO projects VALUES('Alpha'),('Beta');").unwrap();assert_eq!(persist_advance(&mut db,"alpha",0,true,"design").unwrap(),1);assert!(persist_advance(&mut db,"Alpha",0,true,"stale").is_err());assert!(persist_advance(&mut db,"Alpha",1,false,"plan").is_err());assert_eq!(persist_advance(&mut db,"Alpha",1,true,"plan").unwrap(),2);assert_eq!(persist_advance(&mut db,"Beta",0,true,"design").unwrap(),1);assert!(persist_advance(&mut db,"Missing",0,true,"x").is_err());}}
+pub fn workflow_history(db:&rusqlite::Connection,name:&str)->Result<serde_json::Value,String>{
+ db.execute_batch("CREATE TABLE IF NOT EXISTS workflow_events(project TEXT COLLATE NOCASE NOT NULL, stage INTEGER NOT NULL, evidence TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, PRIMARY KEY(project,stage));").map_err(|e|e.to_string())?;
+ let project:String=db.query_row("SELECT name FROM projects WHERE name=?1",[name],|r|r.get(0)).map_err(|_|"Project unavailable")?;
+ let mut stmt=db.prepare("SELECT stage,evidence,created_at FROM workflow_events WHERE project=?1 ORDER BY stage").map_err(|e|e.to_string())?;
+ let rows=stmt.query_map([&project],|r|Ok(serde_json::json!({"stage":r.get::<_,i64>(0)?,"evidence":r.get::<_,String>(1)?,"created_at":r.get::<_,String>(2)?}))).map_err(|e|e.to_string())?;
+ let events=rows.collect::<Result<Vec<_>,_>>().map_err(|e|e.to_string())?;
+ let stage=events.last().and_then(|e|e["stage"].as_i64()).unwrap_or(0); WorkflowStage::from_index(stage)?;
+ Ok(serde_json::json!({"project":project,"stage":stage,"events":events}))
+}
+#[cfg(test)] mod restart_tests {use super::*;#[test] fn reopen(){let path=std::env::temp_dir().join(format!("studio-workflow-{}.sqlite3",std::process::id()));{let mut db=rusqlite::Connection::open(&path).unwrap();db.execute_batch("CREATE TABLE projects(name TEXT PRIMARY KEY COLLATE NOCASE); INSERT INTO projects VALUES('Alpha');").unwrap();persist_advance(&mut db,"Alpha",0,true,"approved design").unwrap();}{let db=rusqlite::Connection::open(&path).unwrap();let h=workflow_history(&db,"Alpha").unwrap();assert_eq!(h["stage"],1);assert_eq!(h["events"][0]["evidence"],"approved design");}std::fs::remove_file(path).unwrap();}}
