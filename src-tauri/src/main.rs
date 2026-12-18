@@ -1,3 +1,4 @@
+mod core;
 use rusqlite::{Connection, params};
 use serde::{Serialize,Deserialize};
 use std::path::Path;
@@ -33,7 +34,9 @@ fn migrate(path:&Path)->Result<(),String>{
  for entry in std::fs::read_dir(root).map_err(|e|e.to_string())?{let entry=entry.map_err(|e|e.to_string())?; let meta=entry.path().join("studio-project.json"); if !meta.is_file(){continue;} let p:Project=serde_json::from_slice(&std::fs::read(meta).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?; if !valid(&p.name)||entry.file_name().to_string_lossy()!=p.name{return Err("Invalid legacy project".into());} tx.execute("INSERT OR IGNORE INTO projects(name,goal,stage) VALUES (?1,?2,?3)",params![p.name,p.goal,p.stage]).map_err(|e|e.to_string())?; }
  tx.commit().map_err(|e|e.to_string())
 }
-fn main(){tauri::Builder::default().setup(|app|{let path=std::path::PathBuf::from(r"F:\AppDevelopment\Projects\Studio\studio.sqlite3");migrate(&path).map_err(std::io::Error::other)?;app.manage(Store(path));Ok(())}).invoke_handler(tauri::generate_handler![list_projects,create_project]).run(tauri::generate_context!()).expect("Studio runtime error");}
+#[tauri::command] fn core_status() -> core::CoreStatus { core::Core::new(r"F:\AppDevelopment").status() }
+#[tauri::command] async fn local_infer(prompt:String)->Result<String,String>{tauri::async_runtime::spawn_blocking(move || core::Core::new(r"F:\AppDevelopment").infer(&prompt)).await.map_err(|e|e.to_string())?}
+fn main(){tauri::Builder::default().setup(|app|{let path=std::path::PathBuf::from(r"F:\AppDevelopment\Projects\Studio\studio.sqlite3");migrate(&path).map_err(std::io::Error::other)?;app.manage(Store(path));Ok(())}).invoke_handler(tauri::generate_handler![list_projects,create_project,core_status,local_infer]).run(tauri::generate_context!()).expect("Studio runtime error");}
 #[cfg(test)] mod tests {use super::*; #[test] fn names(){assert!(valid("Demo_1"));for n in ["../bad","CON","Studio","LPT1",""]{assert!(!valid(n));}} #[test] fn sqlite(){let db=connect(Path::new(":memory:")).unwrap();db.execute("INSERT INTO projects(name,goal) VALUES (?1,?2)",params!["Demo","test"]).unwrap();assert_eq!(db.query_row("SELECT count(*) FROM projects",[],|r|r.get::<_,i64>(0)).unwrap(),1);}}
 
 
@@ -57,4 +60,6 @@ mod integration_tests {
  std::fs::remove_dir_all(root).unwrap();
  }
 }
+
+
 
