@@ -1,4 +1,4 @@
-﻿interface Project { name: string; goal: string; stages: string[]; stage: number }
+interface Project { name: string; goal: string; stages: string[]; stage: number }
 const native = (window as unknown as { __TAURI__?: { core: { invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> } } }).__TAURI__?.core;
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 async function load(): Promise<void> {
@@ -30,3 +30,11 @@ if(native){
 
 
 
+if(native){
+ const api=native; const panel=document.createElement('section');panel.innerHTML='<h2>Workflow Executor</h2><label for="wf-project">Project name</label><input id="wf-project"><button id="wf-load" type="button">Load workflow</button><input id="wf-stage" aria-label="Workflow stage" readonly><label for="wf-evidence">Evidence (user supplied)</label><textarea id="wf-evidence" maxlength="2000"></textarea><label><input id="wf-approve" type="checkbox"> Approve current step</label><button id="wf-next" type="button" disabled>Advance workflow</button><pre id="wf-history" style="white-space:pre-wrap"></pre>';byId('projects').after(panel);
+ const names=['Design','Plan','Implement','Test','Review','Verify','Done'];let active:{project:string;stage:number}|null=null;const next=byId<HTMLButtonElement>('wf-next');const loadButton=byId<HTMLButtonElement>('wf-load');const input=byId<HTMLInputElement>('wf-project');const evidence=byId<HTMLTextAreaElement>('wf-evidence');const approve=byId<HTMLInputElement>('wf-approve');
+ const refresh=async(name:string)=>{active=null;next.disabled=true;const h=await api.invoke<{project:string;stage:number;events:unknown[]}>('workflow_history',{name});active=h;input.value=h.project;byId<HTMLInputElement>('wf-stage').value=names[h.stage];byId('wf-history').textContent=JSON.stringify(h.events,null,2);next.disabled=h.stage>=6;};
+ input.addEventListener('input',()=>{active=null;next.disabled=true;approve.checked=false;evidence.value='';});
+ loadButton.addEventListener('click',async()=>{loadButton.disabled=true;input.disabled=true;approve.checked=false;evidence.value='';try{await refresh(input.value.trim());}catch(e){byId<HTMLInputElement>('wf-stage').value=String(e);byId('wf-history').textContent='';}finally{loadButton.disabled=false;input.disabled=false;}});
+ next.addEventListener('click',async()=>{if(!active||!approve.checked||!evidence.value.trim())return;const snapshot=active;next.disabled=true;loadButton.disabled=true;input.disabled=true;try{await api.invoke('workflow_advance',{name:snapshot.project,expected:snapshot.stage,approved:true,evidence:evidence.value});evidence.value='';await refresh(snapshot.project);}catch(e){active=null;byId<HTMLInputElement>('wf-stage').value=String(e)+'; reload workflow';}finally{approve.checked=false;loadButton.disabled=false;input.disabled=false;}});
+}
