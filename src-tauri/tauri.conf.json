@@ -1,1 +1,25 @@
-{"productName":"App Development Studio","version":"0.2.0","identifier":"local.appdevelopment.studio","build":{"frontendDist":"../dist"},"app":{"windows":[{"title":"App Development Studio","width":1000,"height":720}],"security":{"csp":"default-src 'self'; style-src 'self' 'unsafe-inline'"},"withGlobalTauri":true},"bundle":{"active":false}}
+{
+    "productName":  "App Development Studio",
+    "version":  "0.2.0",
+    "identifier":  "local.appdevelopment.studio",
+    "build":  {
+                  "frontendDist":  "../dist",
+                  "beforeBuildCommand":  "npm.cmd run build"
+              },
+    "app":  {
+                "windows":  [
+                                {
+                                    "title":  "App Development Studio",
+                                    "width":  1000,
+                                    "height":  720
+                                }
+                            ],
+                "security":  {
+                                 "csp":  "default-src \u0027self\u0027; style-src \u0027self\u0027 \u0027unsafe-inline\u0027"
+                             },
+                "withGlobalTauri":  true
+            },
+    "bundle":  {
+                   "active":  false
+               }
+}
