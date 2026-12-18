@@ -194,3 +194,10 @@ pub fn record_studio_test(db:&rusqlite::Connection,result:&serde_json::Value)->R
  db.execute("INSERT INTO studio_test_runs(result) VALUES (?1)",[result.to_string()]).map_err(|e|e.to_string())?;Ok(db.last_insert_rowid())
 }
 #[cfg(test)] mod test_evidence_tests {use super::*;#[test] fn scope_isolated(){let db=rusqlite::Connection::open_in_memory().unwrap();assert!(record_studio_test(&db,&serde_json::json!({"scope":"Other project"})).is_err());let result=serde_json::json!({"scope":"Studio self-test","accepted":true,"passed":29});assert_eq!(record_studio_test(&db,&result).unwrap(),1);let saved:String=db.query_row("SELECT result FROM studio_test_runs WHERE id=1",[],|r|r.get(0)).unwrap();assert_eq!(serde_json::from_str::<serde_json::Value>(&saved).unwrap(),result);}}
+
+pub fn studio_test_history(db:&rusqlite::Connection)->Result<serde_json::Value,String>{
+ db.execute_batch("CREATE TABLE IF NOT EXISTS studio_test_runs(id INTEGER PRIMARY KEY, result TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)").map_err(|e|e.to_string())?;
+ let mut stmt=db.prepare("SELECT id,result,created_at FROM studio_test_runs ORDER BY id DESC LIMIT 20").map_err(|e|e.to_string())?;
+ let rows=stmt.query_map([],|r|Ok((r.get::<_,i64>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?))).map_err(|e|e.to_string())?;let mut out=Vec::new();for row in rows{let(id,result,created_at)=row.map_err(|e|e.to_string())?;let result:serde_json::Value=serde_json::from_str(&result).map_err(|e|e.to_string())?;out.push(serde_json::json!({"id":id,"result":result,"created_at":created_at}));}Ok(serde_json::json!(out))
+}
+#[cfg(test)] mod test_history_tests{use super::*;#[test]fn latest_first(){let db=rusqlite::Connection::open_in_memory().unwrap();assert_eq!(studio_test_history(&db).unwrap(),serde_json::json!([]));for i in 0..22{record_studio_test(&db,&serde_json::json!({"scope":"Studio self-test","passed":i})).unwrap();}let h=studio_test_history(&db).unwrap();assert_eq!(h.as_array().unwrap().len(),20);assert_eq!(h[0]["id"],22);assert_eq!(h[19]["id"],3);}}
