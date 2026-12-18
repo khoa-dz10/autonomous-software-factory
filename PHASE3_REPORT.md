@@ -6,3 +6,9 @@
 - Idle Studio working set 389.14 MiB, private bytes 138.41 MiB, 8 processes. Not a matched repeated benchmark.
 - Cloud live requests remain disabled by default; no live provider acceptance test performed.
 - Remaining: explicit confirmation UI validation, live provider acceptance with user approval, reproducible build and repeated resource measurements.
+
+## Workflow draft acceptance
+- Commit 23c3e4c: Rust 27/27, TypeScript and JavaScript checks passed.
+- Windows debug build completed in 94.10 seconds.
+- UI regression completed in 23.93 seconds: saved draft, restarted, retrieved content; SQLite read-only query confirmed persistence. Workflow remained Plan and draft verified=false.
+- Draft entry is manual; automatic AI output provenance and verified test evidence remain pending.
