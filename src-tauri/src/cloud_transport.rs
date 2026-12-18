@@ -17,3 +17,20 @@ pub async fn send(provider:&str,model:&str,prompt:&str,approved:bool,used:u64,ca
     Ok(result)
 }
 #[cfg(test)] mod tests {use super::*;#[test] fn guards_before_network(){tauri::async_runtime::block_on(async {assert!(send("openai","test","hello",false,0,1000).await.is_err());assert!(send("invalid","test","hello",true,0,1000).await.is_err());assert!(send("openai","test","hello",true,999,1000).await.is_err());});}}
+
+// Session-wide conservative reservation; failed requests retain their reservation.
+static SESSION_USED: std::sync::Mutex<u64> = std::sync::Mutex::new(0);
+fn reserve(used:&mut u64,prompt:&str,cap:u64)->Result<u64,String>{
+    let next=super::core::cloud_budget(*used,prompt.len() as u64+128,512,cap)?;
+    *used=next; Ok(next)
+}
+pub async fn send_session(provider:&str,model:&str,prompt:&str,approved:bool,cap:u64)->Result<serde_json::Value,String>{
+    super::core::cloud_request(model,prompt,approved)?;
+    super::core::cloud_endpoint(provider)?;
+    if !super::core::cloud_key_ready(provider){return Err("Cloud API key missing".into());}
+    if cap>100000{return Err("Session cap too large".into());}
+    let previous={let mut used=SESSION_USED.lock().map_err(|_|"Budget unavailable")?;let previous=*used;reserve(&mut used,prompt,cap)?;previous};
+    send(provider,model,prompt,approved,previous,cap).await
+}
+#[cfg(test)] mod budget_session_tests {use super::*;#[test] fn cumulative(){let mut used=0;assert_eq!(reserve(&mut used,"abc",1500).unwrap(),643);assert_eq!(reserve(&mut used,"abc",1500).unwrap(),1286);assert!(reserve(&mut used,"abc",1500).is_err());assert_eq!(used,1286);}}
+pub fn session_usage()->Result<u64,String>{SESSION_USED.lock().map(|n|*n).map_err(|_|"Budget unavailable".into())}
