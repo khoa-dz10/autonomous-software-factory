@@ -86,7 +86,8 @@ pub fn cloud_key_name(provider:&str)->Result<&'static str,String>{match provider
 pub fn cloud_endpoint(provider:&str)->Result<&'static str,String>{match provider{"openai"=>Ok("https://api.openai.com/v1/chat/completions"),"openrouter"=>Ok("https://openrouter.ai/api/v1/chat/completions"),_=>Err("Unsupported cloud provider".into())}}
 #[cfg(test)] mod provider_tests {use super::*;#[test] fn allowlist(){assert_eq!(cloud_endpoint("openai").unwrap(),"https://api.openai.com/v1/chat/completions");assert!(cloud_endpoint("https://example.com").is_err());assert!(cloud_endpoint("openrouter").is_ok());}}
 
-pub fn cloud_status(provider:&str)->Result<serde_json::Value,String>{let endpoint=cloud_endpoint(provider)?;Ok(serde_json::json!({"provider":provider,"endpoint":endpoint,"key_configured":cloud_key_ready(provider),"network_enabled":false}))}
+pub fn cloud_status(provider:&str)->Result<serde_json::Value,String>{let endpoint=cloud_endpoint(provider)?;Ok(serde_json::json!({"provider":provider,"endpoint":endpoint,"key_configured":cloud_key_ready(provider),"network_enabled":std::env::var("STUDIO_ENABLE_CLOUD").ok().as_deref()==Some("1")}))}
 #[cfg(test)] mod status_tests {use super::*;#[test] fn status(){let s=cloud_status("openai").unwrap();assert_eq!(s["network_enabled"],false);assert!(s["key_configured"].is_boolean());assert!(s.get("key").is_none());assert!(cloud_status("invalid").is_err());}}
 
 #[cfg(test)] mod key_tests {use super::*;#[test] fn isolated_names(){assert_eq!(cloud_key_name("openai").unwrap(),"STUDIO_OPENAI_API_KEY");assert_eq!(cloud_key_name("openrouter").unwrap(),"STUDIO_OPENROUTER_API_KEY");assert!(cloud_key_name("other").is_err());}}
+
