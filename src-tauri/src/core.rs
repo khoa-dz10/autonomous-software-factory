@@ -170,7 +170,7 @@ pub fn verified_test_summary(output:&str,success:bool)->Result<serde_json::Value
 
 pub fn studio_test_args()->[&'static str;8]{["test","--locked","--offline","--manifest-path","src-tauri/Cargo.toml","-j","1","--no-fail-fast"]}
 pub fn studio_test_command(root:&std::path::Path)->Result<std::process::Command,String>{
- let root=root.canonicalize().map_err(|e|e.to_string())?;let studio=root.join("Projects/Studio");let cargo=root.join("Tools/cargo/bin/cargo.exe");
+ let canonical=root.canonicalize().map_err(|e|e.to_string())?;if !root.is_absolute(){return Err("Absolute workspace required".into());}let root=root.to_path_buf();if root.canonicalize().map_err(|e|e.to_string())?!=canonical{return Err("Workspace changed".into());}let studio=root.join("Projects/Studio");let cargo=root.join("Tools/cargo/bin/cargo.exe");
  if !studio.join("src-tauri/Cargo.toml").is_file()||!cargo.is_file(){return Err("Studio test tools unavailable".into());}
  let mut cmd=std::process::Command::new(cargo);cmd.current_dir(studio).args(studio_test_args()).env("CARGO_HOME",root.join("Tools/cargo")).env("RUSTUP_HOME",root.join("Tools/rustup")).env("CARGO_NET_OFFLINE","true").env("CARGO_BUILD_JOBS","1");Ok(cmd)
 }
