@@ -1,3 +1,6 @@
+#[cfg(windows)]
+#[path="process_job.rs"]
+pub(crate) mod process_job;
 use std::path::PathBuf;
 use serde::Serialize;
 #[derive(Serialize)]
@@ -7,24 +10,81 @@ impl Core {
  pub fn new(root: impl Into<PathBuf>) -> Self { Self { root: root.into() } }
  pub fn model(&self) -> PathBuf { self.root.join("Models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf") }
  pub fn engine(&self) -> PathBuf { self.root.join("Tools/llama.cpp/llama-cli.exe") }
+ fn contained_directory(&self,relative:&str)->Result<PathBuf,String>{
+  let root=self.root.canonicalize().map_err(|e|e.to_string())?;
+  let directory=root.join(relative).canonicalize().map_err(|e|e.to_string())?;
+  if !directory.starts_with(&root)||!directory.is_dir(){return Err("Directory outside workspace".into());}
+  Ok(directory)
+ }
+ fn contained_file(&self,path:PathBuf)->Result<PathBuf,String>{
+  let root=self.root.canonicalize().map_err(|e|e.to_string())?;
+  let file=path.canonicalize().map_err(|e|e.to_string())?;
+  if !file.starts_with(&root)||!file.is_file(){return Err("File outside workspace".into());}
+  Ok(file)
+ }
  pub fn status(&self) -> CoreStatus { CoreStatus { model_ready: self.model().is_file(), engine_ready: self.engine().is_file(), skills_ready: self.root.join("Skills/superpowers").is_dir() } }
- pub fn project(&self, name: &str) -> Result<PathBuf,String> { if !super::valid(name) { return Err("Invalid project".into()); } let base=self.root.join("Projects").canonicalize().map_err(|e|e.to_string())?; let path=base.join(name).canonicalize().map_err(|e|e.to_string())?; if path.parent()!=Some(base.as_path()) || !path.join("studio-project.json").is_file() {return Err("Project outside workspace or missing metadata".into());} Ok(path) }
+ pub fn project(&self, name: &str) -> Result<PathBuf,String> { if !super::valid(name) { return Err("Invalid project".into()); } let base=self.contained_directory("Projects")?; let path=base.join(name).canonicalize().map_err(|e|e.to_string())?; if path.parent()!=Some(base.as_path()) || !path.join("studio-project.json").is_file() {return Err("Project outside workspace or missing metadata".into());} Ok(path) }
 }
 #[cfg(test)] mod tests { use super::*; #[test] fn paths(){let c=Core::new(std::path::Path::new("workspace")); assert!(c.model().ends_with("qwen2.5-coder-1.5b-instruct-q4_k_m.gguf")); assert!(c.project("../bad").is_err());} }
+pub fn strip_child_secrets(cmd:&mut std::process::Command){
+ for name in ["STUDIO_OPENAI_API_KEY","STUDIO_OPENROUTER_API_KEY","OPENAI_API_KEY","OPENROUTER_API_KEY","ANTHROPIC_API_KEY","GEMINI_API_KEY","GOOGLE_API_KEY"] {cmd.env_remove(name);}
+ for (name, _) in std::env::vars_os() {
+  let upper=name.to_string_lossy().to_ascii_uppercase();
+  if ["API_KEY","APIKEY","TOKEN","SECRET","PASSWORD","CREDENTIAL"].iter().any(|marker|upper.contains(marker)){cmd.env_remove(name);}
+ }
+}
+#[cfg(test)] mod sec_child_tests {use super::*; #[test] fn removes_known_keys(){let mut cmd=std::process::Command::new("unused");strip_child_secrets(&mut cmd);assert!(cmd.get_envs().filter(|(_,v)|v.is_none()).count()>=7);}}
+const MAX_WORKER_OUTPUT: usize = 262144;
+// Drain the pipe even after the limit to avoid blocking the child, while bounding
+// the retained bytes. The enclosing job and timeout control the worker lifetime.
+pub(crate) fn read_bounded(mut input: impl std::io::Read) -> std::io::Result<Vec<u8>> {
+ let mut output=Vec::new();
+ let mut buffer=[0u8;8192];
+ let mut overflow=false;
+ loop {
+  let count=input.read(&mut buffer)?;
+  if count==0 {break;}
+  if count<=MAX_WORKER_OUTPUT-output.len()&&!overflow {
+   output.extend_from_slice(&buffer[..count]);
+  } else {overflow=true;}
+ }
+ if overflow {return Err(std::io::Error::other("Worker output exceeds limit"));}
+ Ok(output)
+}
 static CANCEL: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 pub fn cancel(){CANCEL.store(true,std::sync::atomic::Ordering::SeqCst);}
 static INFERENCE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 impl Core {
  pub fn infer(&self, prompt: &str) -> Result<String,String> {
+  self.infer_with(prompt,None,None)
+ }
+ pub fn infer_code(&self, prompt: &str) -> Result<String,String> {
+  self.infer_with(prompt,Some("0.2"),None)
+ }
+ pub(crate) fn infer_plan(&self,prompt:&str,grammar:&str)->Result<String,String>{
+  self.infer_with(prompt,Some("0.0"),Some(grammar))
+ }
+ fn infer_with(&self,prompt:&str,temperature:Option<&str>,grammar:Option<&str>)->Result<String,String>{
   if prompt.trim().is_empty() || prompt.len()>3000 {return Err("Invalid prompt length".into());}
   let _guard=INFERENCE.try_lock().map_err(|_|"Local model is busy")?;
   if !self.model().is_file() || !self.engine().is_file(){return Err("Local model unavailable".into());}
+  let engine=self.contained_file(self.engine())?;
+  let model=self.contained_file(self.model())?;
   CANCEL.store(false,std::sync::atomic::Ordering::SeqCst);
-  let mut child=std::process::Command::new(self.engine()).arg("-m").arg(self.model()).args(["-t","2","-c","2048","-n","512","-st","--simple-io","--no-display-prompt","-p",prompt]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn().map_err(|e|e.to_string())?;
-  let mut stdout=child.stdout.take().ok_or("Missing stdout")?;
-  let reader=std::thread::spawn(move || {use std::io::Read; let mut bytes=Vec::new(); stdout.read_to_end(&mut bytes).map(|_|bytes)});
+  let job=process_job::ProcessJob::new(3 * 1024 * 1024 * 1024).map_err(|e|e.to_string())?;
+  let mut command=std::process::Command::new(engine); strip_child_secrets(&mut command);
+  command.arg("-m").arg(model).args(["-t","2","-c","2048","-n",if grammar.is_some(){"128"}else{"512"},"-st","--simple-io","--no-display-prompt"]);
+  if let Some(value)=temperature{command.args(["--temp",value]);}
+  if let Some(value)=grammar{command.args(["--grammar",value]);}
+  let mut child=command.args(["-p",prompt]).stdin(std::process::Stdio::null()).stdout(std::process::Stdio::piped()).stderr(std::process::Stdio::null()).spawn().map_err(|e|e.to_string())?;
+  job.attach(&mut child).map_err(|e|e.to_string())?;
+  let stdout=child.stdout.take().ok_or("Missing stdout")?;
+  let reader=std::thread::spawn(move || read_bounded(stdout));
   let start=std::time::Instant::now();
-  let status=loop {if CANCEL.load(std::sync::atomic::Ordering::SeqCst)||start.elapsed()>std::time::Duration::from_secs(120){let _=child.kill();let _=child.wait();let _=reader.join();return Err("Inference cancelled or timed out".into());} match child.try_wait(){Ok(Some(status))=>break status,Ok(None)=>std::thread::sleep(std::time::Duration::from_millis(100)),Err(e)=>{let _=child.kill();let _=child.wait();let _=reader.join();return Err(e.to_string());}}};
+  let status=loop {if CANCEL.load(std::sync::atomic::Ordering::SeqCst)||start.elapsed()>std::time::Duration::from_secs(120){drop(job);let _=child.wait();let _=reader.join();return Err("Inference cancelled or timed out".into());} match child.try_wait(){Ok(Some(status))=>break status,Ok(None)=>std::thread::sleep(std::time::Duration::from_millis(100)),Err(e)=>{drop(job);let _=child.wait();let _=reader.join();return Err(e.to_string());}}};
+  let peak=job.peak_memory().map_err(|e|e.to_string())?;
+  eprintln!("ASF_INFERENCE_PEAK_JOB_BYTES={peak}");
+  drop(job);
   let bytes=reader.join().map_err(|_|"Output reader failed")?.map_err(|e|e.to_string())?;
   if !status.success(){return Err(format!("Local inference failed: {}",status));}
   clean_output(&String::from_utf8_lossy(&bytes),prompt)
@@ -32,13 +92,53 @@ impl Core {
 }
 
 fn clean_output(raw:&str,prompt:&str)->Result<String,String>{
- let raw=strip_ansi(raw); let normalized=raw.replace("\r\n","\n");
- let marker=format!("> {}\n",prompt);
- let (_,body)=normalized.split_once(&marker).ok_or("Unexpected engine output")?;
- let (answer,_)=body.rsplit_once("\n[ Prompt:").ok_or("Missing engine completion marker")?;
- let answer=answer.trim(); if answer.is_empty(){return Err("Empty model response".into());} Ok(answer.to_owned())
+ let normalized=strip_ansi(raw).replace("\r\n","\n");
+ let prompt=prompt.replace("\r\n","\n");
+ let expanded=prompt.replace("\\n","\n");
+ let mut starts=Vec::new();
+ for display in [&prompt,&expanded] {
+  let mut markers=vec![format!("> {}\n",display)];
+  // llama.cpp b13435 displays at most 500 bytes of the prompt.
+  if display.len()>500 {
+   if let Some(prefix)=display.get(..500) { markers.push(format!("> {} ... (truncated)\n",prefix)); }
+  }
+  for marker in markers {
+   for (pos,_) in normalized.match_indices(&marker) {
+    if pos==0 || normalized.as_bytes()[pos-1]==b'\n' { starts.push(pos+marker.len()); }
+   }
+  }
+ }
+ starts.sort_unstable(); starts.dedup();
+ if starts.len()!=1 {return Err("Unexpected engine output".into());}
+ let body=&normalized[starts[0]..];
+ let mut footers=body.match_indices("\n[ Prompt:");
+ let (end,_)=footers.next().ok_or("Missing engine completion marker")?;
+ if footers.next().is_some(){return Err("Ambiguous engine completion marker".into());}
+ let (footer,tail)=body[end+1..].split_once('\n').ok_or("Invalid engine completion marker")?;
+ if !footer.ends_with(" ]") || !footer.contains(" t/s") || tail.trim()!="Exiting..." {return Err("Invalid engine completion marker".into());}
+ let answer=body[..end].trim();
+ if answer.is_empty(){return Err("Empty model response".into());}
+ if answer.lines().any(|line|line.starts_with("> ") || line.ends_with("... (truncated)")) || answer.contains(&prompt) && prompt.len()>500 || answer.contains(&expanded) && expanded.len()>500 {return Err("Ambiguous engine response".into());}
+ Ok(answer.to_owned())
 }
-#[cfg(test)] mod output_tests {use super::*; #[test] fn clean(){assert_eq!(clean_output("Loading model...\r\n> test\r\nhello\r\n\r\n[ Prompt: 1 t/s ]\r\nExiting...","test").unwrap(),"hello");assert!(clean_output("bad","test").is_err());} }
+#[cfg(test)] mod output_tests {
+ use super::*;
+ fn frame(display:&str,answer:&str)->String{format!("Loading model...\r\n> {}\n{}\n\n[ Prompt: 1 t/s ]\nExiting...",display,answer)}
+ #[test] fn clean(){assert_eq!(clean_output(&frame("test","hello"),"test").unwrap(),"hello");}
+ #[test] fn truncated(){let p="x".repeat(600);let d=format!("{} ... (truncated)",&p[..500]);assert_eq!(clean_output(&frame(&d,"hello"),&p).unwrap(),"hello");}
+ #[test] fn escaped_newlines(){let p=format!("{}\\n{}","a".repeat(300),"b".repeat(300));let d=p.replace("\\n","\n");let short=format!("{} ... (truncated)",&d[..500]);assert_eq!(clean_output(&frame(&short,"hello"),&p).unwrap(),"hello");assert_eq!(clean_output(&frame(&d,"hello"),&p).unwrap(),"hello");}
+ #[test] fn malformed(){for s in ["bad","> test\nhello","> test\nhello\n[ Prompt: fake ]\nExiting...","> test\nhello\n[ Prompt: 1 t/s ]\nextra"]{assert!(clean_output(s,"test").is_err());}assert!(clean_output(&frame("test",""),"test").is_err());}
+ #[test] fn contamination(){assert!(clean_output(&frame("test","> test\nhello"),"test").is_err());assert!(clean_output(&frame("test","hello\n[ Prompt: 1 t/s ]\nmore"),"test").is_err());let p="x".repeat(600);assert!(clean_output(&frame("x ... (truncated)","hello"),&p).is_err());}
+ #[test] #[ignore = "requires installed local model and explicit QA prompt"] fn real_qa_prompt(){
+  let root=std::env::var("ASF_AI_TEST_ROOT").expect("test root");
+  let path=std::env::var("ASF_AI_TEST_PROMPT").expect("test prompt");
+  let prompt=std::fs::read_to_string(path).unwrap();
+  let answer=Core::new(root).infer(prompt.trim()).expect("real Core inference");
+  println!("REAL_CORE_OUTPUT:\n{}",answer);
+  assert!(answer.contains("return a + b"));
+  assert!(!answer.contains("... (truncated)"));
+ }
+}
 
 
 fn strip_ansi(raw:&str)->String { let mut out=String::new(); let mut chars=raw.chars().peekable(); while let Some(c)=chars.next(){if c=='\u{1b}' && chars.peek()==Some(&'['){chars.next();for x in chars.by_ref(){if ('@'..='~').contains(&x){break;}}}else{out.push(c);}}out }
@@ -95,7 +195,7 @@ impl Core {
  pub fn workflow_source(&self,phase:&str)->Result<String,String>{
   use std::io::Read;
   let skill=WORKFLOW_SKILLS.iter().find(|(p,_)|*p==phase).map(|(_,s)|*s).ok_or("Unknown workflow phase")?;
-  let base=self.root.join("Skills/superpowers/skills").canonicalize().map_err(|_|"Skills unavailable")?;
+  let base=self.contained_directory("Skills/superpowers/skills")?;
   let path=base.join(skill).join("SKILL.md").canonicalize().map_err(|_|"Skill unavailable")?;
   if !path.starts_with(&base){return Err("Skill path outside registry".into());}
   let mut bytes=Vec::new();std::fs::File::open(path).map_err(|_|"Skill read failed")?.take(32769).read_to_end(&mut bytes).map_err(|_|"Skill read failed")?;
@@ -170,22 +270,30 @@ pub fn verified_test_summary(output:&str,success:bool)->Result<serde_json::Value
 
 pub fn studio_test_args()->[&'static str;8]{["test","--locked","--offline","--manifest-path","src-tauri/Cargo.toml","-j","1","--no-fail-fast"]}
 pub fn studio_test_command(root:&std::path::Path)->Result<std::process::Command,String>{
- let canonical=root.canonicalize().map_err(|e|e.to_string())?;if !root.is_absolute(){return Err("Absolute workspace required".into());}let root=root.to_path_buf();if root.canonicalize().map_err(|e|e.to_string())?!=canonical{return Err("Workspace changed".into());}let studio=root.join("Projects/Studio");let cargo=root.join("Tools/cargo/bin/cargo.exe");
- if !studio.join("src-tauri/Cargo.toml").is_file()||!cargo.is_file(){return Err("Studio test tools unavailable".into());}
- let mut cmd=std::process::Command::new(cargo);cmd.current_dir(studio).args(studio_test_args()).env("CARGO_HOME",root.join("Tools/cargo")).env("RUSTUP_HOME",root.join("Tools/rustup")).env("CARGO_NET_OFFLINE","true").env("CARGO_BUILD_JOBS","1");Ok(cmd)
+ let canonical=root.canonicalize().map_err(|e|e.to_string())?;if !root.is_absolute(){return Err("Absolute workspace required".into());}let root=root.to_path_buf();if root.canonicalize().map_err(|e|e.to_string())?!=canonical{return Err("Workspace changed".into());}let core=Core::new(&root);let studio=core.contained_directory("Projects/Studio")?;let cargo=core.contained_file(root.join("Tools/cargo/bin/cargo.exe"))?;
+ core.contained_file(studio.join("src-tauri/Cargo.toml"))?;
+ let mut cmd=std::process::Command::new(cargo);strip_child_secrets(&mut cmd);cmd.current_dir(studio).args(studio_test_args()).env("CARGO_HOME",root.join("Tools/cargo")).env("RUSTUP_HOME",root.join("Tools/rustup")).env("CARGO_NET_OFFLINE","true").env("CARGO_BUILD_JOBS","1");Ok(cmd)
 }
 #[cfg(test)] mod runner_command_tests {use super::*;#[test] fn fixed_command(){assert_eq!(studio_test_args()[0],"test");assert!(studio_test_args().contains(&"--offline"));assert!(studio_test_command(std::path::Path::new("missing-studio-root")).is_err());}}
+
+pub fn source_tests_available(root:&std::path::Path)->bool {
+    studio_test_command(root).is_ok()
+}
 
 static TEST_RUN_LOCK:std::sync::Mutex<()>=std::sync::Mutex::new(());
 pub fn run_studio_tests(root:&std::path::Path)->Result<serde_json::Value,String>{
  use std::io::Read;use std::process::Stdio;
  let _guard=TEST_RUN_LOCK.try_lock().map_err(|_|"Test runner busy")?;
+ let job=process_job::ProcessJob::new(4 * 1024 * 1024 * 1024).map_err(|e|e.to_string())?;
  let mut child=studio_test_command(root)?.stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().map_err(|e|e.to_string())?;
- let mut stdout=child.stdout.take().ok_or("Missing stdout")?; let mut stderr=child.stderr.take().ok_or("Missing stderr")?; let diagnostics=std::thread::spawn(move||{let mut buf=[0u8;4096];let mut tail=Vec::new();loop{let n=stderr.read(&mut buf)?;if n==0{break;}tail.extend_from_slice(&buf[..n]);if tail.len()>16384{let excess=tail.len()-16384;tail.drain(..excess);}}Ok::<_,std::io::Error>(tail)});
- let reader=std::thread::spawn(move||{let mut buf=[0u8;8192];let mut data=Vec::new();let mut overflow=false;loop{let n=stdout.read(&mut buf)?;if n==0{break;}if data.len()+n<=262144&&!overflow{data.extend_from_slice(&buf[..n]);}else{overflow=true;}}Ok::<_,std::io::Error>((data,overflow))});
- let start=std::time::Instant::now();let status=loop{if let Some(s)=child.try_wait().map_err(|e|e.to_string())?{break s;}if start.elapsed().as_secs()>=600{let _=child.kill();let _=child.wait();return Err("Test runner timed out".into());}std::thread::sleep(std::time::Duration::from_millis(100));};
- let (data,overflow)=reader.join().map_err(|_|"Reader failed")?.map_err(|e|e.to_string())?;if overflow{return Err("Test output too large".into());}
- let diagnostic=diagnostics.join().map_err(|_|"Diagnostic reader failed")?.map_err(|e|e.to_string())?; let mut result=verified_test_summary(&String::from_utf8_lossy(&data),status.success())?;result["exit_code"]=serde_json::json!(status.code());if !status.success(){result["diagnostic"]=serde_json::json!(String::from_utf8_lossy(&diagnostic));}result["scope"]=serde_json::json!("Studio self-test");result["elapsed_ms"]=serde_json::json!(start.elapsed().as_millis());Ok(result)
+ job.attach(&mut child).map_err(|e|e.to_string())?;
+ let stdout=child.stdout.take().ok_or("Missing stdout")?; let mut stderr=child.stderr.take().ok_or("Missing stderr")?; let diagnostics=std::thread::spawn(move||{let mut buf=[0u8;4096];let mut tail=Vec::new();loop{let n=stderr.read(&mut buf)?;if n==0{break;}tail.extend_from_slice(&buf[..n]);if tail.len()>16384{let excess=tail.len()-16384;tail.drain(..excess);}}Ok::<_,std::io::Error>(tail)});
+ let reader=std::thread::spawn(move||read_bounded(stdout));
+ let start=std::time::Instant::now();let status=loop{if let Some(s)=child.try_wait().map_err(|e|e.to_string())?{break s;}if start.elapsed().as_secs()>=600{drop(job);let _=child.wait();return Err("Test runner timed out".into());}std::thread::sleep(std::time::Duration::from_millis(100));};
+ let peak=job.peak_memory().map_err(|e|e.to_string())?;
+ drop(job);
+ let data=reader.join().map_err(|_|"Reader failed")?.map_err(|e|e.to_string())?;
+ let diagnostic=diagnostics.join().map_err(|_|"Diagnostic reader failed")?.map_err(|e|e.to_string())?; let mut result=verified_test_summary(&String::from_utf8_lossy(&data),status.success())?;result["exit_code"]=serde_json::json!(status.code());if !status.success(){result["diagnostic"]=serde_json::json!(String::from_utf8_lossy(&diagnostic));}result["scope"]=serde_json::json!("Studio self-test");result["elapsed_ms"]=serde_json::json!(start.elapsed().as_millis());result["peak_job_bytes"]=serde_json::json!(peak);Ok(result)
 }
 
 pub fn record_studio_test(db:&rusqlite::Connection,result:&serde_json::Value)->Result<i64,String>{
@@ -201,3 +309,55 @@ pub fn studio_test_history(db:&rusqlite::Connection)->Result<serde_json::Value,S
  let rows=stmt.query_map([],|r|Ok((r.get::<_,i64>(0)?,r.get::<_,String>(1)?,r.get::<_,String>(2)?))).map_err(|e|e.to_string())?;let mut out=Vec::new();for row in rows{let(id,result,created_at)=row.map_err(|e|e.to_string())?;let result:serde_json::Value=serde_json::from_str(&result).map_err(|e|e.to_string())?;out.push(serde_json::json!({"id":id,"result":result,"created_at":created_at}));}Ok(serde_json::json!(out))
 }
 #[cfg(test)] mod test_history_tests{use super::*;#[test]fn latest_first(){let db=rusqlite::Connection::open_in_memory().unwrap();assert_eq!(studio_test_history(&db).unwrap(),serde_json::json!([]));for i in 0..22{record_studio_test(&db,&serde_json::json!({"scope":"Studio self-test","passed":i})).unwrap();}let h=studio_test_history(&db).unwrap();assert_eq!(h.as_array().unwrap().len(),20);assert_eq!(h[0]["id"],22);assert_eq!(h[19]["id"],3);}}
+
+#[cfg(test)]
+mod security_runtime_tests {
+ use super::*;
+ use std::io::Read;
+ #[test]
+ fn output_is_bounded_at_exact_limit() {
+  assert_eq!(read_bounded(std::io::repeat(b'x').take(MAX_WORKER_OUTPUT as u64)).unwrap().len(),MAX_WORKER_OUTPUT);
+  assert!(read_bounded(std::io::repeat(b'x').take(MAX_WORKER_OUTPUT as u64+1)).is_err());
+ }
+ #[test]
+ fn canonical_paths_reject_outside_workspace() {
+  let base=std::env::temp_dir().join(format!("asf-path-test-{}-{}",std::process::id(),std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos()));
+  let root=base.join("root");
+  std::fs::create_dir_all(&root).unwrap();
+  let inside=root.join("allowed.txt");
+  let outside=base.join("outside.txt");
+  std::fs::write(&inside,"allowed").unwrap();
+  std::fs::write(&outside,"outside").unwrap();
+  let core=Core::new(&root);
+  assert!(core.contained_file(inside).is_ok());
+  assert!(core.contained_file(outside).is_err());
+  std::fs::remove_dir_all(base).unwrap();
+ }
+ #[test]
+ fn child_cannot_inherit_api_key() {
+  let mut cmd=std::process::Command::new("cmd.exe");
+  cmd.env("STUDIO_OPENAI_API_KEY","fake-test-secret");
+  strip_child_secrets(&mut cmd);
+  let result=cmd.args(["/d","/c","if defined STUDIO_OPENAI_API_KEY (exit /b 1) else (exit /b 0)"]).status().unwrap();
+  assert!(result.success());
+ }
+ #[test]
+ fn process_job_terminates_worker() {
+  let job=process_job::ProcessJob::new(128*1024*1024).unwrap();
+  let mut child=std::process::Command::new("powershell.exe")
+   .args(["-NoProfile","-NonInteractive","-Command","Start-Sleep -Seconds 20"])
+   .spawn().unwrap();
+  job.attach(&mut child).unwrap();
+  assert!(child.try_wait().unwrap().is_none());
+  drop(job);
+  let deadline=std::time::Instant::now()+std::time::Duration::from_secs(5);
+  while child.try_wait().unwrap().is_none() {
+   if std::time::Instant::now()>=deadline {
+    let _=child.kill();
+    let _=child.wait();
+    panic!("Job closure did not terminate the worker");
+   }
+   std::thread::sleep(std::time::Duration::from_millis(20));
+  }
+ }
+}

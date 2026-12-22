@@ -6,3 +6,4 @@ src-tauri/target/
 dist/
 cloud-test.log
 src-tauri/gen/
+asf-engine.lock

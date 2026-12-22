@@ -1,0 +1,469 @@
+use super::*;
+use std::{os::windows::fs::MetadataExt, path::{Component, Prefix}};
+use windows_sys::Win32::Storage::FileSystem::{GetDriveTypeW, FILE_ATTRIBUTE_REPARSE_POINT};
+
+const README: &str = "ASF application handoff\n\nPython 3.12 or later is required. Run the example command below from this directory.\nmanifest.json identifies the published version and contains its SHA-256.\nverification.json summarizes the original publish operation.\n\n";
+
+pub fn export_release(database: &Path, workspace: &Path, name: &str, run_id: i64) -> Result<Value, String> {
+    let _guard = lock(database)?.ok_or("An ASF engine operation is already active")?;
+    let connection = db(database)?;
+    let target = preview_target(&connection, name, run_id)?;
+    let source = operation_directory(workspace, &target.project, target.operation, false)?
+        .ok_or("Published version directory missing")?;
+    let archive = bounded_archive(&source, target.profile.artifact())?;
+    let manifest = bounded_archive(&source, "manifest.json")?;
+    if digest(&archive) != target.sha || serde_json::from_slice::<Value>(&manifest).map_err(error)? != target.manifest {
+        return Err("Published archive or manifest integrity check failed".into());
+    }
+
+    let verification = verification(&connection, &target)?;
+    let verification = serde_json::to_vec_pretty(&verification).map_err(error)?;
+    let command = match target.profile {
+        Profile::Calculator => "python calculator.pyz 17 + 26",
+        Profile::Temperature => "python temperature.pyz 20 C",
+        Profile::Text => "python text-tool.pyz \"Da Nang\" upper",
+        Profile::CsvReport => "python csv-report.pyz input.csv",
+    };
+    let mut readme = format!("{README}{command}\n");
+    if matches!(target.profile, Profile::CsvReport) {
+        let spec = match target.manifest.get("report_spec") {
+            Some(spec) => serde_json::from_value::<ReportSpec>(spec.clone()).map_err(error)?,
+            None => ReportSpec::default(),
+        };
+        readme.push_str(&format!("Provide a UTF-8 CSV named input.csv with numeric column {}. Output uses {} decimal places.\n", spec.column, spec.decimals));
+    }
+
+    let files = [
+        (target.profile.artifact(), archive.as_slice()),
+        ("manifest.json", manifest.as_slice()),
+        ("verification.json", verification.as_slice()),
+        ("README.txt", readme.as_bytes()),
+    ];
+    let handoff_sha256 = handoff_digest(&files);
+    let project = Core::new(workspace).project(&target.project)?;
+    let release = existing_child(&project, "release")?.ok_or("Release directory missing")?;
+    let parent = match existing_child(&release, "asf-exports")? {
+        Some(directory) => directory,
+        None => contained_child(&release, "asf-exports")?,
+    };
+    let directory_name = format!("run-{run_id}");
+    let (directory, reused) = store_files(&parent, &directory_name, &files)?;
+    Ok(json!({"run_id":run_id,"directory":directory,"sha256":target.sha,"handoff_sha256":handoff_sha256,"reused":reused}))
+}
+
+fn store_files(parent: &Path, directory_name: &str, files: &[(&str, &[u8]); 4]) -> Result<(PathBuf, bool), String> {
+    if let Some(directory) = existing_child(parent, directory_name)? {
+        if fs::read_dir(&directory).map_err(error)?.take(5).count() != files.len()
+            || files.iter().any(|(filename, expected)|
+                !bounded_archive(&directory, filename).is_ok_and(|bytes| bytes == *expected))
+        {
+            return Err("Existing handoff contains changed files. Move it before saving again.".into());
+        }
+        return Ok((directory, true));
+    }
+
+    let destination = parent.join(directory_name);
+    let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(error)?.as_nanos();
+    let staging = contained_child(parent, &format!(".staging-{}-{nonce}", std::process::id()))?;
+    let outcome = (|| {
+        for (filename, bytes) in files {
+            write_new(&staging.join(filename), bytes)?;
+        }
+        fs::rename(&staging, &destination).map_err(error)
+    })();
+    if let Err(message) = outcome {
+        for (filename, _) in files {
+            let _ = fs::remove_file(staging.join(filename));
+        }
+        let _ = fs::remove_dir(staging);
+        return Err(message);
+    }
+    Ok((destination, false))
+}
+
+fn verification(connection: &Connection, target: &PreviewTarget) -> Result<Value, String> {
+    let raw: String = connection.query_row(
+        "SELECT evidence FROM engine_release_operations WHERE id=?1 AND project=?2 AND run_id=?3
+         AND profile=?4 AND action='publish' AND status='accepted'",
+        params![target.operation, target.project, target.run_id, target.profile.id()], |row| row.get(0)
+    ).optional().map_err(error)?.ok_or("Accepted publish operation missing")?;
+    let evidence: Value = serde_json::from_str(&raw).map_err(error)?;
+    let tests = evidence["package_tests"].as_array().filter(|tests| {
+        !tests.is_empty() && tests.iter().all(|test| test["passed"] == true)
+    }).ok_or("Publish qualification evidence is incomplete")?;
+    if evidence["status"] != "accepted" || evidence["sha256"] != target.sha || evidence["profile"] != target.profile.id() {
+        return Err("Publish qualification does not match the archive".into());
+    }
+    let gate = &evidence["acceptance_gate"];
+    let gate_summary = if gate.is_null() {
+        Value::Null
+    } else {
+        let results = gate["results"].as_array().ok_or("Missing publish gate results")?;
+        let total = results.len();
+        let status = if total == 0 {"not_configured"} else {"passed"};
+        if gate["status"] != status || gate["total"] != total || gate["passed"] != total
+            || gate["run_id"] != target.run_id || gate["sha256"] != target.sha
+            || gate["profile"] != target.profile.id() || results.iter().any(|result| result["status"] != "passed") {
+            return Err("Publish acceptance evidence does not match the archive".into());
+        }
+        json!({"status":status,"passed":total,"total":total})
+    };
+    Ok(json!({"schema":1,"run_id":target.run_id,"profile":target.profile.id(),"sha256":target.sha,
+        "publish_operation_id":target.operation,"qualification":{"status":"passed","tests":tests.len()},
+        "acceptance_gate":gate_summary}))
+}
+
+// Include a format identifier and byte lengths to make the digest unambiguous.
+fn handoff_digest(files: &[(&str, &[u8]); 4]) -> String {
+    let mut hash = Sha256::new();
+    hash.update(b"ASF-HANDOFF-V1\0");
+    for (name, bytes) in files {
+        hash.update((name.len() as u64).to_be_bytes());
+        hash.update(name.as_bytes());
+        hash.update((bytes.len() as u64).to_be_bytes());
+        hash.update(bytes);
+    }
+    hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn local_directory(path: &Path) -> Result<PathBuf, String> {
+    let mut components = path.components();
+    let drive = match components.next() {
+        Some(Component::Prefix(prefix)) => match prefix.kind() {
+            Prefix::Disk(drive) | Prefix::VerbatimDisk(drive) => drive,
+            _ => return Err("Select an absolute directory on a local drive".into()),
+        },
+        _ => return Err("Select an absolute directory on a local drive".into()),
+    };
+    if components.next() != Some(Component::RootDir) {
+        return Err("Select an absolute directory on a local drive".into());
+    }
+    let root = [u16::from(drive), u16::from(b':'), u16::from(b'\\'), 0];
+    // Windows reports 2 for removable media and 3 for fixed drives.
+    if !matches!(unsafe { GetDriveTypeW(root.as_ptr()) }, 2 | 3) {
+        return Err("Select a directory on a fixed or removable local drive".into());
+    }
+    let mut directory = PathBuf::from(format!("{}:\\", char::from(drive)));
+    for component in components {
+        let Component::Normal(part) = component else { return Err("Invalid directory component".into()); };
+        if part.to_string_lossy().contains(':') { return Err("Invalid directory component".into()); }
+        directory.push(part);
+        let metadata = fs::symlink_metadata(&directory).map_err(error)?;
+        if !metadata.is_dir() || metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+            return Err("Handoff directory cannot contain links or reparse points".into());
+        }
+    }
+    let directory = directory.canonicalize().map_err(error)?;
+    let local_prefix = match directory.components().next() {
+        Some(Component::Prefix(prefix)) => matches!(prefix.kind(), Prefix::VerbatimDisk(found) | Prefix::Disk(found) if found.eq_ignore_ascii_case(&drive)),
+        _ => false,
+    };
+    if !local_prefix { return Err("Handoff directory resolved outside the selected drive".into()); }
+    Ok(directory)
+}
+
+struct VerifiedHandoff {
+    profile: Profile,
+    archive: Vec<u8>,
+    manifest: Vec<u8>,
+    verification: Vec<u8>,
+    readme: Vec<u8>,
+    fingerprint: String,
+    details: Value,
+}
+
+impl VerifiedHandoff {
+    fn files(&self) -> [(&str, &[u8]); 4] {
+        [
+            (self.profile.artifact(), &self.archive),
+            ("manifest.json", &self.manifest),
+            ("verification.json", &self.verification),
+            ("README.txt", &self.readme),
+        ]
+    }
+}
+
+fn read_verified_handoff(directory: &Path, expected: &str) -> Result<VerifiedHandoff, String> {
+    let expected = expected.trim();
+    if expected.len() != 64 || !expected.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err("Enter the 64-character handoff SHA-256 from the sender".into());
+    }
+
+    let directory = local_directory(directory)?;
+    if fs::read_dir(&directory).map_err(error)?.take(5).count() != 4 {
+        return Err("A handoff must contain exactly four files".into());
+    }
+    let read = |name: &str| {
+        let metadata = fs::symlink_metadata(directory.join(name)).map_err(error)?;
+        if metadata.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+            return Err("Handoff files cannot be links or reparse points".into());
+        }
+        bounded_archive(&directory, name)
+    };
+    let manifest_bytes = read("manifest.json")?;
+    let manifest: Value = serde_json::from_slice(&manifest_bytes).map_err(error)?;
+    let profile = Profile::parse(manifest["profile"].as_str().ok_or("Missing manifest profile")?)?;
+    let archive_name = profile.artifact();
+    let archive = read(archive_name)?;
+    let verification_bytes = read("verification.json")?;
+    let readme = read("README.txt")?;
+    let actual = handoff_digest(&[
+        (archive_name, &archive),
+        ("manifest.json", &manifest_bytes),
+        ("verification.json", &verification_bytes),
+        ("README.txt", &readme),
+    ]);
+    if !actual.eq_ignore_ascii_case(expected) {
+        return Err("Handoff SHA-256 mismatch".into());
+    }
+
+    let summary: Value = serde_json::from_slice(&verification_bytes).map_err(error)?;
+    let archive_sha256 = digest(&archive);
+    let project = manifest["project"].as_str().filter(|name| crate::valid(name)).ok_or("Invalid project in manifest")?;
+    let run = manifest["run_id"].as_u64().filter(|run| *run > 0).ok_or("Invalid run ID in manifest")?;
+    if manifest["artifact"] != archive_name || manifest["sha256"] != archive_sha256
+        || !matches!(manifest["schema"].as_u64(), Some(1..=3))
+        || summary["schema"] != 1 || summary["sha256"] != archive_sha256
+        || summary["run_id"] != run || summary["profile"] != profile.id()
+        || summary["qualification"]["status"] != "passed"
+    {
+        return Err("Handoff manifest and verification summary disagree".into());
+    }
+    let details = json!({"project":project,"run_id":run,"profile":profile.id(),
+        "archive_sha256":archive_sha256,"handoff_sha256":actual});
+    Ok(VerifiedHandoff {
+        profile, archive, manifest: manifest_bytes, verification: verification_bytes,
+        readme, fingerprint: actual, details,
+    })
+}
+
+pub fn verify_handoff(directory: &Path, expected: &str) -> Result<Value, String> {
+    Ok(read_verified_handoff(directory, expected)?.details)
+}
+
+pub fn save_received_handoff(
+    database: &Path, workspace: &Path, directory: &Path, expected: &str
+) -> Result<Value, String> {
+    let handoff = read_verified_handoff(directory, expected)?;
+    let _guard = lock(database)?.ok_or("An ASF engine operation is already active")?;
+    let releases = match existing_child(workspace, "Releases")? {
+        Some(path) => path,
+        None => contained_child(workspace, "Releases")?,
+    };
+    if let Some(archived) = existing_child(&releases, handoff_folder(true))? {
+        if existing_child(&archived, &handoff.fingerprint)?.is_some() {
+            return Err("Handoff is archived. Restore it to the received catalog.".into());
+        }
+    }
+    let received = match existing_child(&releases, handoff_folder(false))? {
+        Some(path) => path,
+        None => contained_child(&releases, handoff_folder(false))?,
+    };
+    let (directory, reused) = store_files(&received, &handoff.fingerprint, &handoff.files())?;
+    let mut details = handoff.details;
+    details["directory"] = json!(directory);
+    details["reused"] = json!(reused);
+    Ok(details)
+}
+
+fn handoff_fingerprint(value: &str) -> bool {
+    value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+}
+
+fn handoff_folder(archived: bool) -> &'static str {
+    if archived { "asf-archived" } else { "asf-received" }
+}
+
+pub fn set_handoff_archived(
+    database: &Path, workspace: &Path, fingerprint: &str, archived: bool
+) -> Result<(), String> {
+    if !handoff_fingerprint(fingerprint) { return Err("Invalid handoff SHA-256".into()); }
+    let _guard = lock(database)?.ok_or("An ASF engine operation is already active")?;
+    let releases = existing_child(workspace, "Releases")?.ok_or("No saved handoffs")?;
+    let source_parent = existing_child(&releases, handoff_folder(!archived))?.ok_or("Handoff not found")?;
+    let source = existing_child(&source_parent, fingerprint)?.ok_or("Handoff not found")?;
+    let source = local_directory(&source)?;
+    let destination_name = handoff_folder(archived);
+    let destination = match existing_child(&releases, destination_name)? {
+        Some(path) => path,
+        None => contained_child(&releases, destination_name)?,
+    };
+    let destination = local_directory(&destination)?.join(fingerprint);
+    match fs::symlink_metadata(&destination) {
+        Ok(_) => return Err("A handoff with this SHA-256 already exists at the destination".into()),
+        Err(e) if e.kind() == io::ErrorKind::NotFound => {}
+        Err(e) => return Err(error(e)),
+    }
+    fs::rename(source, destination).map_err(error)
+}
+
+#[derive(Deserialize)]
+pub struct StoredHandoff {
+    fingerprint: String,
+    archived: bool,
+}
+
+fn load_stored_handoff(releases: &Path, selection: &StoredHandoff) -> Result<VerifiedHandoff, String> {
+    if !handoff_fingerprint(&selection.fingerprint) {
+        return Err("Invalid handoff SHA-256".into());
+    }
+    let folder = existing_child(releases, handoff_folder(selection.archived))?
+        .ok_or("Handoff catalog not found")?;
+    let directory = existing_child(&folder, &selection.fingerprint)?.ok_or("Handoff not found")?;
+    read_verified_handoff(&directory, &selection.fingerprint)
+}
+
+pub fn compare_stored_handoffs(
+    database: &Path, workspace: &Path, baseline: StoredHandoff, candidate: StoredHandoff
+) -> Result<Value, String> {
+    let _guard = lock(database)?.ok_or("An ASF engine operation is already active")?;
+    let releases = existing_child(workspace, "Releases")?.ok_or("No saved handoffs")?;
+    let baseline = load_stored_handoff(&releases, &baseline).map_err(|reason| format!("Baseline: {reason}"))?;
+    let candidate = load_stored_handoff(&releases, &candidate).map_err(|reason| format!("Candidate: {reason}"))?;
+    let baseline_summary: Value = serde_json::from_slice(&baseline.verification).map_err(error)?;
+    let candidate_summary: Value = serde_json::from_slice(&candidate.verification).map_err(error)?;
+    let files = ["Application archive", "Manifest", "Verification summary", "README"];
+    let changes: Vec<_> = files.iter().zip(baseline.files().into_iter().zip(candidate.files()))
+        .map(|(label, (original, compared))| json!({"label":label,"same":original==compared}))
+        .collect();
+    let publication = |details: Value, summary: Value| json!({
+        "details":details,
+        "qualification_tests":summary["qualification"]["tests"].as_u64(),
+        "acceptance_status":summary["acceptance_gate"]["status"].as_str()
+            .filter(|status| matches!(*status,"passed"|"not_configured")),
+        "acceptance_passed":summary["acceptance_gate"]["passed"].as_u64(),
+        "acceptance_total":summary["acceptance_gate"]["total"].as_u64()
+    });
+    Ok(json!({
+        "baseline":publication(baseline.details, baseline_summary),
+        "candidate":publication(candidate.details, candidate_summary),
+        "files":changes
+    }))
+}
+
+/// Lists the stored handoffs, rechecking their contents against their folder names.
+pub fn list_received_handoffs(workspace: &Path, archived: bool) -> Result<Value, String> {
+    let Some(releases) = existing_child(workspace, "Releases")? else {
+        return Ok(json!([]));
+    };
+    let Some(received) = existing_child(&releases, handoff_folder(archived))? else {
+        return Ok(json!([]));
+    };
+    let received = local_directory(&received)?;
+    let mut rows = Vec::new();
+    for entry in fs::read_dir(&received).map_err(error)? {
+        let entry = entry.map_err(error)?;
+        let name = entry.file_name();
+        let Some(fingerprint) = name.to_str() else { continue };
+        // M15 uses lowercase hexadecimal names. Ignore temporary and unrelated entries.
+        if !handoff_fingerprint(fingerprint) {
+            continue;
+        }
+        let directory = entry.path();
+        let mut row = match read_verified_handoff(&directory, fingerprint) {
+            Ok(handoff) => {
+                let mut details = handoff.details;
+                details["status"] = json!("intact");
+                details
+            }
+            Err(reason) => json!({"handoff_sha256":fingerprint,"status":"invalid","reason":reason}),
+        };
+        row["directory"] = json!(directory);
+        rows.push(row);
+    }
+    rows.sort_by(|a,b| a["handoff_sha256"].as_str().cmp(&b["handoff_sha256"].as_str()));
+    Ok(json!(rows))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn saved_handoff_is_byte_exact_and_rejects_changed_copies() {
+        let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let root = std::env::temp_dir().join(format!("asf-m15-handoff-{}-{nonce}", std::process::id()));
+        let db = root.join("Projects/Studio/studio.sqlite3");
+        fs::create_dir_all(db.parent().unwrap()).unwrap();
+        let source = root.join("receipt");
+        fs::create_dir(&source).unwrap();
+
+        let archive = b"example payload, never executed";
+        let sha = digest(archive);
+        let manifest = serde_json::to_vec(&json!({"schema":1,"project":"Received","profile":"calculator",
+            "run_id":9,"artifact":"calculator.pyz","sha256":sha})).unwrap();
+        let summary = serde_json::to_vec(&json!({"schema":1,"profile":"calculator","run_id":9,
+            "sha256":sha,"qualification":{"status":"passed"}})).unwrap();
+        let files: [(&str, &[u8]);4] = [
+            ("calculator.pyz",archive),
+            ("manifest.json",&manifest),
+            ("verification.json",&summary),
+            ("README.txt",b"receipt"),
+        ];
+        for (name, bytes) in files {
+            fs::write(source.join(name), bytes).unwrap();
+        }
+        let expected = handoff_digest(&files);
+        assert!(save_received_handoff(&db,&root,&source,&"0".repeat(64)).is_err());
+        assert!(!root.join("Releases").exists());
+        assert_eq!(list_received_handoffs(&root,false).unwrap(),json!([]));
+
+        let first = save_received_handoff(&db,&root,&source,&expected).unwrap();
+        assert_eq!(first["reused"],false);
+        let directory = PathBuf::from(first["directory"].as_str().unwrap());
+        assert_eq!(directory.file_name().unwrap().to_str().unwrap(),expected);
+        assert_eq!(verify_handoff(&directory,&expected).unwrap()["run_id"],9);
+        assert_eq!(save_received_handoff(&db,&root,&source,&expected).unwrap()["reused"],true);
+        assert!(set_handoff_archived(&db,&root,"../receipt",true).is_err());
+        set_handoff_archived(&db,&root,&expected,true).unwrap();
+        assert!(!directory.exists());
+        let choice = || StoredHandoff {fingerprint:expected.clone(),archived:true};
+        let comparison = compare_stored_handoffs(&db,&root,choice(),choice()).unwrap();
+        assert!(comparison["files"].as_array().unwrap().iter().all(|row| row["same"] == true));
+        let missing = StoredHandoff {fingerprint:expected.clone(),archived:false};
+        assert!(compare_stored_handoffs(&db,&root,choice(),missing).unwrap_err().starts_with("Candidate:"));
+        let archived = list_received_handoffs(&root,true).unwrap();
+        assert_eq!(archived[0]["status"],"intact");
+        assert_eq!(archived[0]["handoff_sha256"],expected);
+        assert_eq!(list_received_handoffs(&root,false).unwrap(),json!([]));
+        assert!(save_received_handoff(&db,&root,&source,&expected).unwrap_err().contains("archived"));
+        fs::create_dir(&directory).unwrap();
+        fs::write(directory.join("marker"),b"do not overwrite").unwrap();
+        assert!(set_handoff_archived(&db,&root,&expected,false).unwrap_err().contains("already exists"));
+        assert_eq!(fs::read(directory.join("marker")).unwrap(),b"do not overwrite");
+        fs::remove_file(directory.join("marker")).unwrap();
+        fs::remove_dir(&directory).unwrap();
+        set_handoff_archived(&db,&root,&expected,false).unwrap();
+        assert_eq!(list_received_handoffs(&root,true).unwrap(),json!([]));
+        let catalog = list_received_handoffs(&root,false).unwrap();
+        assert_eq!(catalog[0]["status"],"intact");
+        assert_eq!(catalog[0]["project"],"Received");
+        assert_eq!(catalog[0]["handoff_sha256"],expected);
+        let vault = directory.parent().unwrap();
+        fs::create_dir(vault.join(".staging-unused")).unwrap();
+        fs::create_dir(vault.join("unrelated")).unwrap();
+        fs::create_dir(vault.join("0".repeat(64))).unwrap();
+        let catalog = list_received_handoffs(&root,false).unwrap();
+        assert_eq!(catalog.as_array().unwrap().len(),2);
+        assert_eq!(catalog[0]["status"],"invalid");
+        assert_eq!(catalog[1]["status"],"intact");
+        for (name, bytes) in files {
+            assert_eq!(fs::read(directory.join(name)).unwrap(),bytes);
+        }
+        fs::write(source.join("README.txt"),b"changed source").unwrap();
+        assert!(save_received_handoff(&db,&root,&source,&expected).unwrap_err().contains("mismatch"));
+        assert_eq!(fs::read(directory.join("README.txt")).unwrap(),b"receipt");
+        fs::write(source.join("README.txt"),b"receipt").unwrap();
+        fs::write(directory.join("README.txt"),b"changed destination").unwrap();
+        assert!(save_received_handoff(&db,&root,&source,&expected).unwrap_err().contains("changed files"));
+        assert_eq!(fs::read(directory.join("README.txt")).unwrap(),b"changed destination");
+        let choice = || StoredHandoff {fingerprint:expected.clone(),archived:false};
+        assert!(compare_stored_handoffs(&db,&root,choice(),choice()).unwrap_err().contains("mismatch"));
+        let catalog = list_received_handoffs(&root,false).unwrap();
+        assert_eq!(catalog[1]["status"],"invalid");
+        assert!(catalog[1]["project"].is_null());
+        assert!(catalog[1]["reason"].as_str().unwrap().contains("mismatch"));
+        assert!(!db.exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+}

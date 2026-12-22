@@ -1,6 +1,6 @@
 {
-    "productName":  "App Development Studio",
-    "version":  "0.2.0",
+    "productName":  "Autonomous Software Factory",
+    "version":  "0.14.0",
     "identifier":  "local.appdevelopment.studio",
     "build":  {
                   "frontendDist":  "../dist",
@@ -9,7 +9,7 @@
     "app":  {
                 "windows":  [
                                 {
-                                    "title":  "App Development Studio",
+                                    "title":  "Autonomous Software Factory",
                                     "width":  1000,
                                     "height":  720
                                 }
@@ -19,7 +19,15 @@
                              },
                 "withGlobalTauri":  true
             },
-    "bundle":  {
-                   "active":  false
-               }
+    "bundle": {
+        "active": true,
+        "targets": ["nsis"],
+        "icon": ["icons/icon.ico"],
+        "useLocalToolsDir": true,
+        "windows": {
+            "allowDowngrades": true,
+            "webviewInstallMode": {"type": "skip"},
+            "nsis": {"installMode": "currentUser"}
+        }
+    }
 }
