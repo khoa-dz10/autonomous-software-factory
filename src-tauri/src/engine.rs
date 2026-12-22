@@ -825,8 +825,8 @@ mod tests {
         assert_eq!(published["evidence"]["acceptance_gate"]["status"],"not_configured");
         let draft=|name:&str,input:Value,exit:u8,stdout:&str,stderr:&str|
             serde_json::from_value::<CaseDraft>(json!({"name":name,"input":input,"expected_exit":exit,"expected_stdout":stdout,"expected_stderr":stderr})).unwrap();
-        let good=save_case(&path,&root,"Gate",first.id,draft("Divide",json!({"profile":"calculator","left":"81","operator":"/","right":"9"}),0,"9.0","")).unwrap();
-        let error_case=save_case(&path,&root,"Gate",first.id,draft("Expected zero",json!({"profile":"calculator","left":"4","operator":"/","right":"0"}),2,"","zero")).unwrap();
+        let good=save_case(&path,&root,"Gate",second.id,draft("Divide",json!({"profile":"calculator","left":"81","operator":"/","right":"9"}),0,"9.0","")).unwrap();
+        let error_case=save_case(&path,&root,"Gate",second.id,draft("Expected zero",json!({"profile":"calculator","left":"4","operator":"/","right":"0"}),2,"","zero")).unwrap();
         let error_id=error_case["id"].as_i64().unwrap();
         let blocked=release_run(&path,&root,"Gate",second.id,"publish").unwrap();
         assert_eq!(blocked["status"],"failed","{blocked}");
@@ -942,7 +942,9 @@ mod tests {
         let input=json!({"profile":"calculator","left":"81","operator":"/","right":"9"});
         let make=|name:&str,input:Value,exit:u8,stdout:&str,stderr:&str|
             serde_json::from_value::<CaseDraft>(json!({"name":name,"input":input,"expected_exit":exit,"expected_stdout":stdout,"expected_stderr":stderr})).unwrap();
-        assert!(save_case(&path,&root,"Tests",original.id,make("Unpublished",input.clone(),0,"9.0","")).is_err());
+        let preview=serde_json::from_value::<PreviewInput>(input.clone()).unwrap();
+        assert!(preview_release(&path,&root,"Tests",original.id,preview).unwrap_err().contains("Only published"));
+        assert!(run_suite(&path,&root,"Tests",original.id).is_err());
         for run in [&original,&updated] {
             assert_eq!(release_run(&path,&root,"Tests",run.id,"publish").unwrap()["status"],"accepted");
         }

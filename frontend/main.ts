@@ -181,7 +181,7 @@ interface EngineRun {
 if(native){
  const api=native;
  const panel=document.createElement('section');
- panel.innerHTML='<h2>Automatic development</h2><p>Local AI · AppContainer · Functional tests · Verified package</p><label for="engine-project">Engine project name</label><input id="engine-project" autocomplete="off"><h3>Requirements plan</h3><button id="plan-propose" type="button">Analyze project requirements</button><p id="plan-status" role="status"></p><div id="plan-history" aria-label="Requirements plans"></div><fieldset id="engine-profile"><legend>Manual build</legend><div id="engine-profile-options"></div><label for="report-column">CSV numeric column</label><input id="report-column" value="value" maxlength="32" autocomplete="off"><label for="report-decimals">CSV decimal places</label><input id="report-decimals" type="number" value="2" min="0" max="4" step="1"></fieldset><button id="engine-refresh" type="button">Refresh engine history</button><p id="engine-status" role="status"></p><div id="engine-runs"></div><pre id="engine-plan" aria-label="Module plan and status" hidden></pre><textarea id="engine-result" aria-label="Engine run evidence" readonly rows="12"></textarea><h3>Published versions</h3><p>Publishing and activating a version runs qualification and all enabled acceptance cases for its profile before changing the active version.</p><p id="release-status" role="status"></p><div id="release-versions" aria-label="Published versions"></div><div id="handoff-export" hidden><label for="handoff-export-code">Exported handoff SHA-256</label><input id="handoff-export-code" readonly></div><h4>Verify a received handoff</h4><form id="handoff-form"><label for="handoff-directory">Local handoff folder</label><input id="handoff-directory" required><label for="handoff-expected">Handoff SHA-256 from the sender</label><input id="handoff-expected" required autocomplete="off" spellcheck="false"><button id="handoff-verify" type="submit">Verify handoff</button><button id="handoff-save" type="submit">Verify and save handoff</button></form><p id="handoff-verify-status" role="status"></p><h4>Received handoffs</h4><p>Integrity is checked against the saved folder SHA-256. Confirm the code with the sender to establish its source.</p><button id="received-refresh" type="button">Refresh received handoffs</button><button id="received-toggle" type="button">Show archived handoffs</button><p id="received-action-status" role="status"></p><p id="comparison-baseline">Choose a baseline handoff to compare.</p><button id="comparison-clear" type="button" disabled>Clear baseline</button><p id="comparison-status" role="status"></p><div id="comparison-result" aria-label="Handoff comparison"></div><button id="comparison-export" type="button" disabled>Export comparison report</button><p id="comparison-export-status" role="status"></p><h4>Saved comparison reports</h4><button id="comparison-reports-refresh" type="button">Refresh comparison reports</button><p id="comparison-reports-status" role="status"></p><div id="comparison-reports" aria-label="Saved comparison reports"></div><pre id="comparison-report-view" aria-label="Saved comparison report" hidden></pre><p id="received-status" role="status"></p><div id="received-handoffs" aria-label="Received handoffs"></div><h4>Release history</h4><div id="release-events" aria-label="Release history"></div><h3>Run a published version</h3><p>Choose Preview on a published version. Output and exit status are saved locally in preview history.</p><form id="preview-form" hidden><fieldset id="preview-fields"><legend id="preview-selection"></legend><div id="preview-inputs"></div><button id="preview-run" type="submit">Run in AppContainer</button><fieldset><legend>Save an acceptance case</legend><p>Input and expected output are stored in this workspace and can be replayed against any published version of this profile.</p><label for="case-name">Case name</label><input id="case-name" maxlength="80"><label for="case-exit">Expected exit code</label><input id="case-exit" type="text" inputmode="numeric" maxlength="3" value="0"><label for="case-stdout">Expected standard output</label><textarea id="case-stdout" rows="3" maxlength="16384"></textarea><label for="case-stderr">Expected error output</label><textarea id="case-stderr" rows="2" maxlength="16384"></textarea><button id="case-save" type="button">Save acceptance case</button></fieldset></fieldset></form><p id="preview-status" role="status"></p><pre id="preview-output" aria-label="Preview output" hidden></pre><h4>Preview history</h4><div id="preview-history" aria-label="Preview history"></div><h3>Acceptance cases</h3><p id="acceptance-status" role="status"></p><div id="acceptance-cases" aria-label="Acceptance cases"></div><h4>Acceptance suite history</h4><div id="acceptance-suites" aria-label="Acceptance suite history"></div>';
+ panel.innerHTML='<h2>Automatic development</h2><p>Local AI · AppContainer · Functional tests · Verified package</p><label for="engine-project">Engine project name</label><input id="engine-project" autocomplete="off"><h3>Requirements plan</h3><button id="plan-propose" type="button">Analyze project requirements</button><p id="plan-status" role="status"></p><div id="plan-history" aria-label="Requirements plans"></div><fieldset id="engine-profile"><legend>Manual build</legend><div id="engine-profile-options"></div><label for="report-column">CSV numeric column</label><input id="report-column" value="value" maxlength="32" autocomplete="off"><label for="report-decimals">CSV decimal places</label><input id="report-decimals" type="number" value="2" min="0" max="4" step="1"></fieldset><button id="engine-refresh" type="button">Refresh engine history</button><p id="engine-status" role="status"></p><div id="engine-runs"></div><pre id="engine-plan" aria-label="Module plan and status" hidden></pre><textarea id="engine-result" aria-label="Engine run evidence" readonly rows="12"></textarea><h3>Published versions</h3><p>Publishing and activating a version runs qualification and all enabled acceptance cases for its profile before changing the active version.</p><p id="release-status" role="status"></p><div id="release-versions" aria-label="Published versions"></div><div id="handoff-export" hidden><label for="handoff-export-code">Exported handoff SHA-256</label><input id="handoff-export-code" readonly></div><h4>Verify a received handoff</h4><form id="handoff-form"><label for="handoff-directory">Local handoff folder</label><input id="handoff-directory" required><label for="handoff-expected">Handoff SHA-256 from the sender</label><input id="handoff-expected" required autocomplete="off" spellcheck="false"><button id="handoff-verify" type="submit">Verify handoff</button><button id="handoff-save" type="submit">Verify and save handoff</button></form><p id="handoff-verify-status" role="status"></p><h4>Received handoffs</h4><p>Integrity is checked against the saved folder SHA-256. Confirm the code with the sender to establish its source.</p><button id="received-refresh" type="button">Refresh received handoffs</button><button id="received-toggle" type="button">Show archived handoffs</button><p id="received-action-status" role="status"></p><p id="comparison-baseline">Choose a baseline handoff to compare.</p><button id="comparison-clear" type="button" disabled>Clear baseline</button><p id="comparison-status" role="status"></p><div id="comparison-result" aria-label="Handoff comparison"></div><button id="comparison-export" type="button" disabled>Export comparison report</button><p id="comparison-export-status" role="status"></p><h4>Saved comparison reports</h4><button id="comparison-reports-refresh" type="button">Refresh comparison reports</button><p id="comparison-reports-status" role="status"></p><div id="comparison-reports" aria-label="Saved comparison reports"></div><pre id="comparison-report-view" aria-label="Saved comparison report" hidden></pre><p id="received-status" role="status"></p><div id="received-handoffs" aria-label="Received handoffs"></div><h4>Release history</h4><div id="release-events" aria-label="Release history"></div><h3>Run input and acceptance cases</h3><form id="preview-form" hidden><fieldset id="preview-fields"><legend id="preview-selection"></legend><div id="preview-inputs"></div><button id="preview-run" type="submit">Run in AppContainer</button><fieldset><legend>Save an acceptance case</legend><p>Input and expected output are stored in this workspace and are checked when publishing or activating a version of this profile.</p><label for="case-name">Case name</label><input id="case-name" maxlength="80"><label for="case-exit">Expected exit code</label><input id="case-exit" type="text" inputmode="numeric" maxlength="3" value="0"><label for="case-stdout">Expected standard output</label><textarea id="case-stdout" rows="3" maxlength="16384"></textarea><label for="case-stderr">Expected error output</label><textarea id="case-stderr" rows="2" maxlength="16384"></textarea><button id="case-save" type="button">Save acceptance case</button></fieldset></fieldset></form><p id="preview-status" role="status"></p><pre id="preview-output" aria-label="Preview output" hidden></pre><h4>Preview history</h4><div id="preview-history" aria-label="Preview history"></div><h3>Acceptance cases</h3><p id="acceptance-status" role="status"></p><div id="acceptance-cases" aria-label="Acceptance cases"></div><h4>Acceptance suite history</h4><div id="acceptance-suites" aria-label="Acceptance suite history"></div>';
  byId('projects').after(panel);
  const input=byId<HTMLInputElement>('engine-project');
  const refresh=byId<HTMLButtonElement>('engine-refresh');
@@ -249,17 +249,20 @@ if(native){
   }
   if(!acceptance.suites.length)suites.textContent='No acceptance suite runs';
  }
- let selectedPreview:ReleaseVersion|null=null;
+ type RunInputTarget=Pick<ReleaseVersion,'run_id'|'profile'|'report_spec'>&{published:boolean};
+ let selectedPreview:RunInputTarget|null=null;
  const previewForm=byId<HTMLFormElement>('preview-form');
  const previewFields=byId<HTMLFieldSetElement>('preview-fields');
+ const previewRun=byId<HTMLButtonElement>('preview-run');
  const previewOutput=byId('preview-output');
  const previewStatus=byId('preview-status');
  function clearPreview():void{
   selectedPreview=null;previewForm.hidden=true;previewOutput.hidden=true;previewOutput.textContent='';previewStatus.textContent='';
  }
- function selectPreview(version:ReleaseVersion):void{
+ function selectPreview(version:RunInputTarget):void{
   selectedPreview=version;previewForm.hidden=false;previewFields.disabled=running!==null;clearCaseDraft();
-  byId('preview-selection').textContent='Run '+version.run_id+' · '+version.profile+(version.report_spec?' · '+describeSpec(version.report_spec):'');
+  previewRun.hidden=!version.published;previewRun.disabled=!version.published;
+  byId('preview-selection').textContent=(version.published?'Run ':'Case for unpublished run ')+version.run_id+' · '+version.profile+(version.report_spec?' · '+describeSpec(version.report_spec):'');
   const fields=byId('preview-inputs');fields.replaceChildren();previewStatus.textContent='';previewOutput.hidden=true;
   function labeled(name:string,labelText:string,choices?:string[],multiline=false):void{
    const id='preview-'+name;const label=document.createElement('label');label.htmlFor=id;label.textContent=labelText;
@@ -273,6 +276,7 @@ if(native){
   else if(version.profile==='temperature'){labeled('value','Temperature');labeled('unit','Input unit',['C','F']);}
   else if(version.profile==='text'){labeled('text','Text');labeled('mode','Operation',['upper','lower','strip','title']);}
   else{labeled('csv','CSV content (including '+(version.report_spec?.column??'value')+' header)',undefined,true);}
+  previewForm.scrollIntoView({block:'nearest'});
  }
  function showPreview(event:PreviewEvent):void{
   previewStatus.textContent='Preview '+event.id+' · run '+event.run_id+' · '+event.status+(event.evidence.exit===undefined?'':' · exit '+event.evidence.exit);
@@ -328,7 +332,7 @@ if(native){
    item.append(document.createElement('br'),releaseButton('Activate run '+version.run_id,'release-activate-'+version.run_id,version.run_id,'activate',!version.integrity));
    const preview=document.createElement('button');preview.type='button';preview.id='release-preview-'+version.run_id;
    preview.textContent='Preview run '+version.run_id;preview.disabled=!version.integrity||running!==null;
-   preview.addEventListener('click',()=>selectPreview(version));item.append(preview);
+   preview.addEventListener('click',()=>selectPreview({...version,published:true}));item.append(preview);
    const handoff=document.createElement('button');handoff.type='button';handoff.id='release-export-'+version.run_id;
    handoff.textContent='Export run '+version.run_id;
    handoff.disabled=!version.integrity||running!==null;
@@ -339,7 +343,6 @@ if(native){
    suite.addEventListener('click',()=>void runAcceptance(version.run_id));item.append(suite);
    versions.append(item);
   }
-  if(selectedPreview&&!releases.versions.some(version=>version.run_id===selectedPreview?.run_id&&version.integrity))clearPreview();
   if(!releases.versions.length)versions.textContent='No published versions';
   const events=byId('release-events');
   events.replaceChildren();
@@ -372,10 +375,21 @@ if(native){
    if(approved)row.append(document.createElement('br'),document.createTextNode('Approved plan '+approved.plan_id));
    if(item.profile==='csv-report')row.append(document.createElement('br'),document.createTextNode(describeSpec((item.result as EngineEvidence)?.plan?.report_spec??defaultSpec)));
    if(item.artifact){const path=document.createElement('small');path.textContent=item.artifact;row.append(document.createElement('br'),path);}
-   if(item.status==='accepted'&&!releases.versions.some(version=>version.run_id===item.id)){
-    row.append(document.createElement('br'),releaseButton('Publish run '+item.id,'release-publish-'+item.id,item.id,'publish',false));
+   if(item.status==='accepted'&&item.phase==='accepted'&&!releases.versions.some(version=>version.run_id===item.id)){
+    const addCase=document.createElement('button');addCase.type='button';addCase.id='release-case-'+item.id;
+    addCase.textContent='Add acceptance case for run '+item.id;addCase.disabled=running!==null;
+    const spec=item.profile==='csv-report'?(item.result as EngineEvidence)?.plan?.report_spec??defaultSpec:null;
+    addCase.addEventListener('click',()=>selectPreview({run_id:item.id,profile:item.profile,report_spec:spec,published:false}));
+    row.append(document.createElement('br'),addCase,releaseButton('Publish run '+item.id,'release-publish-'+item.id,item.id,'publish',false));
    }
    list.append(row);
+  }
+  if(selectedPreview){
+   const selected=selectedPreview;
+   const version=releases.versions.find(version=>version.run_id===selected.run_id);
+   const available=selected.published?version?.integrity:!version&&items.some(item=>
+    item.id===selected.run_id&&item.status==='accepted'&&item.phase==='accepted');
+   if(!available)clearPreview();
   }
   result.value=items.length?JSON.stringify(items[0],null,2):'';
   const plan=byId('engine-plan');
@@ -423,7 +437,7 @@ if(native){
  function endOperation():void{
   running=null;input.disabled=false;profile.disabled=false;proposeButton.disabled=false;previewFields.disabled=false;
  }
- function previewRequest(version:ReleaseVersion):Record<string,unknown>{
+ function previewRequest(version:RunInputTarget):Record<string,unknown>{
   const request:Record<string,unknown>={profile:version.profile};
   for(const [key,value] of new FormData(previewForm))request[key]=value;
   return request;
@@ -461,7 +475,7 @@ if(native){
   finally{endOperation();await update();}
  }
  previewForm.addEventListener('submit',async event=>{
-  event.preventDefault();const name=input.value.trim();const version=selectedPreview;if(!name||running||!version)return;
+  event.preventDefault();const name=input.value.trim();const version=selectedPreview;if(!name||running||!version?.published)return;
   const request=previewRequest(version);
   beginOperation(name);previewStatus.textContent='Running published version '+version.run_id+' in AppContainer…';previewOutput.hidden=true;
   try{

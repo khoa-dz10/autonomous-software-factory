@@ -1,4 +1,4 @@
-//! User-defined acceptance cases and repeatable checks of published versions.
+//! User-defined acceptance cases, release gates and repeatable published-version checks.
 use super::*;
 
 const MAX_ACTIVE: i64 = 10;
@@ -6,12 +6,55 @@ const MAX_CASES: i64 = 50;
 const MAX_EXPECTED: usize = 16 * 1024;
 
 pub(super) fn schema(connection: &Connection) -> Result<(), String> {
+    create_tables(connection)?;
+    if !requires_origin_migration(connection)? {
+        return Ok(());
+    }
+
+    let tx = rusqlite::Transaction::new_unchecked(connection, rusqlite::TransactionBehavior::Immediate)
+        .map_err(error)?;
+    if requires_origin_migration(&tx)? {
+        // Rebuild cases and their dependent results together so foreign keys remain enforced.
+        tx.execute_batch(
+            "ALTER TABLE engine_acceptance_results RENAME TO engine_acceptance_results_old;
+             ALTER TABLE engine_acceptance_cases RENAME TO engine_acceptance_cases_old;"
+        ).map_err(error)?;
+        create_tables(&tx)?;
+        tx.execute_batch(
+            "INSERT INTO engine_acceptance_cases
+                 (id,project,profile,origin_run_id,name,input,expected_exit,expected_stdout,expected_stderr,enabled,created_at)
+             SELECT id,project,profile,origin_run_id,name,input,expected_exit,expected_stdout,expected_stderr,enabled,created_at
+             FROM engine_acceptance_cases_old;
+             INSERT INTO engine_acceptance_results (suite_id,case_id,preview_id,status,reason)
+             SELECT suite_id,case_id,preview_id,status,reason FROM engine_acceptance_results_old;
+             DELETE FROM sqlite_sequence WHERE name='engine_acceptance_cases'
+                 AND EXISTS (SELECT 1 FROM sqlite_sequence WHERE name='engine_acceptance_cases_old');
+             INSERT INTO sqlite_sequence(name,seq)
+             SELECT 'engine_acceptance_cases',seq FROM sqlite_sequence WHERE name='engine_acceptance_cases_old';
+             DROP TABLE engine_acceptance_results_old;
+             DROP TABLE engine_acceptance_cases_old;"
+        ).map_err(error)?;
+    }
+    tx.commit().map_err(error)
+}
+
+fn requires_origin_migration(connection: &Connection) -> Result<bool, String> {
+    connection.query_row(
+        "SELECT EXISTS (
+             SELECT 1 FROM pragma_foreign_key_list('engine_acceptance_cases')
+             WHERE [from]='origin_run_id' AND [table]='engine_releases'
+         )",
+        [], |row| row.get(0)
+    ).map_err(error)
+}
+
+fn create_tables(connection: &Connection) -> Result<(), String> {
     connection.execute_batch(
         "CREATE TABLE IF NOT EXISTS engine_acceptance_cases(
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             project TEXT COLLATE NOCASE NOT NULL REFERENCES projects(name),
             profile TEXT NOT NULL,
-            origin_run_id INTEGER NOT NULL REFERENCES engine_releases(run_id),
+            origin_run_id INTEGER NOT NULL REFERENCES engine_runs(id),
             name TEXT NOT NULL,
             input TEXT NOT NULL,
             expected_exit INTEGER NOT NULL CHECK(expected_exit BETWEEN 0 AND 255),
@@ -110,21 +153,22 @@ pub fn save_case(database: &Path, workspace: &Path, name: &str, run_id: i64, dra
     let _guard = lock(database)?.ok_or("An ASF engine operation is already active")?;
     let connection = db(database)?;
     super::super::recover(&connection,workspace)?;
-    let target = preview_target(&connection,name,run_id)?;
-    if target.profile.id() != input_profile.id() { return Err("Case input does not match published profile".into()); }
-    active_limit(&connection,&target.project,target.profile.id())?;
+    let project = project_name(&connection, name)?;
+    let (profile, _, _) = accepted_manifest(&connection, &project, run_id)?;
+    if profile.id() != input_profile.id() { return Err("Case input does not match run profile".into()); }
+    active_limit(&connection, &project, profile.id())?;
     let count: i64 = connection.query_row("SELECT count(*) FROM engine_acceptance_cases WHERE project=?1",
-        [&target.project], |r| r.get(0)).map_err(error)?;
+        [&project], |r| r.get(0)).map_err(error)?;
     if count>=MAX_CASES { return Err("At most 50 saved cases per project".into()); }
     let input = serde_json::to_string(&draft.input).map_err(error)?;
     // Persist the canonical comparison strings once. Cases otherwise remain immutable.
     connection.execute(
         "INSERT INTO engine_acceptance_cases(project,profile,origin_run_id,name,input,expected_exit,expected_stdout,expected_stderr)
          VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
-        params![target.project,target.profile.id(),run_id,case_name,input,draft.expected_exit,
+        params![project,profile.id(),run_id,case_name,input,draft.expected_exit,
             normalized(&draft.expected_stdout),normalized(&draft.expected_stderr)]
     ).map_err(error)?;
-    Ok(json!(find_case(&connection,&target.project,connection.last_insert_rowid())?))
+    Ok(json!(find_case(&connection,&project,connection.last_insert_rowid())?))
 }
 
 pub fn set_case_enabled(database: &Path, workspace: &Path, name: &str, case_id: i64, enabled: bool) -> Result<Value, String> {

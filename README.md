@@ -81,6 +81,15 @@ operation, and a profile-specific example command. Exporting a version
 again verifies and reuses an intact handoff. If the handoff has been edited,
 move the existing directory before requesting a fresh export.
 
+## M22 acceptance cases before first publish
+
+From a build marked accepted, choose **Add acceptance case for run**. Enter
+the input and expected result, then choose **Save acceptance case**. Enabled
+cases apply to publish and activation for the project's profile. If a case
+fails, the release history keeps its verdict. Archive an incorrect case and
+save its replacement before retrying. The exported verification summary
+records the first successful publish and its acceptance result.
+
 ## M12 acceptance gate for release operations
 
 Publishing or activating a version runs the built-in qualification, followed
