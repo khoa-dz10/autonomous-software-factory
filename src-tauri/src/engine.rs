@@ -12,7 +12,7 @@ use std::{
 };
 mod releases;
 mod planner;
-pub use releases::{compare_stored_handoffs, export_comparison_report, StoredHandoff, export_release, list_received_handoffs, save_received_handoff, set_handoff_archived, verify_handoff, release_history, release_run, preview_release, preview_history, PreviewInput, save_case, set_case_enabled, run_suite, acceptance_history, CaseDraft};
+pub use releases::{compare_stored_handoffs, export_comparison_report, list_comparison_reports, read_comparison_report, StoredHandoff, export_release, list_received_handoffs, save_received_handoff, set_handoff_archived, verify_handoff, release_history, release_run, preview_release, preview_history, PreviewInput, save_case, set_case_enabled, run_suite, acceptance_history, CaseDraft};
 pub use planner::{plan_history,propose_plan,PlanRecord};
 
 #[derive(Clone, Copy)]

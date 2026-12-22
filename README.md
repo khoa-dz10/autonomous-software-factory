@@ -1,5 +1,14 @@
 # Autonomous Software Factory
 
+## M20 saved comparison reports catalog
+
+Use **Refresh comparison reports** to scan `Releases/asf-comparisons` in the
+current workspace. Each saved report is verified against its `ASF-COMPARISON-V1`
+SHA-256 folder name. Invalid reports display an error independently of the
+other entries. Temporary and unrelated names are ignored. Choose **View report**
+on an intact entry to re-verify its fingerprint and read `report.txt` inside
+Studio. The list refreshes after exporting a report.
+
 ## M19 export comparison report
 
 After comparing two saved handoffs, choose **Export comparison report**. Studio

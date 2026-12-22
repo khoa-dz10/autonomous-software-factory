@@ -454,6 +454,100 @@ pub fn export_comparison_report(
     }))
 }
 
+fn read_verified_comparison_report(directory: &Path, expected: &str) -> Result<(Value, String), String> {
+    if !handoff_fingerprint(expected) {
+        return Err("Invalid comparison report SHA-256".into());
+    }
+    let directory = local_directory(directory)?;
+    if fs::read_dir(&directory).map_err(error)?.take(3).count() != 2 {
+        return Err("Comparison report folder must contain comparison.json and report.txt".into());
+    }
+    let json_bytes = bounded_archive(&directory, "comparison.json")?;
+    let text_bytes = bounded_archive(&directory, "report.txt")?;
+    let files: [(&str, &[u8]); 2] = [
+        ("comparison.json", json_bytes.as_slice()),
+        ("report.txt", text_bytes.as_slice()),
+    ];
+    if prefixed_digest(b"ASF-COMPARISON-V1\0", &files) != expected {
+        return Err("Comparison report SHA-256 mismatch".into());
+    }
+    let comparison: Value = serde_json::from_slice(&json_bytes).map_err(error)?;
+    if comparison["format"] != "ASF-COMPARISON-V1" || comparison["schema"] != 1 {
+        return Err("Unsupported comparison report format".into());
+    }
+    let report_text = String::from_utf8(text_bytes).map_err(|_| "Comparison report text is not valid UTF-8".to_string())?;
+    Ok((comparison, report_text))
+}
+
+/// Lists saved comparison reports, rechecking each report against its folder SHA-256.
+pub fn list_comparison_reports(workspace: &Path) -> Result<Value, String> {
+    let Some(releases) = existing_child(workspace, "Releases")? else {
+        return Ok(json!([]));
+    };
+    let Some(parent) = existing_child(&releases, "asf-comparisons")? else {
+        return Ok(json!([]));
+    };
+    let parent = local_directory(&parent)?;
+    let mut rows = Vec::new();
+    for entry in fs::read_dir(&parent).map_err(error)? {
+        let entry = entry.map_err(error)?;
+        let name = entry.file_name();
+        let Some(fingerprint) = name.to_str() else { continue };
+        if !handoff_fingerprint(fingerprint) {
+            continue;
+        }
+        let directory = entry.path();
+        let row = match read_verified_comparison_report(&directory, fingerprint) {
+            Ok((comparison, _)) => {
+                let files = comparison["files"].as_array();
+                let file_count = files.map(|list| list.len()).unwrap_or(0);
+                let identical_count = files
+                    .map(|list| list.iter().filter(|item| item["same"] == true).count())
+                    .unwrap_or(0);
+                json!({
+                    "report_sha256": fingerprint,
+                    "status": "intact",
+                    "directory": directory,
+                    "baseline_project": comparison["baseline"]["details"]["project"],
+                    "baseline_run_id": comparison["baseline"]["details"]["run_id"],
+                    "baseline_profile": comparison["baseline"]["details"]["profile"],
+                    "candidate_project": comparison["candidate"]["details"]["project"],
+                    "candidate_run_id": comparison["candidate"]["details"]["run_id"],
+                    "candidate_profile": comparison["candidate"]["details"]["profile"],
+                    "identical_count": identical_count,
+                    "file_count": file_count
+                })
+            }
+            Err(reason) => json!({
+                "report_sha256": fingerprint,
+                "status": "invalid",
+                "directory": directory,
+                "reason": reason
+            }),
+        };
+        rows.push(row);
+    }
+    rows.sort_by(|a, b| a["report_sha256"].as_str().cmp(&b["report_sha256"].as_str()));
+    Ok(json!(rows))
+}
+
+/// Re-verifies and returns a single saved comparison report by SHA-256.
+pub fn read_comparison_report(workspace: &Path, fingerprint: &str) -> Result<Value, String> {
+    if !handoff_fingerprint(fingerprint) {
+        return Err("Invalid comparison report SHA-256".into());
+    }
+    let releases = existing_child(workspace, "Releases")?.ok_or("No saved comparison reports")?;
+    let parent = existing_child(&releases, "asf-comparisons")?.ok_or("No saved comparison reports")?;
+    let directory = existing_child(&parent, fingerprint)?.ok_or("Comparison report not found")?;
+    let (comparison, report_text) = read_verified_comparison_report(&directory, fingerprint)?;
+    Ok(json!({
+        "report_sha256": fingerprint,
+        "directory": directory,
+        "report_text": report_text,
+        "comparison": comparison
+    }))
+}
+
 /// Lists the stored handoffs, rechecking their contents against their folder names.
 pub fn list_received_handoffs(workspace: &Path, archived: bool) -> Result<Value, String> {
     let Some(releases) = existing_child(workspace, "Releases")? else {
@@ -656,6 +750,86 @@ mod tests {
         fs::write(dir_a.join("README.txt"), b"tampered").unwrap();
         assert!(export_comparison_report(&db, &root, sel_a(), sel_b()).unwrap_err().contains("mismatch"));
         assert_eq!(fs::read_dir(root.join("Releases/asf-comparisons")).unwrap().count(), count_before);
+
+        assert!(!db.exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn comparison_report_catalog_verifies_ignores_junk_and_reads_intact() {
+        let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let root = std::env::temp_dir().join(format!("asf-m20-report-catalog-{}-{nonce}", std::process::id()));
+        let db = root.join("Projects/Studio/studio.sqlite3");
+        fs::create_dir_all(db.parent().unwrap()).unwrap();
+
+        assert_eq!(list_comparison_reports(&root).unwrap(), json!([]));
+        assert!(read_comparison_report(&root, "../bad").is_err());
+
+        let make_handoff = |label: &str, project: &str, run_id: i64, profile: &str, artifact: &str, readme: &[u8]| -> (PathBuf, String) {
+            let dir = root.join(format!("src-{label}"));
+            fs::create_dir(&dir).unwrap();
+            let archive = format!("payload-{label}").into_bytes();
+            let sha = digest(&archive);
+            let manifest = serde_json::to_vec(&json!({
+                "schema":1,"project":project,"profile":profile,"run_id":run_id,"artifact":artifact,"sha256":sha
+            })).unwrap();
+            let summary = serde_json::to_vec(&json!({
+                "schema":1,"profile":profile,"run_id":run_id,"sha256":sha,
+                "qualification":{"status":"passed","tests":8}
+            })).unwrap();
+            let files: [(&str, &[u8]); 4] = [
+                (artifact, archive.as_slice()),
+                ("manifest.json", manifest.as_slice()),
+                ("verification.json", summary.as_slice()),
+                ("README.txt", readme),
+            ];
+            for (name, bytes) in files {
+                fs::write(dir.join(name), bytes).unwrap();
+            }
+            (dir, handoff_digest(&files))
+        };
+
+        let (src_a, fp_a) = make_handoff("a", "CalcA", 3, "calculator", "calculator.pyz", b"readme-a");
+        let (src_b, fp_b) = make_handoff("b", "CalcB", 6, "calculator", "calculator.pyz", b"readme-a");
+        save_received_handoff(&db, &root, &src_a, &fp_a).unwrap();
+        save_received_handoff(&db, &root, &src_b, &fp_b).unwrap();
+        let sel_a = || StoredHandoff { fingerprint: fp_a.clone(), archived: false };
+        let sel_b = || StoredHandoff { fingerprint: fp_b.clone(), archived: false };
+
+        let exported = export_comparison_report(&db, &root, sel_a(), sel_b()).unwrap();
+        let report_sha = exported["report_sha256"].as_str().unwrap().to_string();
+        let report_dir = PathBuf::from(exported["directory"].as_str().unwrap());
+
+        let reports_root = root.join("Releases/asf-comparisons");
+        fs::create_dir(reports_root.join(".staging-ignore")).unwrap();
+        fs::create_dir(reports_root.join("unrelated")).unwrap();
+        let bad_sha = "f".repeat(64);
+        fs::create_dir(reports_root.join(&bad_sha)).unwrap();
+
+        let catalog = list_comparison_reports(&root).unwrap();
+        let rows = catalog.as_array().unwrap();
+        assert_eq!(rows.len(), 2);
+        let intact = rows.iter().find(|r| r["report_sha256"] == report_sha).unwrap();
+        assert_eq!(intact["status"], "intact");
+        assert_eq!(intact["baseline_run_id"], 3);
+        assert_eq!(intact["candidate_run_id"], 6);
+        assert_eq!(intact["identical_count"], 1);
+        assert_eq!(intact["file_count"], 4);
+        let invalid = rows.iter().find(|r| r["report_sha256"] == bad_sha).unwrap();
+        assert_eq!(invalid["status"], "invalid");
+
+        let opened = read_comparison_report(&root, &report_sha).unwrap();
+        assert_eq!(opened["report_sha256"], report_sha);
+        assert!(opened["report_text"].as_str().unwrap().contains("README · Identical"));
+        assert!(read_comparison_report(&root, &bad_sha).is_err());
+
+        // Tamper report -> catalog flags invalid independently and read fails.
+        fs::write(report_dir.join("report.txt"), b"altered").unwrap();
+        let after_tamper = list_comparison_reports(&root).unwrap();
+        let tampered_row = after_tamper.as_array().unwrap().iter().find(|r| r["report_sha256"] == report_sha).unwrap();
+        assert_eq!(tampered_row["status"], "invalid");
+        assert!(tampered_row["reason"].as_str().unwrap().contains("mismatch"));
+        assert!(read_comparison_report(&root, &report_sha).unwrap_err().contains("mismatch"));
 
         assert!(!db.exists());
         fs::remove_dir_all(root).unwrap();

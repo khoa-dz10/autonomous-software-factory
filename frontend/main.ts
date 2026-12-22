@@ -181,7 +181,7 @@ interface EngineRun {
 if(native){
  const api=native;
  const panel=document.createElement('section');
- panel.innerHTML='<h2>Automatic development</h2><p>Local AI · AppContainer · Functional tests · Verified package</p><label for="engine-project">Engine project name</label><input id="engine-project" autocomplete="off"><h3>Requirements plan</h3><button id="plan-propose" type="button">Analyze project requirements</button><p id="plan-status" role="status"></p><div id="plan-history" aria-label="Requirements plans"></div><fieldset id="engine-profile"><legend>Manual build</legend><div id="engine-profile-options"></div><label for="report-column">CSV numeric column</label><input id="report-column" value="value" maxlength="32" autocomplete="off"><label for="report-decimals">CSV decimal places</label><input id="report-decimals" type="number" value="2" min="0" max="4" step="1"></fieldset><button id="engine-refresh" type="button">Refresh engine history</button><p id="engine-status" role="status"></p><div id="engine-runs"></div><pre id="engine-plan" aria-label="Module plan and status" hidden></pre><textarea id="engine-result" aria-label="Engine run evidence" readonly rows="12"></textarea><h3>Published versions</h3><p>Publishing and activating a version runs qualification and all enabled acceptance cases for its profile before changing the active version.</p><p id="release-status" role="status"></p><div id="release-versions" aria-label="Published versions"></div><div id="handoff-export" hidden><label for="handoff-export-code">Exported handoff SHA-256</label><input id="handoff-export-code" readonly></div><h4>Verify a received handoff</h4><form id="handoff-form"><label for="handoff-directory">Local handoff folder</label><input id="handoff-directory" required><label for="handoff-expected">Handoff SHA-256 from the sender</label><input id="handoff-expected" required autocomplete="off" spellcheck="false"><button id="handoff-verify" type="submit">Verify handoff</button><button id="handoff-save" type="submit">Verify and save handoff</button></form><p id="handoff-verify-status" role="status"></p><h4>Received handoffs</h4><p>Integrity is checked against the saved folder SHA-256. Confirm the code with the sender to establish its source.</p><button id="received-refresh" type="button">Refresh received handoffs</button><button id="received-toggle" type="button">Show archived handoffs</button><p id="received-action-status" role="status"></p><p id="comparison-baseline">Choose a baseline handoff to compare.</p><button id="comparison-clear" type="button" disabled>Clear baseline</button><p id="comparison-status" role="status"></p><div id="comparison-result" aria-label="Handoff comparison"></div><button id="comparison-export" type="button" disabled>Export comparison report</button><p id="comparison-export-status" role="status"></p><p id="received-status" role="status"></p><div id="received-handoffs" aria-label="Received handoffs"></div><h4>Release history</h4><div id="release-events" aria-label="Release history"></div><h3>Run a published version</h3><p>Choose Preview on a published version. Output and exit status are saved locally in preview history.</p><form id="preview-form" hidden><fieldset id="preview-fields"><legend id="preview-selection"></legend><div id="preview-inputs"></div><button id="preview-run" type="submit">Run in AppContainer</button><fieldset><legend>Save an acceptance case</legend><p>Input and expected output are stored in this workspace and can be replayed against any published version of this profile.</p><label for="case-name">Case name</label><input id="case-name" maxlength="80"><label for="case-exit">Expected exit code</label><input id="case-exit" type="text" inputmode="numeric" maxlength="3" value="0"><label for="case-stdout">Expected standard output</label><textarea id="case-stdout" rows="3" maxlength="16384"></textarea><label for="case-stderr">Expected error output</label><textarea id="case-stderr" rows="2" maxlength="16384"></textarea><button id="case-save" type="button">Save acceptance case</button></fieldset></fieldset></form><p id="preview-status" role="status"></p><pre id="preview-output" aria-label="Preview output" hidden></pre><h4>Preview history</h4><div id="preview-history" aria-label="Preview history"></div><h3>Acceptance cases</h3><p id="acceptance-status" role="status"></p><div id="acceptance-cases" aria-label="Acceptance cases"></div><h4>Acceptance suite history</h4><div id="acceptance-suites" aria-label="Acceptance suite history"></div>';
+ panel.innerHTML='<h2>Automatic development</h2><p>Local AI · AppContainer · Functional tests · Verified package</p><label for="engine-project">Engine project name</label><input id="engine-project" autocomplete="off"><h3>Requirements plan</h3><button id="plan-propose" type="button">Analyze project requirements</button><p id="plan-status" role="status"></p><div id="plan-history" aria-label="Requirements plans"></div><fieldset id="engine-profile"><legend>Manual build</legend><div id="engine-profile-options"></div><label for="report-column">CSV numeric column</label><input id="report-column" value="value" maxlength="32" autocomplete="off"><label for="report-decimals">CSV decimal places</label><input id="report-decimals" type="number" value="2" min="0" max="4" step="1"></fieldset><button id="engine-refresh" type="button">Refresh engine history</button><p id="engine-status" role="status"></p><div id="engine-runs"></div><pre id="engine-plan" aria-label="Module plan and status" hidden></pre><textarea id="engine-result" aria-label="Engine run evidence" readonly rows="12"></textarea><h3>Published versions</h3><p>Publishing and activating a version runs qualification and all enabled acceptance cases for its profile before changing the active version.</p><p id="release-status" role="status"></p><div id="release-versions" aria-label="Published versions"></div><div id="handoff-export" hidden><label for="handoff-export-code">Exported handoff SHA-256</label><input id="handoff-export-code" readonly></div><h4>Verify a received handoff</h4><form id="handoff-form"><label for="handoff-directory">Local handoff folder</label><input id="handoff-directory" required><label for="handoff-expected">Handoff SHA-256 from the sender</label><input id="handoff-expected" required autocomplete="off" spellcheck="false"><button id="handoff-verify" type="submit">Verify handoff</button><button id="handoff-save" type="submit">Verify and save handoff</button></form><p id="handoff-verify-status" role="status"></p><h4>Received handoffs</h4><p>Integrity is checked against the saved folder SHA-256. Confirm the code with the sender to establish its source.</p><button id="received-refresh" type="button">Refresh received handoffs</button><button id="received-toggle" type="button">Show archived handoffs</button><p id="received-action-status" role="status"></p><p id="comparison-baseline">Choose a baseline handoff to compare.</p><button id="comparison-clear" type="button" disabled>Clear baseline</button><p id="comparison-status" role="status"></p><div id="comparison-result" aria-label="Handoff comparison"></div><button id="comparison-export" type="button" disabled>Export comparison report</button><p id="comparison-export-status" role="status"></p><h4>Saved comparison reports</h4><button id="comparison-reports-refresh" type="button">Refresh comparison reports</button><p id="comparison-reports-status" role="status"></p><div id="comparison-reports" aria-label="Saved comparison reports"></div><pre id="comparison-report-view" aria-label="Saved comparison report" hidden></pre><p id="received-status" role="status"></p><div id="received-handoffs" aria-label="Received handoffs"></div><h4>Release history</h4><div id="release-events" aria-label="Release history"></div><h3>Run a published version</h3><p>Choose Preview on a published version. Output and exit status are saved locally in preview history.</p><form id="preview-form" hidden><fieldset id="preview-fields"><legend id="preview-selection"></legend><div id="preview-inputs"></div><button id="preview-run" type="submit">Run in AppContainer</button><fieldset><legend>Save an acceptance case</legend><p>Input and expected output are stored in this workspace and can be replayed against any published version of this profile.</p><label for="case-name">Case name</label><input id="case-name" maxlength="80"><label for="case-exit">Expected exit code</label><input id="case-exit" type="text" inputmode="numeric" maxlength="3" value="0"><label for="case-stdout">Expected standard output</label><textarea id="case-stdout" rows="3" maxlength="16384"></textarea><label for="case-stderr">Expected error output</label><textarea id="case-stderr" rows="2" maxlength="16384"></textarea><button id="case-save" type="button">Save acceptance case</button></fieldset></fieldset></form><p id="preview-status" role="status"></p><pre id="preview-output" aria-label="Preview output" hidden></pre><h4>Preview history</h4><div id="preview-history" aria-label="Preview history"></div><h3>Acceptance cases</h3><p id="acceptance-status" role="status"></p><div id="acceptance-cases" aria-label="Acceptance cases"></div><h4>Acceptance suite history</h4><div id="acceptance-suites" aria-label="Acceptance suite history"></div>';
  byId('projects').after(panel);
  const input=byId<HTMLInputElement>('engine-project');
  const refresh=byId<HTMLButtonElement>('engine-refresh');
@@ -538,6 +538,7 @@ if(native){
    const result=await api.invoke<{directory:string;report_sha256:string;reused:boolean}>('engine_export_comparison_report',{baseline:selectedBaseline,candidate:selectedCandidate});
    if(revision!==comparisonRevision)return;
    exportComparisonStatus.textContent=(result.reused?'Comparison report verified and reused · ':'Comparison report exported · ')+result.report_sha256+' · '+result.directory;
+   void refreshComparisonReports();
   }catch(error){
    if(revision===comparisonRevision)exportComparisonStatus.textContent=String(error);
   }finally{
@@ -640,6 +641,60 @@ if(native){
    if(revision===receivedRevision){list.replaceChildren();feedback.textContent=String(error);}
   }finally{if(revision===receivedRevision)refresh.disabled=false;}
  }
+ interface SavedComparisonReport {
+  report_sha256:string;status:'intact'|'invalid';directory:string;reason?:string;
+  baseline_project?:string;baseline_run_id?:number;baseline_profile?:string;
+  candidate_project?:string;candidate_run_id?:number;candidate_profile?:string;
+  identical_count?:number;file_count?:number;
+ }
+ let reportsRevision=0;
+ const reportsStatus=byId('comparison-reports-status');
+ const reportsList=byId('comparison-reports');
+ const reportView=byId<HTMLPreElement>('comparison-report-view');
+ const reportsRefresh=byId<HTMLButtonElement>('comparison-reports-refresh');
+ async function openComparisonReport(fingerprint:string):Promise<void>{
+  reportView.hidden=true;reportView.textContent='';
+  reportsStatus.textContent='Verifying comparison report…';
+  try{
+   const opened=await api.invoke<{report_sha256:string;report_text:string}>('engine_read_comparison_report',{fingerprint});
+   reportView.textContent=opened.report_text;reportView.hidden=false;
+   reportsStatus.textContent='Viewing verified report · '+opened.report_sha256;
+  }catch(error){reportsStatus.textContent=String(error);}
+ }
+ async function refreshComparisonReports():Promise<void>{
+  const revision=++reportsRevision;
+  reportsRefresh.disabled=true;
+  reportsStatus.textContent='Checking saved comparison reports…';
+  try{
+   const items=await api.invoke<SavedComparisonReport[]>('engine_list_comparison_reports');
+   if(revision!==reportsRevision)return;
+   reportsList.replaceChildren();
+   for(const item of items){
+    const row=document.createElement('article');
+    const title=document.createElement('p');
+    title.textContent=item.status==='intact'
+     ?'Intact · '+item.baseline_project+' run '+item.baseline_run_id+' vs '+item.candidate_project+' run '+item.candidate_run_id+' · '+item.identical_count+'/'+item.file_count+' identical'
+     :'Invalid · '+item.report_sha256;
+    const code=document.createElement('p');code.textContent=item.report_sha256;
+    row.append(title,code);
+    if(item.status==='invalid'){
+     const reason=document.createElement('p');reason.textContent=item.reason??'Integrity check failed';row.append(reason);
+    }else{
+     const view=document.createElement('button');view.type='button';view.id='comparison-view-'+item.report_sha256;
+     view.textContent='View report for run '+item.baseline_run_id+' vs run '+item.candidate_run_id;
+     view.addEventListener('click',()=>void openComparisonReport(item.report_sha256));
+     row.append(view);
+    }
+    reportsList.append(row);
+   }
+   const intact=items.filter(item=>item.status==='intact').length;
+   reportsStatus.textContent='Saved comparison reports · '+items.length+' total · '+intact+' intact · '+(items.length-intact)+' invalid';
+  }catch(error){
+   if(revision===reportsRevision){reportsList.replaceChildren();reportsStatus.textContent=String(error);}
+  }finally{if(revision===reportsRevision)reportsRefresh.disabled=false;}
+ }
+ reportsRefresh.addEventListener('click',()=>void refreshComparisonReports());
+ void refreshComparisonReports();
  byId<HTMLButtonElement>('received-refresh').addEventListener('click',()=>void refreshReceived());
  archiveToggle.addEventListener('click',()=>{
   showingArchived=!showingArchived;
