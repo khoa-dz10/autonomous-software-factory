@@ -196,6 +196,13 @@ async fn engine_compare_stored_handoffs(store:tauri::State<'_,Store>,baseline:en
         engine::compare_stored_handoffs(&database,&workspace_root(),baseline,candidate)
     ).await.map_err(|e|e.to_string())?
 }
+#[tauri::command]
+async fn engine_export_comparison_report(store:tauri::State<'_,Store>,baseline:engine::StoredHandoff,candidate:engine::StoredHandoff)->Result<serde_json::Value,String>{
+    let database=store.0.clone();
+    tauri::async_runtime::spawn_blocking(move||
+        engine::export_comparison_report(&database,&workspace_root(),baseline,candidate)
+    ).await.map_err(|e|e.to_string())?
+}
 fn main(){
     let cli=workspace::cli_workspace(std::env::args_os().skip(1)).expect("Invalid Studio command line");
     let configured=std::env::var_os("STUDIO_WORKSPACE_ROOT").map(std::path::PathBuf::from);
@@ -206,7 +213,7 @@ fn main(){
         migrate(&path).map_err(std::io::Error::other)?;
         WORKSPACE.set(root).map_err(|_|std::io::Error::other("Workspace already initialized"))?;
         app.manage(Store(path));Ok(())
-    }).invoke_handler(tauri::generate_handler![list_projects,create_project,core_status,installation_status,local_infer,cancel_infer,project_context,workflow_skills,workflow_guidance,route_task,cloud_preview,cloud_status,cloud_configure,cloud_budget_state,cloud_send,workflow_source,workflow_history,workflow_advance,workflow_task,workflow_save_draft,workflow_list_drafts,studio_self_test,studio_test_history,engine_run,engine_history,engine_profiles,engine_propose_plan,engine_plan_history,engine_run_approved,engine_release,engine_release_history,engine_export_release,engine_verify_handoff,engine_save_received_handoff,engine_list_received_handoffs,engine_set_handoff_archived,engine_compare_stored_handoffs,engine_preview_release,engine_preview_history,engine_save_case,engine_case_enabled,engine_run_acceptance,engine_acceptance_history]).run(tauri::generate_context!()).expect("Studio runtime error");
+    }).invoke_handler(tauri::generate_handler![list_projects,create_project,core_status,installation_status,local_infer,cancel_infer,project_context,workflow_skills,workflow_guidance,route_task,cloud_preview,cloud_status,cloud_configure,cloud_budget_state,cloud_send,workflow_source,workflow_history,workflow_advance,workflow_task,workflow_save_draft,workflow_list_drafts,studio_self_test,studio_test_history,engine_run,engine_history,engine_profiles,engine_propose_plan,engine_plan_history,engine_run_approved,engine_release,engine_release_history,engine_export_release,engine_verify_handoff,engine_save_received_handoff,engine_list_received_handoffs,engine_set_handoff_archived,engine_compare_stored_handoffs,engine_export_comparison_report,engine_preview_release,engine_preview_history,engine_save_case,engine_case_enabled,engine_run_acceptance,engine_acceptance_history]).run(tauri::generate_context!()).expect("Studio runtime error");
 }
 #[cfg(test)] mod tests {use super::*; #[test] fn names(){assert!(valid("Demo_1"));for n in ["../bad","CON","Studio","LPT1",""]{assert!(!valid(n));}} #[test] fn sqlite(){let db=connect(Path::new(":memory:")).unwrap();db.execute("INSERT INTO projects(name,goal) VALUES (?1,?2)",params!["Demo","test"]).unwrap();assert_eq!(db.query_row("SELECT count(*) FROM projects",[],|r|r.get::<_,i64>(0)).unwrap(),1);}}
 

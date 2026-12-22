@@ -181,7 +181,7 @@ interface EngineRun {
 if(native){
  const api=native;
  const panel=document.createElement('section');
- panel.innerHTML='<h2>Automatic development</h2><p>Local AI · AppContainer · Functional tests · Verified package</p><label for="engine-project">Engine project name</label><input id="engine-project" autocomplete="off"><h3>Requirements plan</h3><button id="plan-propose" type="button">Analyze project requirements</button><p id="plan-status" role="status"></p><div id="plan-history" aria-label="Requirements plans"></div><fieldset id="engine-profile"><legend>Manual build</legend><div id="engine-profile-options"></div><label for="report-column">CSV numeric column</label><input id="report-column" value="value" maxlength="32" autocomplete="off"><label for="report-decimals">CSV decimal places</label><input id="report-decimals" type="number" value="2" min="0" max="4" step="1"></fieldset><button id="engine-refresh" type="button">Refresh engine history</button><p id="engine-status" role="status"></p><div id="engine-runs"></div><pre id="engine-plan" aria-label="Module plan and status" hidden></pre><textarea id="engine-result" aria-label="Engine run evidence" readonly rows="12"></textarea><h3>Published versions</h3><p>Publishing and activating a version runs qualification and all enabled acceptance cases for its profile before changing the active version.</p><p id="release-status" role="status"></p><div id="release-versions" aria-label="Published versions"></div><div id="handoff-export" hidden><label for="handoff-export-code">Exported handoff SHA-256</label><input id="handoff-export-code" readonly></div><h4>Verify a received handoff</h4><form id="handoff-form"><label for="handoff-directory">Local handoff folder</label><input id="handoff-directory" required><label for="handoff-expected">Handoff SHA-256 from the sender</label><input id="handoff-expected" required autocomplete="off" spellcheck="false"><button id="handoff-verify" type="submit">Verify handoff</button><button id="handoff-save" type="submit">Verify and save handoff</button></form><p id="handoff-verify-status" role="status"></p><h4>Received handoffs</h4><p>Integrity is checked against the saved folder SHA-256. Confirm the code with the sender to establish its source.</p><button id="received-refresh" type="button">Refresh received handoffs</button><button id="received-toggle" type="button">Show archived handoffs</button><p id="received-action-status" role="status"></p><p id="comparison-baseline">Choose a baseline handoff to compare.</p><button id="comparison-clear" type="button" disabled>Clear baseline</button><p id="comparison-status" role="status"></p><div id="comparison-result" aria-label="Handoff comparison"></div><p id="received-status" role="status"></p><div id="received-handoffs" aria-label="Received handoffs"></div><h4>Release history</h4><div id="release-events" aria-label="Release history"></div><h3>Run a published version</h3><p>Choose Preview on a published version. Output and exit status are saved locally in preview history.</p><form id="preview-form" hidden><fieldset id="preview-fields"><legend id="preview-selection"></legend><div id="preview-inputs"></div><button id="preview-run" type="submit">Run in AppContainer</button><fieldset><legend>Save an acceptance case</legend><p>Input and expected output are stored in this workspace and can be replayed against any published version of this profile.</p><label for="case-name">Case name</label><input id="case-name" maxlength="80"><label for="case-exit">Expected exit code</label><input id="case-exit" type="text" inputmode="numeric" maxlength="3" value="0"><label for="case-stdout">Expected standard output</label><textarea id="case-stdout" rows="3" maxlength="16384"></textarea><label for="case-stderr">Expected error output</label><textarea id="case-stderr" rows="2" maxlength="16384"></textarea><button id="case-save" type="button">Save acceptance case</button></fieldset></fieldset></form><p id="preview-status" role="status"></p><pre id="preview-output" aria-label="Preview output" hidden></pre><h4>Preview history</h4><div id="preview-history" aria-label="Preview history"></div><h3>Acceptance cases</h3><p id="acceptance-status" role="status"></p><div id="acceptance-cases" aria-label="Acceptance cases"></div><h4>Acceptance suite history</h4><div id="acceptance-suites" aria-label="Acceptance suite history"></div>';
+ panel.innerHTML='<h2>Automatic development</h2><p>Local AI · AppContainer · Functional tests · Verified package</p><label for="engine-project">Engine project name</label><input id="engine-project" autocomplete="off"><h3>Requirements plan</h3><button id="plan-propose" type="button">Analyze project requirements</button><p id="plan-status" role="status"></p><div id="plan-history" aria-label="Requirements plans"></div><fieldset id="engine-profile"><legend>Manual build</legend><div id="engine-profile-options"></div><label for="report-column">CSV numeric column</label><input id="report-column" value="value" maxlength="32" autocomplete="off"><label for="report-decimals">CSV decimal places</label><input id="report-decimals" type="number" value="2" min="0" max="4" step="1"></fieldset><button id="engine-refresh" type="button">Refresh engine history</button><p id="engine-status" role="status"></p><div id="engine-runs"></div><pre id="engine-plan" aria-label="Module plan and status" hidden></pre><textarea id="engine-result" aria-label="Engine run evidence" readonly rows="12"></textarea><h3>Published versions</h3><p>Publishing and activating a version runs qualification and all enabled acceptance cases for its profile before changing the active version.</p><p id="release-status" role="status"></p><div id="release-versions" aria-label="Published versions"></div><div id="handoff-export" hidden><label for="handoff-export-code">Exported handoff SHA-256</label><input id="handoff-export-code" readonly></div><h4>Verify a received handoff</h4><form id="handoff-form"><label for="handoff-directory">Local handoff folder</label><input id="handoff-directory" required><label for="handoff-expected">Handoff SHA-256 from the sender</label><input id="handoff-expected" required autocomplete="off" spellcheck="false"><button id="handoff-verify" type="submit">Verify handoff</button><button id="handoff-save" type="submit">Verify and save handoff</button></form><p id="handoff-verify-status" role="status"></p><h4>Received handoffs</h4><p>Integrity is checked against the saved folder SHA-256. Confirm the code with the sender to establish its source.</p><button id="received-refresh" type="button">Refresh received handoffs</button><button id="received-toggle" type="button">Show archived handoffs</button><p id="received-action-status" role="status"></p><p id="comparison-baseline">Choose a baseline handoff to compare.</p><button id="comparison-clear" type="button" disabled>Clear baseline</button><p id="comparison-status" role="status"></p><div id="comparison-result" aria-label="Handoff comparison"></div><button id="comparison-export" type="button" disabled>Export comparison report</button><p id="comparison-export-status" role="status"></p><p id="received-status" role="status"></p><div id="received-handoffs" aria-label="Received handoffs"></div><h4>Release history</h4><div id="release-events" aria-label="Release history"></div><h3>Run a published version</h3><p>Choose Preview on a published version. Output and exit status are saved locally in preview history.</p><form id="preview-form" hidden><fieldset id="preview-fields"><legend id="preview-selection"></legend><div id="preview-inputs"></div><button id="preview-run" type="submit">Run in AppContainer</button><fieldset><legend>Save an acceptance case</legend><p>Input and expected output are stored in this workspace and can be replayed against any published version of this profile.</p><label for="case-name">Case name</label><input id="case-name" maxlength="80"><label for="case-exit">Expected exit code</label><input id="case-exit" type="text" inputmode="numeric" maxlength="3" value="0"><label for="case-stdout">Expected standard output</label><textarea id="case-stdout" rows="3" maxlength="16384"></textarea><label for="case-stderr">Expected error output</label><textarea id="case-stderr" rows="2" maxlength="16384"></textarea><button id="case-save" type="button">Save acceptance case</button></fieldset></fieldset></form><p id="preview-status" role="status"></p><pre id="preview-output" aria-label="Preview output" hidden></pre><h4>Preview history</h4><div id="preview-history" aria-label="Preview history"></div><h3>Acceptance cases</h3><p id="acceptance-status" role="status"></p><div id="acceptance-cases" aria-label="Acceptance cases"></div><h4>Acceptance suite history</h4><div id="acceptance-suites" aria-label="Acceptance suite history"></div>';
  byId('projects').after(panel);
  const input=byId<HTMLInputElement>('engine-project');
  const refresh=byId<HTMLButtonElement>('engine-refresh');
@@ -510,20 +510,46 @@ if(native){
   qualification_tests:number|null;acceptance_status:string|null;acceptance_passed:number|null;acceptance_total:number|null;
  }
  let baseline:StoredSelection|null=null;
+ let lastCompared:StoredSelection|null=null;
+ let exportingComparison=false;
  let comparisonRevision=0;
  const clearBaseline=byId<HTMLButtonElement>('comparison-clear');
+ const exportComparison=byId<HTMLButtonElement>('comparison-export');
+ const exportComparisonStatus=byId('comparison-export-status');
  const comparisonResult=byId('comparison-result');
  const comparisonStatus=byId('comparison-status');
  function setBaseline(selection:StoredSelection|null,label?:string):void{
-  baseline=selection;comparisonRevision++;comparisonResult.replaceChildren();comparisonStatus.textContent='';
+  baseline=selection;lastCompared=null;comparisonRevision++;comparisonResult.replaceChildren();comparisonStatus.textContent='';
+  exportComparison.disabled=true;exportComparisonStatus.textContent='';
   clearBaseline.disabled=selection===null;
   byId('comparison-baseline').textContent=selection?'Baseline · '+label+' · '+selection.fingerprint:'Choose a baseline handoff to compare.';
   for(const button of panel.querySelectorAll<HTMLButtonElement>('[data-handoff-compare]'))button.disabled=selection===null;
  }
  clearBaseline.addEventListener('click',()=>setBaseline(null));
+ async function runExportComparison():Promise<void>{
+  if(!baseline||!lastCompared||exportingComparison)return;
+  const revision=comparisonRevision;
+  const selectedBaseline=baseline;
+  const selectedCandidate=lastCompared;
+  exportingComparison=true;
+  exportComparison.disabled=true;
+  exportComparisonStatus.textContent='Exporting comparison report…';
+  try{
+   const result=await api.invoke<{directory:string;report_sha256:string;reused:boolean}>('engine_export_comparison_report',{baseline:selectedBaseline,candidate:selectedCandidate});
+   if(revision!==comparisonRevision)return;
+   exportComparisonStatus.textContent=(result.reused?'Comparison report verified and reused · ':'Comparison report exported · ')+result.report_sha256+' · '+result.directory;
+  }catch(error){
+   if(revision===comparisonRevision)exportComparisonStatus.textContent=String(error);
+  }finally{
+   exportingComparison=false;
+   if(revision===comparisonRevision)exportComparison.disabled=!(baseline&&lastCompared);
+  }
+ }
+ exportComparison.addEventListener('click',()=>void runExportComparison());
  async function compareHandoff(candidate:StoredSelection):Promise<void>{
   if(!baseline)return;
   const revision=++comparisonRevision;
+  lastCompared=null;exportComparison.disabled=true;exportComparisonStatus.textContent='';
   comparisonResult.replaceChildren();comparisonStatus.textContent='Verifying both handoffs…';
   try{
    const result=await api.invoke<{baseline:ComparisonVersion;candidate:ComparisonVersion;files:{label:string;same:boolean}[]}>('engine_compare_stored_handoffs',{baseline,candidate});
@@ -540,6 +566,8 @@ if(native){
    for(const file of result.files){
     const row=document.createElement('li');row.textContent=file.label+' · '+(file.same?'Identical':'Different');files.append(row);
    }
+   lastCompared=candidate;
+   exportComparison.disabled=exportingComparison;
    comparisonResult.append(files);comparisonStatus.textContent='Comparison complete';
   }catch(error){if(revision===comparisonRevision)comparisonStatus.textContent=String(error);}
  }

@@ -1,5 +1,15 @@
 # Autonomous Software Factory
 
+## M19 export comparison report
+
+After comparing two saved handoffs, choose **Export comparison report**. Studio
+rechecks both handoff SHA-256 fingerprints under the workspace lock and saves
+`comparison.json` and `report.txt` under `Releases/asf-comparisons/<report-sha256>`.
+Exporting the same intact pair again verifies and reuses the saved report. If an
+existing report directory has been edited, move it before exporting again.
+Reports verify stored bytes against their folder fingerprints. Confirm those
+fingerprints with the senders for provenance.
+
 ## M18 compare saved handoffs
 
 In Received handoffs or Archived handoffs, choose **Set baseline** on one

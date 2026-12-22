@@ -6,7 +6,7 @@ use std::io::{Read, Write};
 const MAX_ARCHIVE: u64 = 1024 * 1024;
 mod acceptance;
 mod handoff;
-pub use handoff::{compare_stored_handoffs, StoredHandoff, export_release, list_received_handoffs, save_received_handoff, set_handoff_archived, verify_handoff};
+pub use handoff::{compare_stored_handoffs, export_comparison_report, StoredHandoff, export_release, list_received_handoffs, save_received_handoff, set_handoff_archived, verify_handoff};
 pub use acceptance::{save_case,set_case_enabled,run_suite,acceptance_history,CaseDraft};
 
 pub(super) fn schema(connection: &Connection) -> Result<(), String> {

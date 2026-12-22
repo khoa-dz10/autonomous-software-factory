@@ -51,13 +51,27 @@ pub fn export_release(database: &Path, workspace: &Path, name: &str, run_id: i64
     Ok(json!({"run_id":run_id,"directory":directory,"sha256":target.sha,"handoff_sha256":handoff_sha256,"reused":reused}))
 }
 
-fn store_files(parent: &Path, directory_name: &str, files: &[(&str, &[u8]); 4]) -> Result<(PathBuf, bool), String> {
+fn store_files(parent: &Path, directory_name: &str, files: &[(&str, &[u8])]) -> Result<(PathBuf, bool), String> {
+    store_files_with_message(
+        parent,
+        directory_name,
+        files,
+        "Existing handoff contains changed files. Move it before saving again.",
+    )
+}
+
+fn store_files_with_message(
+    parent: &Path,
+    directory_name: &str,
+    files: &[(&str, &[u8])],
+    changed_message: &str,
+) -> Result<(PathBuf, bool), String> {
     if let Some(directory) = existing_child(parent, directory_name)? {
-        if fs::read_dir(&directory).map_err(error)?.take(5).count() != files.len()
+        if fs::read_dir(&directory).map_err(error)?.take(files.len() + 1).count() != files.len()
             || files.iter().any(|(filename, expected)|
                 !bounded_archive(&directory, filename).is_ok_and(|bytes| bytes == *expected))
         {
-            return Err("Existing handoff contains changed files. Move it before saving again.".into());
+            return Err(changed_message.into());
         }
         return Ok((directory, true));
     }
@@ -114,9 +128,9 @@ fn verification(connection: &Connection, target: &PreviewTarget) -> Result<Value
 }
 
 // Include a format identifier and byte lengths to make the digest unambiguous.
-fn handoff_digest(files: &[(&str, &[u8]); 4]) -> String {
+fn prefixed_digest(prefix: &[u8], files: &[(&str, &[u8])]) -> String {
     let mut hash = Sha256::new();
-    hash.update(b"ASF-HANDOFF-V1\0");
+    hash.update(prefix);
     for (name, bytes) in files {
         hash.update((name.len() as u64).to_be_bytes());
         hash.update(name.as_bytes());
@@ -124,6 +138,10 @@ fn handoff_digest(files: &[(&str, &[u8]); 4]) -> String {
         hash.update(bytes);
     }
     hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect()
+}
+
+fn handoff_digest(files: &[(&str, &[u8]); 4]) -> String {
+    prefixed_digest(b"ASF-HANDOFF-V1\0", files)
 }
 
 fn local_directory(path: &Path) -> Result<PathBuf, String> {
@@ -313,13 +331,11 @@ fn load_stored_handoff(releases: &Path, selection: &StoredHandoff) -> Result<Ver
     read_verified_handoff(&directory, &selection.fingerprint)
 }
 
-pub fn compare_stored_handoffs(
-    database: &Path, workspace: &Path, baseline: StoredHandoff, candidate: StoredHandoff
+fn build_comparison(
+    releases: &Path, baseline: &StoredHandoff, candidate: &StoredHandoff
 ) -> Result<Value, String> {
-    let _guard = lock(database)?.ok_or("An ASF engine operation is already active")?;
-    let releases = existing_child(workspace, "Releases")?.ok_or("No saved handoffs")?;
-    let baseline = load_stored_handoff(&releases, &baseline).map_err(|reason| format!("Baseline: {reason}"))?;
-    let candidate = load_stored_handoff(&releases, &candidate).map_err(|reason| format!("Candidate: {reason}"))?;
+    let baseline = load_stored_handoff(releases, baseline).map_err(|reason| format!("Baseline: {reason}"))?;
+    let candidate = load_stored_handoff(releases, candidate).map_err(|reason| format!("Candidate: {reason}"))?;
     let baseline_summary: Value = serde_json::from_slice(&baseline.verification).map_err(error)?;
     let candidate_summary: Value = serde_json::from_slice(&candidate.verification).map_err(error)?;
     let files = ["Application archive", "Manifest", "Verification summary", "README"];
@@ -338,6 +354,103 @@ pub fn compare_stored_handoffs(
         "baseline":publication(baseline.details, baseline_summary),
         "candidate":publication(candidate.details, candidate_summary),
         "files":changes
+    }))
+}
+
+fn format_comparison_side(label: &str, side: &Value) -> String {
+    let details = &side["details"];
+    let project = details["project"].as_str().unwrap_or("unknown");
+    let run_id = details["run_id"].as_i64().map(|id| id.to_string()).unwrap_or_else(|| "?".into());
+    let profile = details["profile"].as_str().unwrap_or("unknown");
+    let qualification = match side["qualification_tests"].as_u64() {
+        Some(count) => format!("Qualification {count} tests"),
+        None => "Qualification count unavailable".into(),
+    };
+    let gate = match side["acceptance_status"].as_str() {
+        Some("passed") => format!(
+            "Acceptance {}/{} passed",
+            side["acceptance_passed"].as_u64().unwrap_or(0),
+            side["acceptance_total"].as_u64().unwrap_or(0)
+        ),
+        Some("not_configured") => "Acceptance not configured".into(),
+        _ => "Acceptance summary unavailable".into(),
+    };
+    format!("{label} · {project} · run {run_id} · {profile} · {qualification} · {gate}")
+}
+
+fn format_comparison_text(comparison: &Value) -> String {
+    let mut lines = vec![
+        "Handoff comparison".to_string(),
+        format_comparison_side("Baseline", &comparison["baseline"]),
+        format_comparison_side("Candidate", &comparison["candidate"]),
+    ];
+    if let Some(files) = comparison["files"].as_array() {
+        for file in files {
+            let label = file["label"].as_str().unwrap_or("File");
+            let state = if file["same"] == true { "Identical" } else { "Different" };
+            lines.push(format!("{label} · {state}"));
+        }
+    }
+    lines.push(String::new());
+    lines.push(format!(
+        "Baseline handoff SHA-256: {}",
+        comparison["baseline"]["details"]["handoff_sha256"].as_str().unwrap_or("")
+    ));
+    lines.push(format!(
+        "Candidate handoff SHA-256: {}",
+        comparison["candidate"]["details"]["handoff_sha256"].as_str().unwrap_or("")
+    ));
+    lines.push("Comparison verifies stored bytes against their folder fingerprints. Confirm those fingerprints with the senders for provenance.".into());
+    let mut text = lines.join("\n");
+    text.push('\n');
+    text
+}
+
+pub fn compare_stored_handoffs(
+    database: &Path, workspace: &Path, baseline: StoredHandoff, candidate: StoredHandoff
+) -> Result<Value, String> {
+    let _guard = lock(database)?.ok_or("An ASF engine operation is already active")?;
+    let releases = existing_child(workspace, "Releases")?.ok_or("No saved handoffs")?;
+    build_comparison(&releases, &baseline, &candidate)
+}
+
+pub fn export_comparison_report(
+    database: &Path, workspace: &Path, baseline: StoredHandoff, candidate: StoredHandoff
+) -> Result<Value, String> {
+    let _guard = lock(database)?.ok_or("An ASF engine operation is already active")?;
+    let releases = existing_child(workspace, "Releases")?.ok_or("No saved handoffs")?;
+    let comparison = build_comparison(&releases, &baseline, &candidate)?;
+    let report_json = json!({
+        "schema": 1,
+        "format": "ASF-COMPARISON-V1",
+        "baseline": comparison["baseline"],
+        "candidate": comparison["candidate"],
+        "files": comparison["files"],
+        "note": "Comparison verifies stored bytes against their folder fingerprints. Confirm those fingerprints with the senders for provenance."
+    });
+    let json_bytes = serde_json::to_vec_pretty(&report_json).map_err(error)?;
+    let text_bytes = format_comparison_text(&comparison);
+    let files: [(&str, &[u8]); 2] = [
+        ("comparison.json", json_bytes.as_slice()),
+        ("report.txt", text_bytes.as_bytes()),
+    ];
+    let report_sha256 = prefixed_digest(b"ASF-COMPARISON-V1\0", &files);
+    let parent = match existing_child(&releases, "asf-comparisons")? {
+        Some(directory) => directory,
+        None => contained_child(&releases, "asf-comparisons")?,
+    };
+    let (directory, reused) = store_files_with_message(
+        &parent,
+        &report_sha256,
+        &files,
+        "Existing comparison report contains changed files. Move it before exporting again.",
+    )?;
+    Ok(json!({
+        "directory": directory,
+        "report_sha256": report_sha256,
+        "reused": reused,
+        "baseline_sha256": baseline.fingerprint,
+        "candidate_sha256": candidate.fingerprint
     }))
 }
 
@@ -463,6 +576,87 @@ mod tests {
         assert_eq!(catalog[1]["status"],"invalid");
         assert!(catalog[1]["project"].is_null());
         assert!(catalog[1]["reason"].as_str().unwrap().contains("mismatch"));
+        assert!(!db.exists());
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn comparison_report_exports_reuses_and_blocks_tamper() {
+        let nonce = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_nanos();
+        let root = std::env::temp_dir().join(format!("asf-m19-compare-report-{}-{nonce}", std::process::id()));
+        let db = root.join("Projects/Studio/studio.sqlite3");
+        fs::create_dir_all(db.parent().unwrap()).unwrap();
+
+        let make_handoff = |label: &str, project: &str, run_id: i64, profile: &str, artifact: &str, readme: &[u8]| -> (PathBuf, String) {
+            let dir = root.join(format!("src-{label}"));
+            fs::create_dir(&dir).unwrap();
+            let archive = format!("payload-{label}").into_bytes();
+            let sha = digest(&archive);
+            let manifest = serde_json::to_vec(&json!({
+                "schema":1,"project":project,"profile":profile,"run_id":run_id,"artifact":artifact,"sha256":sha
+            })).unwrap();
+            let summary = serde_json::to_vec(&json!({
+                "schema":1,"profile":profile,"run_id":run_id,"sha256":sha,
+                "qualification":{"status":"passed","tests":8},
+                "acceptance_gate":{"status":"passed","passed":1,"total":1}
+            })).unwrap();
+            let files: [(&str, &[u8]); 4] = [
+                (artifact, archive.as_slice()),
+                ("manifest.json", manifest.as_slice()),
+                ("verification.json", summary.as_slice()),
+                ("README.txt", readme),
+            ];
+            for (name, bytes) in files {
+                fs::write(dir.join(name), bytes).unwrap();
+            }
+            (dir, handoff_digest(&files))
+        };
+
+        let (src_a, fp_a) = make_handoff("a", "CalcProj", 3, "calculator", "calculator.pyz", b"readme-calc");
+        let (src_b, fp_b) = make_handoff("b", "TempProj", 4, "temperature", "temperature.pyz", b"readme-temp");
+        let saved_a = save_received_handoff(&db, &root, &src_a, &fp_a).unwrap();
+        let dir_a = PathBuf::from(saved_a["directory"].as_str().unwrap());
+        save_received_handoff(&db, &root, &src_b, &fp_b).unwrap();
+        set_handoff_archived(&db, &root, &fp_b, true).unwrap();
+
+        let sel_a = || StoredHandoff { fingerprint: fp_a.clone(), archived: false };
+        let sel_b = || StoredHandoff { fingerprint: fp_b.clone(), archived: true };
+
+        let invalid = StoredHandoff { fingerprint: "../bad".into(), archived: false };
+        assert!(export_comparison_report(&db, &root, invalid, sel_b()).is_err());
+
+        let same_first = export_comparison_report(&db, &root, sel_a(), sel_a()).unwrap();
+        assert_eq!(same_first["reused"], false);
+        let same_dir = PathBuf::from(same_first["directory"].as_str().unwrap());
+        let same_json: Value = serde_json::from_slice(&fs::read(same_dir.join("comparison.json")).unwrap()).unwrap();
+        assert_eq!(same_json["format"], "ASF-COMPARISON-V1");
+        assert!(same_json["files"].as_array().unwrap().iter().all(|f| f["same"] == true));
+        let same_text = fs::read_to_string(same_dir.join("report.txt")).unwrap();
+        assert!(same_text.contains("Application archive · Identical"));
+        assert!(same_text.contains(&fp_a));
+        assert_eq!(export_comparison_report(&db, &root, sel_a(), sel_a()).unwrap()["reused"], true);
+
+        let diff = export_comparison_report(&db, &root, sel_a(), sel_b()).unwrap();
+        assert_eq!(diff["reused"], false);
+        let diff_dir = PathBuf::from(diff["directory"].as_str().unwrap());
+        let diff_json: Value = serde_json::from_slice(&fs::read(diff_dir.join("comparison.json")).unwrap()).unwrap();
+        assert!(diff_json["files"].as_array().unwrap().iter().all(|f| f["same"] == false));
+        let diff_text = fs::read_to_string(diff_dir.join("report.txt")).unwrap();
+        assert!(diff_text.contains("Baseline · CalcProj · run 3 · calculator · Qualification 8 tests · Acceptance 1/1 passed"));
+        assert!(diff_text.contains("Candidate · TempProj · run 4 · temperature · Qualification 8 tests · Acceptance 1/1 passed"));
+        assert!(diff_text.contains("Application archive · Different"));
+
+        // Tamper saved report -> re-export blocked and altered file preserved.
+        fs::write(diff_dir.join("report.txt"), b"edited report").unwrap();
+        assert!(export_comparison_report(&db, &root, sel_a(), sel_b()).unwrap_err().contains("changed files"));
+        assert_eq!(fs::read(diff_dir.join("report.txt")).unwrap(), b"edited report");
+
+        // Tamper source handoff -> export blocked.
+        let count_before = fs::read_dir(root.join("Releases/asf-comparisons")).unwrap().count();
+        fs::write(dir_a.join("README.txt"), b"tampered").unwrap();
+        assert!(export_comparison_report(&db, &root, sel_a(), sel_b()).unwrap_err().contains("mismatch"));
+        assert_eq!(fs::read_dir(root.join("Releases/asf-comparisons")).unwrap().count(), count_before);
+
         assert!(!db.exists());
         fs::remove_dir_all(root).unwrap();
     }
