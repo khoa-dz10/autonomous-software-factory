@@ -346,6 +346,49 @@ if(native){
   button.addEventListener('click',()=>void releaseAction(runId,action));
   return button;
  }
+ interface CaseOutput {exit:number|null;stdout:string|null;stderr:string|null}
+ function failedCaseDetails(name:string,operationId:number,caseId:number):HTMLElement{
+  const block=document.createElement('div');
+  const button=document.createElement('button');
+  const key='release-case-result-'+operationId+'-'+caseId;
+  button.id=key;button.type='button';button.textContent='View results for case '+caseId;
+  button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls',key+'-details');
+  const details=document.createElement('div');details.id=key+'-details';details.hidden=true;
+  const status=document.createElement('p');status.setAttribute('role','status');
+  details.append(status);
+  let loaded=false;
+  button.addEventListener('click',async()=>{
+   details.hidden=!details.hidden;
+   button.setAttribute('aria-expanded',String(!details.hidden));
+   button.textContent=(details.hidden?'View':'Hide')+' results for case '+caseId;
+   if(details.hidden||loaded)return;
+
+   button.disabled=true;status.textContent='Loading case results…';
+   try{
+    const output=await api.invoke<{expected:CaseOutput;actual:CaseOutput}>('engine_release_case_details',{name,operationId,caseId});
+    for(const side of ['expected','actual'] as const){
+     const group=document.createElement('div');
+     const heading=document.createElement('strong');heading.textContent=side==='expected'?'Expected':'Actual';
+     const exit=document.createElement('p');exit.id=key+'-'+side+'-exit';
+     exit.textContent='Exit code '+(output[side].exit??'not recorded');
+     group.append(heading,exit);
+     for(const stream of ['stdout','stderr'] as const){
+      const label=document.createElement('p');label.textContent=stream==='stdout'?'Standard output':'Error output';
+      const pre=document.createElement('pre');pre.id=key+'-'+side+'-'+stream;
+      pre.setAttribute('aria-label',heading.textContent+' '+label.textContent.toLowerCase());
+      const value=output[side][stream];pre.textContent=value===null?'Not recorded':value===''?'(empty)':value;
+      group.append(label,pre);
+     }
+     details.append(group);
+    }
+    status.remove();loaded=true;
+   }catch(error){
+    status.textContent=String(error);
+   }finally{button.disabled=false;}
+  });
+  block.append(button,details);
+  return block;
+ }
  function renderReleases():void {
   const versions=byId('release-versions');
   versions.replaceChildren();
@@ -384,7 +427,9 @@ if(native){
     if(gate.results.length){
      const list=document.createElement('ul');
      for(const result of gate.results){
-      const item=document.createElement('li');item.textContent='Case '+result.case_id+' · '+result.name+' · '+result.status+(result.exit===null?'':' · exit '+result.exit)+(result.reason?' · '+result.reason:'');list.append(item);
+      const item=document.createElement('li');item.textContent='Case '+result.case_id+' · '+result.name+' · '+result.status+(result.exit===null?'':' · exit '+result.exit)+(result.reason?' · '+result.reason:'');
+      if(result.status==='failed')item.append(failedCaseDetails(input.value.trim(),event.id,result.case_id));
+      list.append(item);
      }
      row.append(list);
     }

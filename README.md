@@ -81,6 +81,13 @@ operation, and a profile-specific example command. Exporting a version
 again verifies and reuses an intact handoff. If the handoff has been edited,
 move the existing directory before requesting a fresh export.
 
+## M24 inspect failed release cases
+
+In **Release history**, choose **View results for case** on a failed case to
+see the expected and actual exit code, standard output, and error output.
+The values come from that release attempt and remain available after the
+case is revised or archived.
+
 ## M23 revise saved expectations
 
 Choose **Revise expectations for case** on an enabled case and update the

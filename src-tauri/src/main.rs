@@ -132,6 +132,11 @@ async fn engine_release_history(store:tauri::State<'_,Store>,name:String)->Resul
     tauri::async_runtime::spawn_blocking(move||engine::release_history(&path,&workspace_root(),&name)).await.map_err(|e|e.to_string())?
 }
 #[tauri::command]
+async fn engine_release_case_details(store:tauri::State<'_,Store>,name:String,operation_id:i64,case_id:i64)->Result<serde_json::Value,String>{
+    let path=store.0.clone();
+    tauri::async_runtime::spawn_blocking(move||engine::release_case_details(&path,&name,operation_id,case_id)).await.map_err(|e|e.to_string())?
+}
+#[tauri::command]
 async fn engine_preview_release(store:tauri::State<'_,Store>,name:String,run_id:i64,input:engine::PreviewInput)->Result<serde_json::Value,String>{
     let path=store.0.clone();
     tauri::async_runtime::spawn_blocking(move||engine::preview_release(&path,&workspace_root(),&name,run_id,input)).await.map_err(|e|e.to_string())?
@@ -230,7 +235,7 @@ fn main(){
         migrate(&path).map_err(std::io::Error::other)?;
         WORKSPACE.set(root).map_err(|_|std::io::Error::other("Workspace already initialized"))?;
         app.manage(Store(path));Ok(())
-    }).invoke_handler(tauri::generate_handler![list_projects,create_project,core_status,installation_status,local_infer,cancel_infer,project_context,workflow_skills,workflow_guidance,route_task,cloud_preview,cloud_status,cloud_configure,cloud_budget_state,cloud_send,workflow_source,workflow_history,workflow_advance,workflow_task,workflow_save_draft,workflow_list_drafts,studio_self_test,studio_test_history,engine_run,engine_history,engine_profiles,engine_propose_plan,engine_plan_history,engine_run_approved,engine_release,engine_release_history,engine_export_release,engine_verify_handoff,engine_save_received_handoff,engine_list_received_handoffs,engine_set_handoff_archived,engine_compare_stored_handoffs,engine_export_comparison_report,engine_list_comparison_reports,engine_read_comparison_report,engine_preview_release,engine_preview_history,engine_save_case,engine_replace_case_expectations,engine_case_enabled,engine_run_acceptance,engine_acceptance_history]).run(tauri::generate_context!()).expect("Studio runtime error");
+    }).invoke_handler(tauri::generate_handler![list_projects,create_project,core_status,installation_status,local_infer,cancel_infer,project_context,workflow_skills,workflow_guidance,route_task,cloud_preview,cloud_status,cloud_configure,cloud_budget_state,cloud_send,workflow_source,workflow_history,workflow_advance,workflow_task,workflow_save_draft,workflow_list_drafts,studio_self_test,studio_test_history,engine_run,engine_history,engine_profiles,engine_propose_plan,engine_plan_history,engine_run_approved,engine_release,engine_release_history,engine_release_case_details,engine_export_release,engine_verify_handoff,engine_save_received_handoff,engine_list_received_handoffs,engine_set_handoff_archived,engine_compare_stored_handoffs,engine_export_comparison_report,engine_list_comparison_reports,engine_read_comparison_report,engine_preview_release,engine_preview_history,engine_save_case,engine_replace_case_expectations,engine_case_enabled,engine_run_acceptance,engine_acceptance_history]).run(tauri::generate_context!()).expect("Studio runtime error");
 }
 #[cfg(test)] mod tests {use super::*; #[test] fn names(){assert!(valid("Demo_1"));for n in ["../bad","CON","Studio","LPT1",""]{assert!(!valid(n));}} #[test] fn sqlite(){let db=connect(Path::new(":memory:")).unwrap();db.execute("INSERT INTO projects(name,goal) VALUES (?1,?2)",params!["Demo","test"]).unwrap();assert_eq!(db.query_row("SELECT count(*) FROM projects",[],|r|r.get::<_,i64>(0)).unwrap(),1);}}
 

@@ -406,6 +406,24 @@ pub fn release_history(database: &Path, workspace: &Path, name: &str) -> Result<
     Ok(json!({"project":project,"versions":versions,"events":events}))
 }
 
+pub fn release_case_details(database: &Path, name: &str, operation_id: i64, case_id: i64) -> Result<Value, String> {
+    let connection = Connection::open_with_flags(database, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(error)?;
+    let project = project_name(&connection, name)?;
+    let raw: String = connection.query_row(
+        "SELECT evidence FROM engine_release_operations WHERE project=?1 AND id=?2",
+        params![project, operation_id], |row| row.get(0)
+    ).optional().map_err(error)?.ok_or("Release operation not found in this project")?;
+    let evidence: Value = serde_json::from_str(&raw).map_err(error)?;
+    let case = evidence["acceptance_gate"]["results"].as_array()
+        .and_then(|cases| cases.iter().find(|case| case["case_id"] == case_id && case["status"] == "failed"))
+        .ok_or("No failed result for this case in this release operation")?;
+    let actual = &case["evidence"];
+    Ok(json!({
+        "expected":{"exit":case["expected_exit"].as_i64(),"stdout":case["expected_stdout"].as_str(),"stderr":case["expected_stderr"].as_str()},
+        "actual":{"exit":actual["exit"].as_i64(),"stdout":actual["stdout"].as_str(),"stderr":actual["stderr"].as_str()},
+    }))
+}
+
 // User inputs are structured, never a command line or a caller-supplied path.
 #[derive(Debug, Deserialize, Serialize)]
 #[serde(tag="profile", rename_all="kebab-case", deny_unknown_fields)]

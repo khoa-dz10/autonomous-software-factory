@@ -12,7 +12,7 @@ use std::{
 };
 mod releases;
 mod planner;
-pub use releases::{compare_stored_handoffs, export_comparison_report, list_comparison_reports, read_comparison_report, StoredHandoff, export_release, list_received_handoffs, save_received_handoff, set_handoff_archived, verify_handoff, release_history, release_run, preview_release, preview_history, PreviewInput, replace_case_expectations, CaseExpectations, save_case, set_case_enabled, run_suite, acceptance_history, CaseDraft};
+pub use releases::{compare_stored_handoffs, export_comparison_report, list_comparison_reports, read_comparison_report, StoredHandoff, export_release, list_received_handoffs, save_received_handoff, set_handoff_archived, verify_handoff, release_case_details, release_history, release_run, preview_release, preview_history, PreviewInput, replace_case_expectations, CaseExpectations, save_case, set_case_enabled, run_suite, acceptance_history, CaseDraft};
 pub use planner::{plan_history,propose_plan,PlanRecord};
 
 #[derive(Clone, Copy)]
@@ -901,6 +901,18 @@ mod tests {
         assert_eq!(retry["active_run"],second.id);
         assert_eq!(retry["evidence"]["acceptance_gate"]["passed"],1);
         assert_eq!(retry["evidence"]["acceptance_gate"]["total"],1);
+
+        let failed_operation = blocked["id"].as_i64().unwrap();
+        let details = release_case_details(&path, "Gate", failed_operation, error_id).unwrap();
+        assert_eq!(details, json!({
+            "expected":{"exit":2,"stdout":"","stderr":"zero"},
+            "actual":{"exit":2,"stdout":"","stderr":gate["results"][1]["evidence"]["stderr"]},
+        }));
+        assert!(details["actual"]["stderr"].as_str().unwrap().contains("division by zero"));
+        assert!(release_case_details(&path, "Gate", failed_operation, good["id"].as_i64().unwrap()).is_err());
+        assert!(release_case_details(&path, "Gate", retry["id"].as_i64().unwrap(), error_id).is_err());
+        super::super::create_at(&path,"OtherGate".into(),"Calculator".into()).unwrap();
+        assert!(release_case_details(&path, "OtherGate", failed_operation, error_id).is_err());
         assert!(export_release(&path,&root,"Gate",second.id+1).is_err());
         assert!(export_release(&path,&root,"Wrong",second.id).is_err());
         let handoff=export_release(&path,&root,"Gate",second.id).unwrap();
