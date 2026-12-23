@@ -81,6 +81,13 @@ operation, and a profile-specific example command. Exporting a version
 again verifies and reuses an intact handoff. If the handoff has been edited,
 move the existing directory before requesting a fresh export.
 
+## M23 revise saved expectations
+
+Choose **Revise expectations for case** on an enabled case and update the
+expected result. Saving creates an enabled replacement with the same input,
+name, and origin run and archives the previous case. Earlier release and
+suite results keep their original case IDs.
+
 ## M22 acceptance cases before first publish
 
 From a build marked accepted, choose **Add acceptance case for run**. Enter

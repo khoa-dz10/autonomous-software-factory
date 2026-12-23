@@ -12,7 +12,7 @@ use std::{
 };
 mod releases;
 mod planner;
-pub use releases::{compare_stored_handoffs, export_comparison_report, list_comparison_reports, read_comparison_report, StoredHandoff, export_release, list_received_handoffs, save_received_handoff, set_handoff_archived, verify_handoff, release_history, release_run, preview_release, preview_history, PreviewInput, save_case, set_case_enabled, run_suite, acceptance_history, CaseDraft};
+pub use releases::{compare_stored_handoffs, export_comparison_report, list_comparison_reports, read_comparison_report, StoredHandoff, export_release, list_received_handoffs, save_received_handoff, set_handoff_archived, verify_handoff, release_history, release_run, preview_release, preview_history, PreviewInput, replace_case_expectations, CaseExpectations, save_case, set_case_enabled, run_suite, acceptance_history, CaseDraft};
 pub use planner::{plan_history,propose_plan,PlanRecord};
 
 #[derive(Clone, Copy)]
@@ -812,6 +812,50 @@ mod tests {
         }
         let path=studio.join("studio.sqlite3");
         (root,path)
+    }
+
+    #[test]
+    fn replacing_case_expectations_preserves_the_original_and_rolls_back_on_failure() {
+        let (root, path) = test_workspace("asf-m23-revision");
+        super::super::create_at(&path, "Revision".into(), "Calculator".into()).unwrap();
+        super::super::create_at(&path, "Other".into(), "Other".into()).unwrap();
+        let run = run_with(&path, &root, "Revision", Profile::Calculator, |_| Ok(GOOD.into())).unwrap();
+        let draft = serde_json::from_value(json!({
+            "name":"Division","input":{"profile":"calculator","left":"81","operator":"/","right":"9"},
+            "expected_exit":0,"expected_stdout":"10.0","expected_stderr":""
+        })).unwrap();
+        let original = save_case(&path, &root, "Revision", run.id, draft).unwrap();
+        let case_id = original["id"].as_i64().unwrap();
+        let expected = |stdout: &str| serde_json::from_value::<CaseExpectations>(json!({
+            "expected_exit":0, "expected_stdout":stdout, "expected_stderr":""
+        })).unwrap();
+
+        assert!(replace_case_expectations(&path, &root, "Other", case_id, expected("9.0")).is_err());
+        assert!(replace_case_expectations(&path, &root, "Revision", case_id, expected("10.0")).is_err());
+        let connection = db(&path).unwrap();
+        connection.execute_batch(
+            "CREATE TRIGGER reject_replacement BEFORE INSERT ON engine_acceptance_cases
+             WHEN NEW.expected_stdout='rejected' BEGIN SELECT RAISE(ABORT, 'test insertion error'); END;"
+        ).unwrap();
+        assert!(replace_case_expectations(&path, &root, "Revision", case_id, expected("rejected"))
+            .unwrap_err().contains("test insertion error"));
+        assert_eq!(acceptance_history(&path, &root, "Revision").unwrap()["cases"], json!([original]));
+
+        let revised = replace_case_expectations(&path, &root, "Revision", case_id, expected("9.0\r\n")).unwrap();
+        assert_ne!(revised["id"], original["id"]);
+        for field in ["input", "profile", "project", "name", "origin_run_id"] {
+            assert_eq!(revised[field], original[field]);
+        }
+        assert_eq!(revised["expected_stdout"], "9.0");
+        assert_eq!(revised["enabled"], true);
+        let history = acceptance_history(&path, &root, "Revision").unwrap();
+        let mut archived = original;
+        archived["enabled"] = json!(false);
+        assert_eq!(history["cases"], json!([archived, revised]));
+        assert!(replace_case_expectations(&path, &root, "Revision", case_id, expected("9.0")).is_err());
+
+        drop(connection);
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

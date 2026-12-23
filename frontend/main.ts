@@ -181,7 +181,7 @@ interface EngineRun {
 if(native){
  const api=native;
  const panel=document.createElement('section');
- panel.innerHTML='<h2>Automatic development</h2><p>Local AI · AppContainer · Functional tests · Verified package</p><label for="engine-project">Engine project name</label><input id="engine-project" autocomplete="off"><h3>Requirements plan</h3><button id="plan-propose" type="button">Analyze project requirements</button><p id="plan-status" role="status"></p><div id="plan-history" aria-label="Requirements plans"></div><fieldset id="engine-profile"><legend>Manual build</legend><div id="engine-profile-options"></div><label for="report-column">CSV numeric column</label><input id="report-column" value="value" maxlength="32" autocomplete="off"><label for="report-decimals">CSV decimal places</label><input id="report-decimals" type="number" value="2" min="0" max="4" step="1"></fieldset><button id="engine-refresh" type="button">Refresh engine history</button><p id="engine-status" role="status"></p><div id="engine-runs"></div><pre id="engine-plan" aria-label="Module plan and status" hidden></pre><textarea id="engine-result" aria-label="Engine run evidence" readonly rows="12"></textarea><h3>Published versions</h3><p>Publishing and activating a version runs qualification and all enabled acceptance cases for its profile before changing the active version.</p><p id="release-status" role="status"></p><div id="release-versions" aria-label="Published versions"></div><div id="handoff-export" hidden><label for="handoff-export-code">Exported handoff SHA-256</label><input id="handoff-export-code" readonly></div><h4>Verify a received handoff</h4><form id="handoff-form"><label for="handoff-directory">Local handoff folder</label><input id="handoff-directory" required><label for="handoff-expected">Handoff SHA-256 from the sender</label><input id="handoff-expected" required autocomplete="off" spellcheck="false"><button id="handoff-verify" type="submit">Verify handoff</button><button id="handoff-save" type="submit">Verify and save handoff</button></form><p id="handoff-verify-status" role="status"></p><h4>Received handoffs</h4><p>Integrity is checked against the saved folder SHA-256. Confirm the code with the sender to establish its source.</p><button id="received-refresh" type="button">Refresh received handoffs</button><button id="received-toggle" type="button">Show archived handoffs</button><p id="received-action-status" role="status"></p><p id="comparison-baseline">Choose a baseline handoff to compare.</p><button id="comparison-clear" type="button" disabled>Clear baseline</button><p id="comparison-status" role="status"></p><div id="comparison-result" aria-label="Handoff comparison"></div><button id="comparison-export" type="button" disabled>Export comparison report</button><p id="comparison-export-status" role="status"></p><h4>Saved comparison reports</h4><button id="comparison-reports-refresh" type="button">Refresh comparison reports</button><p id="comparison-reports-status" role="status"></p><div id="comparison-reports" aria-label="Saved comparison reports"></div><pre id="comparison-report-view" aria-label="Saved comparison report" hidden></pre><p id="received-status" role="status"></p><div id="received-handoffs" aria-label="Received handoffs"></div><h4>Release history</h4><div id="release-events" aria-label="Release history"></div><h3>Run input and acceptance cases</h3><form id="preview-form" hidden><fieldset id="preview-fields"><legend id="preview-selection"></legend><div id="preview-inputs"></div><button id="preview-run" type="submit">Run in AppContainer</button><fieldset><legend>Save an acceptance case</legend><p>Input and expected output are stored in this workspace and are checked when publishing or activating a version of this profile.</p><label for="case-name">Case name</label><input id="case-name" maxlength="80"><label for="case-exit">Expected exit code</label><input id="case-exit" type="text" inputmode="numeric" maxlength="3" value="0"><label for="case-stdout">Expected standard output</label><textarea id="case-stdout" rows="3" maxlength="16384"></textarea><label for="case-stderr">Expected error output</label><textarea id="case-stderr" rows="2" maxlength="16384"></textarea><button id="case-save" type="button">Save acceptance case</button></fieldset></fieldset></form><p id="preview-status" role="status"></p><pre id="preview-output" aria-label="Preview output" hidden></pre><h4>Preview history</h4><div id="preview-history" aria-label="Preview history"></div><h3>Acceptance cases</h3><p id="acceptance-status" role="status"></p><div id="acceptance-cases" aria-label="Acceptance cases"></div><h4>Acceptance suite history</h4><div id="acceptance-suites" aria-label="Acceptance suite history"></div>';
+ panel.innerHTML='<h2>Automatic development</h2><p>Local AI · AppContainer · Functional tests · Verified package</p><label for="engine-project">Engine project name</label><input id="engine-project" autocomplete="off"><h3>Requirements plan</h3><button id="plan-propose" type="button">Analyze project requirements</button><p id="plan-status" role="status"></p><div id="plan-history" aria-label="Requirements plans"></div><fieldset id="engine-profile"><legend>Manual build</legend><div id="engine-profile-options"></div><label for="report-column">CSV numeric column</label><input id="report-column" value="value" maxlength="32" autocomplete="off"><label for="report-decimals">CSV decimal places</label><input id="report-decimals" type="number" value="2" min="0" max="4" step="1"></fieldset><button id="engine-refresh" type="button">Refresh engine history</button><p id="engine-status" role="status"></p><div id="engine-runs"></div><pre id="engine-plan" aria-label="Module plan and status" hidden></pre><textarea id="engine-result" aria-label="Engine run evidence" readonly rows="12"></textarea><h3>Published versions</h3><p>Publishing and activating a version runs qualification and all enabled acceptance cases for its profile before changing the active version.</p><p id="release-status" role="status"></p><div id="release-versions" aria-label="Published versions"></div><div id="handoff-export" hidden><label for="handoff-export-code">Exported handoff SHA-256</label><input id="handoff-export-code" readonly></div><h4>Verify a received handoff</h4><form id="handoff-form"><label for="handoff-directory">Local handoff folder</label><input id="handoff-directory" required><label for="handoff-expected">Handoff SHA-256 from the sender</label><input id="handoff-expected" required autocomplete="off" spellcheck="false"><button id="handoff-verify" type="submit">Verify handoff</button><button id="handoff-save" type="submit">Verify and save handoff</button></form><p id="handoff-verify-status" role="status"></p><h4>Received handoffs</h4><p>Integrity is checked against the saved folder SHA-256. Confirm the code with the sender to establish its source.</p><button id="received-refresh" type="button">Refresh received handoffs</button><button id="received-toggle" type="button">Show archived handoffs</button><p id="received-action-status" role="status"></p><p id="comparison-baseline">Choose a baseline handoff to compare.</p><button id="comparison-clear" type="button" disabled>Clear baseline</button><p id="comparison-status" role="status"></p><div id="comparison-result" aria-label="Handoff comparison"></div><button id="comparison-export" type="button" disabled>Export comparison report</button><p id="comparison-export-status" role="status"></p><h4>Saved comparison reports</h4><button id="comparison-reports-refresh" type="button">Refresh comparison reports</button><p id="comparison-reports-status" role="status"></p><div id="comparison-reports" aria-label="Saved comparison reports"></div><pre id="comparison-report-view" aria-label="Saved comparison report" hidden></pre><p id="received-status" role="status"></p><div id="received-handoffs" aria-label="Received handoffs"></div><h4>Release history</h4><div id="release-events" aria-label="Release history"></div><h3>Run input and acceptance cases</h3><form id="preview-form" hidden><fieldset id="preview-fields"><legend id="preview-selection"></legend><div id="preview-inputs"></div><button id="preview-run" type="submit">Run in AppContainer</button><fieldset><legend>Save an acceptance case</legend><p>Input and expected output are stored in this workspace and are checked when publishing or activating a version of this profile.</p><label for="case-name">Case name</label><input id="case-name" maxlength="80"><label for="case-exit">Expected exit code</label><input id="case-exit" type="text" inputmode="numeric" maxlength="3" value="0"><label for="case-stdout">Expected standard output</label><textarea id="case-stdout" rows="3" maxlength="16384"></textarea><label for="case-stderr">Expected error output</label><textarea id="case-stderr" rows="2" maxlength="16384"></textarea><button id="case-save" type="button">Save acceptance case</button></fieldset></fieldset></form><p id="preview-status" role="status"></p><pre id="preview-output" aria-label="Preview output" hidden></pre><h4>Preview history</h4><div id="preview-history" aria-label="Preview history"></div><h3>Acceptance cases</h3><p id="acceptance-status" role="status"></p><div id="acceptance-cases" aria-label="Acceptance cases"></div><form id="case-revision-form" hidden><fieldset id="case-revision-fields"><legend id="case-revision-title"></legend><p>Saving activates a new case with the same input and archives this case.</p><label for="case-revision-exit">Expected exit code</label><input id="case-revision-exit" type="text" inputmode="numeric" maxlength="3" pattern="[0-9]{1,3}" required><label for="case-revision-stdout">Expected standard output</label><textarea id="case-revision-stdout" rows="5" maxlength="16384"></textarea><label for="case-revision-stderr">Expected error output</label><textarea id="case-revision-stderr" rows="2" maxlength="16384"></textarea><button id="case-revision-save" type="submit">Save revised case</button><button id="case-revision-cancel" type="button">Cancel</button><p id="case-revision-status" role="status"></p></fieldset></form><h4>Acceptance suite history</h4><div id="acceptance-suites" aria-label="Acceptance suite history"></div>';
  byId('projects').after(panel);
  const input=byId<HTMLInputElement>('engine-project');
  const refresh=byId<HTMLButtonElement>('engine-refresh');
@@ -217,7 +217,28 @@ if(native){
  function clearCaseDraft():void{
   caseName.value='';caseExit.value='0';caseStdout.value='';caseStderr.value='';
  }
+ const revisionForm=byId<HTMLFormElement>('case-revision-form');
+ const revisionFields=byId<HTMLFieldSetElement>('case-revision-fields');
+ const revisionExit=byId<HTMLInputElement>('case-revision-exit');
+ const revisionStdout=byId<HTMLTextAreaElement>('case-revision-stdout');
+ const revisionStderr=byId<HTMLTextAreaElement>('case-revision-stderr');
+ const revisionStatus=byId('case-revision-status');
+ let revisingCaseId:number|null=null;
+ function clearCaseRevision():void{
+  revisingCaseId=null;revisionForm.hidden=true;revisionForm.reset();revisionStatus.textContent='';
+ }
+ function editCaseExpectations(item:AcceptanceCase):void{
+  if(running||!item.enabled)return;
+  revisingCaseId=item.id;revisionForm.hidden=false;revisionStatus.textContent='';
+  byId('case-revision-title').textContent='Revise expectations for case '+item.id+' · '+item.name;
+  revisionExit.value=String(item.expected_exit);
+  revisionStdout.value=item.expected_stdout;
+  revisionStderr.value=item.expected_stderr;
+  revisionStdout.focus();
+ }
+ byId('case-revision-cancel').addEventListener('click',clearCaseRevision);
  function renderAcceptance():void{
+  if(revisingCaseId!==null&&!acceptance.cases.some(item=>item.id===revisingCaseId&&item.enabled))clearCaseRevision();
   const cases=byId('acceptance-cases');cases.replaceChildren();
   for(const item of acceptance.cases){
    const row=document.createElement('article');
@@ -230,7 +251,13 @@ if(native){
    const toggle=document.createElement('button');toggle.type='button';toggle.id='case-toggle-'+item.id;
    toggle.textContent=(item.enabled?'Archive case ':'Restore case ')+item.id;toggle.disabled=running!==null;
    toggle.addEventListener('click',()=>void toggleCase(item.id,!item.enabled));
-   row.append(title,info,toggle);cases.append(row);
+   row.append(title,info,toggle);
+   if(item.enabled){
+    const edit=document.createElement('button');edit.type='button';edit.id='case-revise-'+item.id;
+    edit.textContent='Revise expectations for case '+item.id;edit.disabled=running!==null;
+    edit.addEventListener('click',()=>editCaseExpectations(item));row.append(edit);
+   }
+   cases.append(row);
   }
   if(!acceptance.cases.length)cases.textContent='No saved acceptance cases';
   const suites=byId('acceptance-suites');suites.replaceChildren();
@@ -420,7 +447,7 @@ if(native){
   }
   catch(error){if(revision===refreshRevision&&input.value.trim()===name)status.textContent=String(error);}
  }
- input.addEventListener('input',()=>{if(running){input.value=running;return;}refreshRevision++;reportColumn.value=defaultSpec.column;reportDecimals.value=String(defaultSpec.decimals);byId('engine-runs').replaceChildren();result.value='';status.textContent='';byId('engine-plan').hidden=true;plans=[];previews=[];acceptance={cases:[],suites:[]};clearPreview();clearCaseDraft();acceptanceStatus.textContent='';releases={versions:[],events:[]};renderPlans();renderReleases();renderPreviews();renderAcceptance();byId('plan-status').textContent='';byId('release-status').textContent='';byId('handoff-export').hidden=true;});
+ input.addEventListener('input',()=>{if(running){input.value=running;return;}refreshRevision++;reportColumn.value=defaultSpec.column;reportDecimals.value=String(defaultSpec.decimals);byId('engine-runs').replaceChildren();result.value='';status.textContent='';byId('engine-plan').hidden=true;plans=[];previews=[];acceptance={cases:[],suites:[]};clearPreview();clearCaseDraft();clearCaseRevision();acceptanceStatus.textContent='';releases={versions:[],events:[]};renderPlans();renderReleases();renderPreviews();renderAcceptance();byId('plan-status').textContent='';byId('release-status').textContent='';byId('handoff-export').hidden=true;});
  refresh.addEventListener('click',()=>void update());
  const options=byId('engine-profile-options');
  api.invoke<{id:string;label:string}[]>('engine_profiles').then(items=>{
@@ -431,11 +458,11 @@ if(native){
   }
  }).catch(error=>{status.textContent=String(error);});
  function beginOperation(name:string):void{
-  running=name;input.disabled=true;profile.disabled=true;proposeButton.disabled=true;previewFields.disabled=true;
-  for(const button of panel.querySelectorAll<HTMLButtonElement>('button[id^="release-"],button[id^="plan-approve-"],button[id^="case-toggle-"]'))button.disabled=true;
+  running=name;input.disabled=true;profile.disabled=true;proposeButton.disabled=true;previewFields.disabled=true;revisionFields.disabled=true;
+  for(const button of panel.querySelectorAll<HTMLButtonElement>('button[id^="release-"],button[id^="plan-approve-"],button[id^="case-toggle-"],button[id^="case-revise-"]'))button.disabled=true;
  }
  function endOperation():void{
-  running=null;input.disabled=false;profile.disabled=false;proposeButton.disabled=false;previewFields.disabled=false;
+  running=null;input.disabled=false;profile.disabled=false;proposeButton.disabled=false;previewFields.disabled=false;revisionFields.disabled=false;
  }
  function previewRequest(version:RunInputTarget):Record<string,unknown>{
   const request:Record<string,unknown>={profile:version.profile};
@@ -454,6 +481,23 @@ if(native){
    const saved=await api.invoke<AcceptanceCase>('engine_save_case',{name,runId:version.run_id,draft});
    acceptanceStatus.textContent='Saved case '+saved.id+' · '+saved.name;clearCaseDraft();
   }catch(error){acceptanceStatus.textContent=String(error);}
+  finally{endOperation();await update();}
+ });
+ revisionForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const name=input.value.trim();const caseId=revisingCaseId;
+  if(!name||running||caseId===null)return;
+  const expectedExit=Number(revisionExit.value);
+  if(!Number.isInteger(expectedExit)||expectedExit<0||expectedExit>255){
+   revisionStatus.textContent='Enter an expected exit code from 0 to 255.';return;
+  }
+  const expectations={expected_exit:expectedExit,expected_stdout:revisionStdout.value,expected_stderr:revisionStderr.value};
+  beginOperation(name);
+  try{
+   const saved=await api.invoke<AcceptanceCase>('engine_replace_case_expectations',{name,caseId,expectations});
+   acceptanceStatus.textContent='Revised case '+caseId+' · New case '+saved.id;
+   clearCaseRevision();
+  }catch(error){revisionStatus.textContent=String(error);}
   finally{endOperation();await update();}
  });
  async function toggleCase(caseId:number,enabled:boolean):Promise<void>{

@@ -7,7 +7,7 @@ const MAX_ARCHIVE: u64 = 1024 * 1024;
 mod acceptance;
 mod handoff;
 pub use handoff::{compare_stored_handoffs, export_comparison_report, list_comparison_reports, read_comparison_report, StoredHandoff, export_release, list_received_handoffs, save_received_handoff, set_handoff_archived, verify_handoff};
-pub use acceptance::{save_case,set_case_enabled,run_suite,acceptance_history,CaseDraft};
+pub use acceptance::{replace_case_expectations, CaseExpectations, save_case,set_case_enabled,run_suite,acceptance_history,CaseDraft};
 
 pub(super) fn schema(connection: &Connection) -> Result<(), String> {
     connection.execute_batch(

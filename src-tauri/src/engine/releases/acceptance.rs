@@ -93,6 +93,14 @@ pub struct CaseDraft {
     expected_stderr: String,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct CaseExpectations {
+    expected_exit: u8,
+    expected_stdout: String,
+    expected_stderr: String,
+}
+
 #[derive(Debug, Serialize)]
 pub(super) struct Case {
     id: i64,
@@ -143,12 +151,27 @@ fn active_limit(connection: &Connection, project: &str, profile: &str) -> Result
     if count >= MAX_ACTIVE { Err("At most 10 enabled cases per profile".into()) } else { Ok(()) }
 }
 
+fn validate_expected_output(stdout: &str, stderr: &str) -> Result<(), String> {
+    if [stdout, stderr].iter().any(|s| s.len() > MAX_EXPECTED || s.contains('\0')) {
+        return Err("Invalid expected output".into());
+    }
+    Ok(())
+}
+
+fn case_limit(connection: &Connection, project: &str) -> Result<(), String> {
+    let count: i64 = connection.query_row(
+        "SELECT count(*) FROM engine_acceptance_cases WHERE project=?1",
+        [project], |row| row.get(0)
+    ).map_err(error)?;
+    if count >= MAX_CASES { Err("At most 50 saved cases per project".into()) } else { Ok(()) }
+}
+
 pub fn save_case(database: &Path, workspace: &Path, name: &str, run_id: i64, draft: CaseDraft) -> Result<Value, String> {
     let case_name = draft.name.trim();
-    if case_name.is_empty() || case_name.chars().count() > 80 || case_name.chars().any(char::is_control)
-        || [&draft.expected_stdout, &draft.expected_stderr].iter().any(|s| s.len()>MAX_EXPECTED || s.contains('\0')) {
-        return Err("Invalid acceptance case name or expected output".into());
+    if case_name.is_empty() || case_name.chars().count() > 80 || case_name.chars().any(char::is_control) {
+        return Err("Invalid acceptance case name".into());
     }
+    validate_expected_output(&draft.expected_stdout, &draft.expected_stderr)?;
     let input_profile = draft.input.validate()?;
     let _guard = lock(database)?.ok_or("An ASF engine operation is already active")?;
     let connection = db(database)?;
@@ -157,9 +180,7 @@ pub fn save_case(database: &Path, workspace: &Path, name: &str, run_id: i64, dra
     let (profile, _, _) = accepted_manifest(&connection, &project, run_id)?;
     if profile.id() != input_profile.id() { return Err("Case input does not match run profile".into()); }
     active_limit(&connection, &project, profile.id())?;
-    let count: i64 = connection.query_row("SELECT count(*) FROM engine_acceptance_cases WHERE project=?1",
-        [&project], |r| r.get(0)).map_err(error)?;
-    if count>=MAX_CASES { return Err("At most 50 saved cases per project".into()); }
+    case_limit(&connection, &project)?;
     let input = serde_json::to_string(&draft.input).map_err(error)?;
     // Persist the canonical comparison strings once. Cases otherwise remain immutable.
     connection.execute(
@@ -169,6 +190,41 @@ pub fn save_case(database: &Path, workspace: &Path, name: &str, run_id: i64, dra
             normalized(&draft.expected_stdout),normalized(&draft.expected_stderr)]
     ).map_err(error)?;
     Ok(json!(find_case(&connection,&project,connection.last_insert_rowid())?))
+}
+
+pub fn replace_case_expectations(
+    database: &Path, workspace: &Path, name: &str, case_id: i64, expectations: CaseExpectations,
+) -> Result<Value, String> {
+    validate_expected_output(&expectations.expected_stdout, &expectations.expected_stderr)?;
+    let stdout = normalized(&expectations.expected_stdout);
+    let stderr = normalized(&expectations.expected_stderr);
+    let _guard = lock(database)?.ok_or("An ASF engine operation is already active")?;
+    let connection = db(database)?;
+    super::super::recover(&connection, workspace)?;
+    let tx = rusqlite::Transaction::new_unchecked(&connection, rusqlite::TransactionBehavior::Immediate)
+        .map_err(error)?;
+    let project = project_name(&tx, name)?;
+    let old = find_case(&tx, &project, case_id)?;
+    if !old.enabled {
+        return Err("Only enabled cases can be revised".into());
+    }
+    if (expectations.expected_exit, &stdout, &stderr) == (old.expected_exit, &old.expected_stdout, &old.expected_stderr) {
+        return Err("Change at least one expected result".into());
+    }
+    case_limit(&tx, &project)?;
+    tx.execute(
+        "UPDATE engine_acceptance_cases SET enabled=0 WHERE id=?1",
+        [case_id]
+    ).map_err(error)?;
+    tx.execute(
+        "INSERT INTO engine_acceptance_cases(project,profile,origin_run_id,name,input,expected_exit,expected_stdout,expected_stderr)
+         SELECT project,profile,origin_run_id,name,input,?1,?2,?3
+         FROM engine_acceptance_cases WHERE id=?4",
+        params![expectations.expected_exit, stdout, stderr, case_id]
+    ).map_err(error)?;
+    let replacement = find_case(&tx, &project, tx.last_insert_rowid())?;
+    tx.commit().map_err(error)?;
+    Ok(json!(replacement))
 }
 
 pub fn set_case_enabled(database: &Path, workspace: &Path, name: &str, case_id: i64, enabled: bool) -> Result<Value, String> {
