@@ -1,5 +1,34 @@
 # Autonomous Software Factory
 
+Autonomous Software Factory (ASF) is a Windows desktop app for building,
+testing, and managing releases of small software projects.
+
+## Install on Windows
+
+Build the installer from this repository. Install Git, Node.js with npm,
+Rust with the MSVC toolchain, Visual Studio Build Tools with the **Desktop
+development with C++** workload, Microsoft Edge WebView2 Runtime, and
+Python 3.12 or newer before starting.
+
+Open PowerShell and run:
+
+```powershell
+git clone https://github.com/khoa-dz10/autonomous-software-factory.git
+cd autonomous-software-factory
+npm.cmd ci
+npx.cmd tauri build --bundles nsis
+```
+
+Open the `*-setup.exe` installer in
+`src-tauri/target/release/bundle/nsis/`. The installer installs ASF for the
+current Windows user. Launch **Autonomous Software Factory** from the Start
+menu. The app can create a workspace in local application data, or you can
+choose an empty folder using the `STUDIO_WORKSPACE_ROOT` environment variable
+before launching.
+
+Local AI features require a compatible model and llama.cpp, supplied
+separately in the workspace's `Models` and `Tools/llama.cpp` directories.
+
 ## M20 saved comparison reports catalog
 
 Use **Refresh comparison reports** to scan `Releases/asf-comparisons` in the
