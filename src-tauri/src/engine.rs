@@ -905,6 +905,7 @@ mod tests {
         let failed_operation = blocked["id"].as_i64().unwrap();
         let details = release_case_details(&path, "Gate", failed_operation, error_id).unwrap();
         assert_eq!(details, json!({
+            "differences":{"stdout":null,"stderr":{"line":1,"column":1,"expected":"z","actual":"d"}},
             "expected":{"exit":2,"stdout":"","stderr":"zero"},
             "actual":{"exit":2,"stdout":"","stderr":gate["results"][1]["evidence"]["stderr"]},
         }));

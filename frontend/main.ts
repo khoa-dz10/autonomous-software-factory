@@ -347,6 +347,13 @@ if(native){
   return button;
  }
  interface CaseOutput {exit:number|null;stdout:string|null;stderr:string|null}
+ interface OutputDifference {line:number;column:number;expected:string|null;actual:string|null}
+ interface FailedCaseOutput {expected:CaseOutput;actual:CaseOutput;differences:Record<'stdout'|'stderr',OutputDifference|null>}
+ function describeCharacter(value:string|null):string{
+  if(value===null)return 'end of output';
+  if(value===' ')return 'space';
+  return JSON.stringify(value);
+ }
  function failedCaseDetails(name:string,operationId:number,caseId:number):HTMLElement{
   const block=document.createElement('div');
   const button=document.createElement('button');
@@ -365,7 +372,22 @@ if(native){
 
    button.disabled=true;status.textContent='Loading case results…';
    try{
-    const output=await api.invoke<{expected:CaseOutput;actual:CaseOutput}>('engine_release_case_details',{name,operationId,caseId});
+    const output=await api.invoke<FailedCaseOutput>('engine_release_case_details',{name,operationId,caseId});
+    if(output.expected.exit!==null&&output.actual.exit!==null&&output.expected.exit!==output.actual.exit){
+     const exit=document.createElement('p');exit.id=key+'-exit-difference';
+     exit.textContent='Exit code mismatch · Expected '+output.expected.exit+' · Actual '+output.actual.exit;
+     details.append(exit);
+    }
+    for(const stream of ['stdout','stderr'] as const){
+     const diff=output.differences[stream];
+     if(!diff)continue;
+     const summary=document.createElement('pre');summary.id=key+'-'+stream+'-difference';
+     const label=stream==='stdout'?'Standard output':'Error output';
+     summary.setAttribute('aria-label',label+' first difference');
+     summary.textContent=label+' · Line '+diff.line+', column '+diff.column+
+      ' · Expected '+describeCharacter(diff.expected)+' · Actual '+describeCharacter(diff.actual);
+     details.append(summary);
+    }
     for(const side of ['expected','actual'] as const){
      const group=document.createElement('div');
      const heading=document.createElement('strong');heading.textContent=side==='expected'?'Expected':'Actual';

@@ -419,6 +419,10 @@ pub fn release_case_details(database: &Path, name: &str, operation_id: i64, case
         .ok_or("No failed result for this case in this release operation")?;
     let actual = &case["evidence"];
     Ok(json!({
+        "differences":{
+            "stdout":acceptance::first_difference(case["expected_stdout"].as_str(), actual["stdout"].as_str()),
+            "stderr":acceptance::first_difference(case["expected_stderr"].as_str(), actual["stderr"].as_str())
+        },
         "expected":{"exit":case["expected_exit"].as_i64(),"stdout":case["expected_stdout"].as_str(),"stderr":case["expected_stderr"].as_str()},
         "actual":{"exit":actual["exit"].as_i64(),"stdout":actual["stdout"].as_str(),"stderr":actual["stderr"].as_str()},
     }))

@@ -26,7 +26,7 @@ Sau khi build thành công, chạy tệp `*-setup.exe` trong thư mục `src-tau
 1. Mở một thư mục làm việc của Studio hoặc tạo thư mục mới. Nếu không có cấu hình khác, Studio có thể tạo thư mục làm việc trong vùng dữ liệu ứng dụng của người dùng. Dùng biến môi trường `STUDIO_WORKSPACE_ROOT` trước khi mở Studio nếu muốn chỉ định đường dẫn.
 2. Tạo hoặc chọn dự án. Trong **Automatic development**, chọn tác vụ phù hợp, ví dụ **Build Calculator CLI**.
 3. Xem kết quả kiểm thử. Với lần build đạt yêu cầu, dùng **Add acceptance case for run** để lưu đầu vào và kết quả mong đợi cho các lần phát hành sau.
-4. Xem **Release history** để kiểm tra lý do một lần phát hành thất bại. Nút **View results for case** hiển thị mã thoát, đầu ra chuẩn và lỗi chuẩn, gồm giá trị mong đợi và giá trị thực tế.
+4. Xem **Release history** để kiểm tra lý do một lần phát hành thất bại. Chọn **View results for case** để xem dòng, cột và ký tự đầu tiên bị lệch ở mỗi đầu ra. Studio cũng hiển thị mã thoát và toàn bộ kết quả kỳ vọng và thực tế của lần chạy đó.
 
 Các tính năng AI chạy cục bộ cần mô hình tương thích và llama.cpp được cung cấp riêng trong thư mục `Models` và `Tools/llama.cpp` của thư mục làm việc.
 

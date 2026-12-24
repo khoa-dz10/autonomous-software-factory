@@ -145,6 +145,62 @@ fn normalized(text: &str) -> String {
     text.strip_suffix('\n').unwrap_or(&text).to_owned()
 }
 
+#[derive(Serialize, Debug, PartialEq)]
+pub(super) struct OutputDifference {
+    line: usize,
+    column: usize,
+    expected: Option<char>,
+    actual: Option<char>,
+}
+
+// Stored expectations were normalized once when saved. Only normalize the worker stream here.
+pub(super) fn first_difference(expected: Option<&str>, actual: Option<&str>) -> Option<OutputDifference> {
+    let mut left = expected?.chars();
+    let output = normalized(actual?);
+    let mut right = output.chars();
+    let (mut line, mut column) = (1, 1);
+    loop {
+        let (expected, actual) = (left.next(), right.next());
+        if expected != actual {
+            return Some(OutputDifference { line, column, expected, actual });
+        }
+        match expected {
+            None => return None,
+            Some('\n') => {
+                line += 1;
+                column = 1;
+            }
+            Some(_) => column += 1,
+        }
+    }
+}
+
+#[cfg(test)]
+mod difference_tests {
+    use super::*;
+
+    #[test]
+    fn matches_gate_normalization_and_counts_unicode_characters() {
+        assert_eq!(first_difference(Some("a\nb"), Some("a\r\nb\r\n")), None);
+        assert_eq!(first_difference(Some(""), Some("\n")), None);
+        assert_eq!(first_difference(Some("a\n"), Some("a\n\n")), None);
+        assert_eq!(first_difference(Some("a"), None), None);
+        assert_eq!(first_difference(None, Some("a")), None);
+        assert_eq!(first_difference(Some("đ\n🧾1"), Some("đ\r\n🧾0\n")),
+            Some(OutputDifference { line: 2, column: 2, expected: Some('1'), actual: Some('0') }));
+    }
+
+    #[test]
+    fn distinguishes_missing_text_and_invisible_characters() {
+        assert_eq!(first_difference(Some("A"), Some("AB")),
+            Some(OutputDifference { line: 1, column: 2, expected: None, actual: Some('B') }));
+        assert_eq!(first_difference(Some("A\n"), Some("A\n")),
+            Some(OutputDifference { line: 1, column: 2, expected: Some('\n'), actual: None }));
+        assert_eq!(first_difference(Some("x y"), Some("x\ty")),
+            Some(OutputDifference { line: 1, column: 2, expected: Some(' '), actual: Some('\t') }));
+    }
+}
+
 fn active_limit(connection: &Connection, project: &str, profile: &str) -> Result<(), String> {
     let count: i64 = connection.query_row("SELECT count(*) FROM engine_acceptance_cases WHERE project=?1 AND profile=?2 AND enabled=1",
         params![project,profile], |r| r.get(0)).map_err(error)?;
