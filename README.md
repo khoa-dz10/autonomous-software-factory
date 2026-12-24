@@ -28,6 +28,8 @@ Sau khi build thành công, chạy tệp `*-setup.exe` trong thư mục `src-tau
 3. Xem kết quả kiểm thử. Với lần build đạt yêu cầu, dùng **Add acceptance case for run** để lưu đầu vào và kết quả mong đợi cho các lần phát hành sau.
 4. Xem **Release history** để kiểm tra lý do một lần phát hành thất bại. Chọn **View results for case** để xem dòng, cột và ký tự đầu tiên bị lệch ở mỗi đầu ra. Studio cũng hiển thị mã thoát và toàn bộ kết quả kỳ vọng và thực tế của lần chạy đó.
 
+5. Nếu ca còn bật, chọn **Revise expectations for case … from this result** để mở kỳ vọng cũ. **Use actual results as draft** chép mã thoát và hai đầu ra đã ghi vào bản nháp. Kiểm tra lại theo yêu cầu của dự án trước khi chọn **Save revised case**. **Cancel** bỏ bản nháp và giữ nguyên ca cũ.
+
 Các tính năng AI chạy cục bộ cần mô hình tương thích và llama.cpp được cung cấp riêng trong thư mục `Models` và `Tools/llama.cpp` của thư mục làm việc.
 
 ## Chia sẻ và kiểm tra bản phát hành
