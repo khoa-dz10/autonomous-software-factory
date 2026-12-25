@@ -7,10 +7,23 @@ const MAX_EXPECTED: usize = 16 * 1024;
 
 pub(super) fn schema(connection: &Connection) -> Result<(), String> {
     create_tables(connection)?;
-    if !requires_origin_migration(connection)? {
-        return Ok(());
+    if requires_origin_migration(connection)? {
+        migrate_case_origins(connection)?;
     }
+    // Install revision links after any legacy case-table rebuild. Older cases have no inferred parent.
+    connection.execute_batch(
+        "CREATE TABLE IF NOT EXISTS engine_case_revisions(
+            case_id INTEGER PRIMARY KEY REFERENCES engine_acceptance_cases(id),
+            previous_case_id INTEGER NOT NULL REFERENCES engine_acceptance_cases(id),
+            operation_id INTEGER REFERENCES engine_release_operations(id),
+            matches_actual INTEGER CHECK(matches_actual IN (0,1)),
+            CHECK(previous_case_id < case_id),
+            CHECK(operation_id IS NOT NULL OR matches_actual IS NULL)
+        );"
+    ).map_err(error)
+}
 
+fn migrate_case_origins(connection: &Connection) -> Result<(), String> {
     let tx = rusqlite::Transaction::new_unchecked(connection, rusqlite::TransactionBehavior::Immediate)
         .map_err(error)?;
     if requires_origin_migration(&tx)? {
@@ -96,6 +109,7 @@ pub struct CaseDraft {
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CaseExpectations {
+    source_operation_id: Option<i64>,
     expected_exit: u8,
     expected_stdout: String,
     expected_stderr: String,
@@ -248,6 +262,22 @@ pub fn save_case(database: &Path, workspace: &Path, name: &str, run_id: i64, dra
     Ok(json!(find_case(&connection,&project,connection.last_insert_rowid())?))
 }
 
+fn matches_recorded_output(
+    connection: &Connection, old: &Case, operation_id: i64, exit: u8, stdout: &str, stderr: &str,
+) -> Result<Option<bool>, String> {
+    let result = super::failed_case_result(connection, &old.project, operation_id, old.id)?;
+    let input = serde_json::to_vec(&old.input).map_err(error)?;
+    if result["input_sha256"] != digest(&input) || result["expected_exit"] != old.expected_exit
+        || result["expected_stdout"] != old.expected_stdout || result["expected_stderr"] != old.expected_stderr {
+        return Err("The release result does not match the saved acceptance case".into());
+    }
+    let actual = &result["evidence"];
+    let (Some(code), Some(out), Some(err)) = (
+        actual["exit"].as_i64(), actual["stdout"].as_str(), actual["stderr"].as_str()
+    ) else { return Ok(None) };
+    Ok(Some(code == i64::from(exit) && normalized(out) == stdout && normalized(err) == stderr))
+}
+
 pub fn replace_case_expectations(
     database: &Path, workspace: &Path, name: &str, case_id: i64, expectations: CaseExpectations,
 ) -> Result<Value, String> {
@@ -267,6 +297,10 @@ pub fn replace_case_expectations(
     if (expectations.expected_exit, &stdout, &stderr) == (old.expected_exit, &old.expected_stdout, &old.expected_stderr) {
         return Err("Change at least one expected result".into());
     }
+    let matches_actual = match expectations.source_operation_id {
+        Some(operation) => matches_recorded_output(&tx, &old, operation, expectations.expected_exit, &stdout, &stderr)?,
+        None => None,
+    };
     case_limit(&tx, &project)?;
     tx.execute(
         "UPDATE engine_acceptance_cases SET enabled=0 WHERE id=?1",
@@ -278,7 +312,13 @@ pub fn replace_case_expectations(
          FROM engine_acceptance_cases WHERE id=?4",
         params![expectations.expected_exit, stdout, stderr, case_id]
     ).map_err(error)?;
-    let replacement = find_case(&tx, &project, tx.last_insert_rowid())?;
+    let new_id = tx.last_insert_rowid();
+    tx.execute(
+        "INSERT INTO engine_case_revisions(case_id,previous_case_id,operation_id,matches_actual)
+         VALUES(?1,?2,?3,?4)",
+        params![new_id, case_id, expectations.source_operation_id, matches_actual]
+    ).map_err(error)?;
+    let replacement = find_case(&tx, &project, new_id)?;
     tx.commit().map_err(error)?;
     Ok(json!(replacement))
 }
@@ -386,7 +426,16 @@ pub fn acceptance_history(database: &Path, workspace: &Path, name: &str) -> Resu
         rows.collect::<Result<Vec<_>,_>>().map_err(error)?
     };
     let suites=ids.into_iter().map(|id|suite_details(&connection,id)).collect::<Result<Vec<_>,_>>()?;
-    Ok(json!({"cases":cases(&connection,&project)?,"suites":suites}))
+    let mut statement=connection.prepare(
+        "SELECT r.case_id,r.previous_case_id,r.operation_id,r.matches_actual
+         FROM engine_case_revisions r JOIN engine_acceptance_cases c ON c.id=r.case_id
+         WHERE c.project=?1 ORDER BY r.case_id"
+    ).map_err(error)?;
+    let revisions=statement.query_map([&project],|row| Ok(json!({
+        "case_id":row.get::<_,i64>(0)?, "previous_case_id":row.get::<_,i64>(1)?,
+        "operation_id":row.get::<_,Option<i64>>(2)?, "matches_actual":row.get::<_,Option<bool>>(3)?
+    }))).map_err(error)?.collect::<Result<Vec<_>,_>>().map_err(error)?;
+    Ok(json!({"cases":cases(&connection,&project)?,"suites":suites,"revisions":revisions}))
 }
 
 

@@ -849,11 +849,59 @@ mod tests {
         assert_eq!(revised["expected_stdout"], "9.0");
         assert_eq!(revised["enabled"], true);
         let history = acceptance_history(&path, &root, "Revision").unwrap();
+        assert_eq!(history["revisions"],json!([{
+            "case_id":revised["id"],"previous_case_id":case_id,"operation_id":null,"matches_actual":null
+        }]));
         let mut archived = original;
         archived["enabled"] = json!(false);
         assert_eq!(history["cases"], json!([archived, revised]));
         assert!(replace_case_expectations(&path, &root, "Revision", case_id, expected("9.0")).is_err());
 
+        drop(connection);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn revision_source_is_bound_to_the_failed_case_and_committed_atomically() {
+        let (root, path) = test_workspace("asf-m27-source");
+        super::super::create_at(&path, "Trace".into(), "Calculator".into()).unwrap();
+        let run = run_with(&path, &root, "Trace", Profile::Calculator, |_| Ok(GOOD.into())).unwrap();
+        let mut ids = vec![];
+        for name in ["Match", "Manual correction"] {
+            let draft = serde_json::from_value(json!({
+                "name":name,"input":{"profile":"calculator","left":"81","operator":"/","right":"9"},
+                "expected_exit":0,"expected_stdout":"10.0","expected_stderr":""
+            })).unwrap();
+            let case = save_case(&path, &root, "Trace", run.id, draft).unwrap();
+            ids.push(case["id"].as_i64().unwrap());
+        }
+        let failed = release_run(&path, &root, "Trace", run.id, "publish").unwrap();
+        assert_eq!(failed["status"],"failed");
+        let op = failed["id"].as_i64().unwrap();
+        let revise = |case_id, operation:i64, expected:&str| {
+            let draft=serde_json::from_value(json!({
+                "source_operation_id":operation,"expected_exit":0,"expected_stdout":expected,"expected_stderr":""
+            })).unwrap();
+            replace_case_expectations(&path,&root,"Trace",case_id,draft)
+        };
+        let initial=acceptance_history(&path,&root,"Trace").unwrap();
+        assert!(revise(ids[0],op+1,"9.0").is_err());
+        let connection=db(&path).unwrap();
+        connection.execute_batch(
+            "CREATE TRIGGER reject_origin BEFORE INSERT ON engine_case_revisions
+             BEGIN SELECT RAISE(ABORT,'origin failed'); END;"
+        ).unwrap();
+        assert!(revise(ids[0],op,"9.0").unwrap_err().contains("origin failed"));
+        assert_eq!(acceptance_history(&path,&root,"Trace").unwrap(),initial);
+        connection.execute_batch("DROP TRIGGER reject_origin").unwrap();
+        let a=revise(ids[0],op,"9.0\r\n").unwrap();
+        assert!(revise(a["id"].as_i64().unwrap(),op,"11.0").is_err());
+        let b=revise(ids[1],op,"9.1").unwrap();
+        let saved=acceptance_history(&path,&root,"Trace").unwrap();
+        assert_eq!(saved["revisions"],json!([
+            {"case_id":a["id"],"previous_case_id":ids[0],"operation_id":op,"matches_actual":true},
+            {"case_id":b["id"],"previous_case_id":ids[1],"operation_id":op,"matches_actual":false}
+        ]));
         drop(connection);
         fs::remove_dir_all(root).unwrap();
     }

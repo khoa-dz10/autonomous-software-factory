@@ -207,8 +207,9 @@ if(native){
  interface AcceptanceCase {id:number;profile:string;origin_run_id:number;name:string;input:Record<string,string>;expected_exit:number;expected_stdout:string;expected_stderr:string;enabled:boolean}
  interface CaseResult {case_id:number;name:string;preview_id:number|null;status:string;reason:string|null;exit:number|null;stdout:string|null;stderr:string|null}
  interface AcceptanceSuite {id:number;run_id:number;profile:string;sha256:string;status:string;passed:number;total:number;results:CaseResult[]}
- interface AcceptanceHistory {cases:AcceptanceCase[];suites:AcceptanceSuite[]}
- let acceptance:AcceptanceHistory={cases:[],suites:[]};
+ interface CaseRevision {case_id:number;previous_case_id:number;operation_id:number|null;matches_actual:boolean|null}
+ interface AcceptanceHistory {cases:AcceptanceCase[];suites:AcceptanceSuite[];revisions:CaseRevision[]}
+ let acceptance:AcceptanceHistory={cases:[],suites:[],revisions:[]};
  const acceptanceStatus=byId('acceptance-status');
  const caseName=byId<HTMLInputElement>('case-name');
  const caseExit=byId<HTMLInputElement>('case-exit');
@@ -227,8 +228,9 @@ if(native){
  const revisionCopy=byId<HTMLButtonElement>('case-revision-copy');
  const revisionResult=byId('case-revision-result');
  let revisingCaseId:number|null=null;
+ let revisionOperationId:number|null=null;
  function clearCaseRevision():void{
-  revisingCaseId=null;revisionForm.hidden=true;revisionForm.reset();revisionStatus.textContent='';
+  revisingCaseId=null;revisionOperationId=null;revisionForm.hidden=true;revisionForm.reset();revisionStatus.textContent='';
   revisionSource.hidden=true;revisionResult.textContent='';revisionCopy.onclick=null;
  }
  function editCaseExpectations(item:AcceptanceCase,source?:{operationId:number;actual:CaseOutput}):void{
@@ -237,7 +239,7 @@ if(native){
    revisionStatus.textContent='Save or cancel the open revision before starting another.';
    revisionStdout.focus();return;
   }
-  revisingCaseId=item.id;revisionForm.hidden=false;revisionStatus.textContent='';
+  revisingCaseId=item.id;revisionOperationId=source?.operationId??null;revisionForm.hidden=false;revisionStatus.textContent='';
   byId('case-revision-title').textContent='Revise expectations for case '+item.id+' · '+item.name;
   revisionExit.value=String(item.expected_exit);
   // Saving strips one terminal newline. Preserve intentional trailing blank lines on an unchanged field.
@@ -284,7 +286,22 @@ if(native){
    const toggle=document.createElement('button');toggle.type='button';toggle.id='case-toggle-'+item.id;
    toggle.textContent=(item.enabled?'Archive case ':'Restore case ')+item.id;toggle.disabled=running!==null;
    toggle.addEventListener('click',()=>void toggleCase(item.id,!item.enabled));
-   row.append(title,info,toggle);
+   row.append(title);
+   const revision=acceptance.revisions.find(entry=>entry.case_id===item.id);
+   if(revision){
+    const note=document.createElement('p');note.id='case-origin-'+item.id;
+    note.textContent='Revised from case '+revision.previous_case_id;
+    if(revision.operation_id===null){
+     note.textContent+=' · Manual revision';
+     row.append(note);
+    }else{
+     const comparison=revision.matches_actual===null?'Recorded results incomplete':
+      revision.matches_actual?'Matches recorded results':'Differs from recorded results';
+     note.textContent+=' · Release operation '+revision.operation_id+' · '+comparison;
+     row.append(note,failedCaseDetails(input.value.trim(),revision.operation_id,revision.previous_case_id,item.id));
+    }
+   }
+   row.append(info,toggle);
    if(item.enabled){
     const edit=document.createElement('button');edit.type='button';edit.id='case-revise-'+item.id;
     edit.textContent='Revise expectations for case '+item.id;edit.disabled=running!==null;
@@ -387,11 +404,12 @@ if(native){
   if(value===' ')return 'space';
   return JSON.stringify(value);
  }
- function failedCaseDetails(name:string,operationId:number,caseId:number):HTMLElement{
+ function failedCaseDetails(name:string,operationId:number,caseId:number,replacementId?:number):HTMLElement{
   const block=document.createElement('div');
   const button=document.createElement('button');
-  const key='release-case-result-'+operationId+'-'+caseId;
-  button.id=key;button.type='button';button.textContent='View results for case '+caseId;
+  const key=replacementId===undefined?'release-case-result-'+operationId+'-'+caseId:'case-source-'+replacementId;
+  const caption=replacementId===undefined?'results for case '+caseId:'source results for case '+replacementId;
+  button.id=key;button.type='button';button.textContent='View '+caption;
   button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls',key+'-details');
   const details=document.createElement('div');details.id=key+'-details';details.hidden=true;
   const status=document.createElement('p');status.setAttribute('role','status');
@@ -400,7 +418,7 @@ if(native){
   button.addEventListener('click',async()=>{
    details.hidden=!details.hidden;
    button.setAttribute('aria-expanded',String(!details.hidden));
-   button.textContent=(details.hidden?'View':'Hide')+' results for case '+caseId;
+   button.textContent=(details.hidden?'View ':'Hide ')+caption;
    if(details.hidden||loaded)return;
 
    button.disabled=true;status.textContent='Loading case results…';
@@ -437,7 +455,9 @@ if(native){
      details.append(group);
     }
     const item=acceptance.cases.find(candidate=>candidate.id===caseId);
-    if(item?.enabled&&item.expected_exit===output.expected.exit&&
+    if(replacementId!==undefined){
+     status.textContent='Original case '+caseId+' · Release operation '+operationId+' · Historical results only.';
+    }else if(item?.enabled&&item.expected_exit===output.expected.exit&&
        item.expected_stdout===output.expected.stdout&&item.expected_stderr===output.expected.stderr){
      const revise=document.createElement('button');revise.type='button';revise.id=key+'-revise';
      revise.textContent='Revise expectations for case '+caseId+' from this result';
@@ -561,7 +581,7 @@ if(native){
   }
   catch(error){if(revision===refreshRevision&&input.value.trim()===name)status.textContent=String(error);}
  }
- input.addEventListener('input',()=>{if(running){input.value=running;return;}refreshRevision++;reportColumn.value=defaultSpec.column;reportDecimals.value=String(defaultSpec.decimals);byId('engine-runs').replaceChildren();result.value='';status.textContent='';byId('engine-plan').hidden=true;plans=[];previews=[];acceptance={cases:[],suites:[]};clearPreview();clearCaseDraft();clearCaseRevision();acceptanceStatus.textContent='';releases={versions:[],events:[]};renderPlans();renderReleases();renderPreviews();renderAcceptance();byId('plan-status').textContent='';byId('release-status').textContent='';byId('handoff-export').hidden=true;});
+ input.addEventListener('input',()=>{if(running){input.value=running;return;}refreshRevision++;reportColumn.value=defaultSpec.column;reportDecimals.value=String(defaultSpec.decimals);byId('engine-runs').replaceChildren();result.value='';status.textContent='';byId('engine-plan').hidden=true;plans=[];previews=[];acceptance={cases:[],suites:[],revisions:[]};clearPreview();clearCaseDraft();clearCaseRevision();acceptanceStatus.textContent='';releases={versions:[],events:[]};renderPlans();renderReleases();renderPreviews();renderAcceptance();byId('plan-status').textContent='';byId('release-status').textContent='';byId('handoff-export').hidden=true;});
  refresh.addEventListener('click',()=>void update());
  const options=byId('engine-profile-options');
  api.invoke<{id:string;label:string}[]>('engine_profiles').then(items=>{
@@ -605,7 +625,8 @@ if(native){
   if(!Number.isInteger(expectedExit)||expectedExit<0||expectedExit>255){
    revisionStatus.textContent='Enter an expected exit code from 0 to 255.';return;
   }
-  const expectations={expected_exit:expectedExit,expected_stdout:revisionStdout.value,expected_stderr:revisionStderr.value};
+  const expectations={source_operation_id:revisionOperationId,expected_exit:expectedExit,
+   expected_stdout:revisionStdout.value,expected_stderr:revisionStderr.value};
   beginOperation(name);
   try{
    const saved=await api.invoke<AcceptanceCase>('engine_replace_case_expectations',{name,caseId,expectations});
