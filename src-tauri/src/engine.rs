@@ -12,7 +12,7 @@ use std::{
 };
 mod releases;
 mod planner;
-pub use releases::{compare_stored_handoffs, export_comparison_report, list_comparison_reports, read_comparison_report, StoredHandoff, export_release, list_received_handoffs, save_received_handoff, set_handoff_archived, verify_handoff, release_case_details, release_history, release_run, preview_release, preview_history, PreviewInput, suite_case_details, compare_case_revisions, replace_case_expectations, CaseExpectations, save_case, set_case_enabled, run_suite, acceptance_history, CaseDraft};
+pub use releases::{compare_stored_handoffs, export_comparison_report, list_comparison_reports, read_comparison_report, StoredHandoff, export_release, list_received_handoffs, save_received_handoff, set_handoff_archived, verify_handoff, release_case_details, release_history, release_run, preview_release, preview_history, PreviewInput, suite_case_history, suite_case_details, compare_case_revisions, replace_case_expectations, CaseExpectations, save_case, set_case_enabled, run_suite, acceptance_history, CaseDraft};
 pub use planner::{plan_history,propose_plan,PlanRecord};
 
 #[derive(Clone, Copy)]
@@ -1131,6 +1131,16 @@ mod tests {
         assert!(suite_case_details(&path,"Other",second_id,mismatch_id).is_err());
         assert!(suite_case_details(&path,"Tests",second_id,-1).is_err());
         assert!(suite_case_details(&path,"Tests",-1,mismatch_id).is_err());
+        let results=suite_case_history(&path,"Tests",mismatch_id).unwrap();
+        assert_eq!(results.len(),2);
+        assert_eq!(results[0]["suite_id"],second_id);
+        assert_eq!(results[0]["run_id"],updated.id);
+        assert_eq!(results[0]["status"],"failed");
+        assert_eq!(results[0]["preview_id"],failed["preview_id"]);
+        assert_eq!(results[1]["suite_id"],first_id);
+        assert_eq!(results[1]["run_id"],original.id);
+        assert!(suite_case_history(&path,"Other",mismatch_id).is_err());
+        assert!(suite_case_history(&path,"Tests",-1).is_err());
         assert_eq!(fs::read(&path).unwrap(),file_before);
         assert!(set_case_enabled(&path,&root,"Other",mismatch_id,false).is_err());
         set_case_enabled(&path,&root,"Tests",mismatch_id,false).unwrap();
@@ -1156,6 +1166,9 @@ mod tests {
         assert_eq!(pending["status"],"pending");
         assert_eq!(pending["actual"],json!({"exit":null,"stdout":null,"stderr":null}));
         assert_eq!(pending["differences"],json!({"stdout":null,"stderr":null}));
+        let records=suite_case_history(&path,"Tests",success_id).unwrap();
+        assert_eq!(records[0]["suite_id"],interrupted);
+        assert_eq!(records[0]["status"],"pending");
         drop(guard);
         let history=acceptance_history(&path,&root,"Tests").unwrap();
         assert_eq!(history["suites"][0]["status"],"interrupted");
@@ -1164,6 +1177,7 @@ mod tests {
         assert_eq!(recovered["status"],"interrupted");
         assert_eq!(recovered["preview_id"],preview);
         assert_eq!(recovered["actual"]["stdout"],Value::Null);
+        assert_eq!(suite_case_history(&path,"Tests",success_id).unwrap()[0]["status"],"interrupted");
         let latest=history["latest_suite_results"].as_array().unwrap();
         assert!(latest.iter().any(|result| result["case_id"]==success["id"] && result["suite_id"]==interrupted
             && result["status"]=="interrupted" && result["preview_id"]==preview));
@@ -1186,7 +1200,10 @@ mod tests {
         assert_eq!(skipped["actual"],json!({"exit":null,"stdout":null,"stderr":null}));
         assert_eq!(skipped["differences"],json!({"stdout":null,"stderr":null}));
         assert_eq!(release_history(&path,&root,"Tests").unwrap()["versions"][0]["active"],true);
-        for n in 0..8{save_case(&path,&root,"Tests",updated.id,make(&format!("Bound {n}"),input.clone(),0,"9.0","")).unwrap();}
+        for n in 0..8{
+            let created=save_case(&path,&root,"Tests",updated.id,make(&format!("Bound {n}"),input.clone(),0,"9.0","")).unwrap();
+            assert!(suite_case_history(&path,"Tests",created["id"].as_i64().unwrap()).unwrap().is_empty());
+        }
         assert!(save_case(&path,&root,"Tests",updated.id,make("Too many",input,0,"9.0","")).is_err());
         assert!(set_case_enabled(&path,&root,"Tests",mismatch_id,true).is_err());
         // Synthetic, valid saved suite rows make the archived case's last result older
@@ -1227,6 +1244,13 @@ mod tests {
         assert!(history["suites"][0]["results"].as_array().unwrap().is_empty());
         assert_eq!(suite_case_details(&path,"Tests",second_id,mismatch_id).unwrap(),failed);
         assert!(suite_case_details(&path,"Tests",newest,mismatch_id).is_err());
+        let records=suite_case_history(&path,"Tests",success_id).unwrap();
+        assert_eq!(records.len(),16);
+        assert_eq!(records[0]["suite_id"],newest);
+        assert_eq!(records.last().unwrap()["suite_id"],first_id);
+        assert!(records.windows(2).all(|pair| pair[0]["suite_id"].as_i64().unwrap()>pair[1]["suite_id"].as_i64().unwrap()));
+        assert!(records.iter().all(|record| record["case_id"]==success_id && record.get("actual").is_none()));
+        assert_eq!(suite_case_history(&path,"Tests",mismatch_id).unwrap(),results);
         // A preview is usable only when its project, profile, run and archive hash
         // match the suite identity. The historical list also hides mismatched payloads.
         for (project,profile,run_id,hash) in [
@@ -1247,7 +1271,13 @@ mod tests {
             let listing=acceptance_history(&path,&root,"Tests").unwrap();
             assert_eq!(listing["suites"][0]["id"],suite_id);
             assert_eq!(listing["suites"][0]["results"][0]["stdout"],Value::Null);
+            assert_eq!(suite_case_history(&path,"Tests",mismatch_id).unwrap(),results);
         }
+        connection.execute("INSERT INTO engine_acceptance_suites(project,run_id,profile,sha256,status) VALUES('Tests',?1,'calculator','wrong-release-hash','passed')",[updated.id]).unwrap();
+        let invalid=connection.last_insert_rowid();
+        connection.execute("INSERT INTO engine_acceptance_results(suite_id,case_id,status) VALUES(?1,?2,'passed')",params![invalid,mismatch_id]).unwrap();
+        assert_eq!(suite_case_history(&path,"Tests",mismatch_id).unwrap(),results);
+        assert!(suite_case_details(&path,"Tests",invalid,mismatch_id).is_err());
         println!("M11_SUITES={}",json!([first,second,third,tampered]));
         drop(connection);
         fs::remove_dir_all(root).unwrap();

@@ -432,6 +432,39 @@ pub fn run_suite(database: &Path, workspace: &Path, name: &str, run_id: i64) -> 
     suite_details(&connection,id)
 }
 
+fn suite_result_summary(row: &rusqlite::Row<'_>) -> rusqlite::Result<Value> {
+    Ok(json!({
+        "case_id":row.get::<_,i64>(0)?,
+        "suite_id":row.get::<_,i64>(1)?,
+        "run_id":row.get::<_,i64>(2)?,
+        "status":row.get::<_,String>(3)?,
+        "reason":row.get::<_,Option<String>>(4)?,
+        "preview_id":row.get::<_,Option<i64>>(5)?
+    }))
+}
+
+/// List recorded results for exactly one case, including results outside the recent suite window.
+/// Invalid release or preview identities cannot be used to navigate to unrelated evidence.
+pub fn suite_case_history(database: &Path, name: &str, case_id: i64) -> Result<Vec<Value>, String> {
+    let connection = Connection::open_with_flags(database, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(error)?;
+    let project = project_name(&connection, name)?;
+    find_case(&connection, &project, case_id)?;
+    let mut statement = connection.prepare(
+        "SELECT r.case_id,r.suite_id,s.run_id,r.status,r.reason,r.preview_id
+         FROM engine_acceptance_results r
+         JOIN engine_acceptance_suites s ON s.id=r.suite_id
+         JOIN engine_acceptance_cases c ON c.id=r.case_id AND c.project=s.project AND c.profile=s.profile
+         JOIN engine_releases e ON e.run_id=s.run_id AND e.project=s.project AND e.profile=s.profile AND e.sha256=s.sha256
+         LEFT JOIN engine_previews p ON p.id=r.preview_id AND p.project=s.project
+             AND p.profile=s.profile AND p.run_id=s.run_id AND p.sha256=s.sha256
+         WHERE s.project=?1 AND c.id=?2 AND (r.preview_id IS NULL OR p.id IS NOT NULL)
+         ORDER BY s.id DESC"
+    ).map_err(error)?;
+    let rows = statement.query_map(params![project,case_id], suite_result_summary).map_err(error)?;
+    rows.collect::<Result<Vec<_>,_>>().map_err(error)
+}
+
 /// Read the exact recorded suite/case result, including archived cases and old suites.
 pub fn suite_case_details(database: &Path, name: &str, suite_id: i64, case_id: i64) -> Result<Value, String> {
     let connection = Connection::open_with_flags(database, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
@@ -519,16 +552,7 @@ fn latest_suite_results(connection: &Connection, project: &str) -> Result<Vec<Va
          )
          WHERE position=1 ORDER BY case_id"
     ).map_err(error)?;
-    let rows = statement.query_map([project], |row| {
-        Ok(json!({
-            "case_id":row.get::<_,i64>(0)?,
-            "suite_id":row.get::<_,i64>(1)?,
-            "run_id":row.get::<_,i64>(2)?,
-            "status":row.get::<_,String>(3)?,
-            "reason":row.get::<_,Option<String>>(4)?,
-            "preview_id":row.get::<_,Option<i64>>(5)?
-        }))
-    }).map_err(error)?;
+    let rows = statement.query_map([project], suite_result_summary).map_err(error)?;
     rows.collect::<Result<Vec<_>,_>>().map_err(error)
 }
 

@@ -734,32 +734,116 @@ if(native){
   const block=document.createElement('div');
   const button=document.createElement('button');
   const key='case-suite-result-'+latest.case_id;
-  const caption='suite '+latest.suite_id+' result for case '+latest.case_id;
-  button.id=key;button.type='button';button.textContent='View '+caption;
-  button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls',key+'-details');
+  button.id=key;button.type='button';
+  button.setAttribute('aria-controls',key+'-details');
   const details=document.createElement('div');details.id=key+'-details';details.hidden=true;details.className='case-output';
   const status=document.createElement('p');status.id=key+'-status';status.setAttribute('role','status');
-  button.addEventListener('click',async()=>{
-   details.hidden=!details.hidden;
-   button.setAttribute('aria-expanded',String(!details.hidden));
-   button.textContent=(details.hidden?'View ':'Hide ')+caption;
-   if(details.hidden)return;
+  const browse=document.createElement('button');
+  browse.id=key+'-history';browse.type='button';browse.textContent='Browse suite history';
+  const history=document.createElement('div');history.id=key+'-history-controls';history.hidden=true;
+  browse.setAttribute('aria-controls',history.id);
+  const historyStatus=document.createElement('p');historyStatus.id=key+'-history-status';historyStatus.setAttribute('role','status');
+  const navigation=document.createElement('div');navigation.className='case-navigation';
+  const picker=document.createElement('select');picker.id=key+'-suite';picker.setAttribute('aria-label','Recorded suites for case '+latest.case_id);
+  const earlier=document.createElement('button');earlier.type='button';earlier.id=key+'-earlier';
+  const later=document.createElement('button');later.type='button';later.id=key+'-later';
+  navigation.append(picker,earlier,later);history.append(historyStatus,navigation);
+  const content=document.createElement('div');
+  details.append(status,browse,history,content);
 
-   details.replaceChildren(status);
-   status.textContent='Loading suite result…';button.disabled=true;
+  let selected=latest;
+  let records:LatestSuiteResult[]=[];
+  let busy=false;
+  const connected=()=>details.isConnected&&input.value.trim()===name;
+  const suiteCaption=(record:LatestSuiteResult)=>'Suite '+record.suite_id+' · Run '+record.run_id+' · '+suiteResultLabels[record.status];
+  const historyCount=()=>records.length+' recorded suite result'+(records.length===1?'':'s')+' · newest first';
+  function refreshNavigation():void{
+   const index=records.findIndex(record=>record.suite_id===selected.suite_id);
+   // A missing selection can occur if the latest stored result failed identity validation.
+   picker.value=index<0?'':String(selected.suite_id);
+   picker.hidden=!records.length;
+   const older=index>=0?records[index+1]:undefined;
+   const newer=index>0?records[index-1]:undefined;
+   earlier.hidden=!older;later.hidden=!newer;
+   earlier.textContent=older?'Earlier · Suite '+older.suite_id:'';
+   later.textContent=newer?'Later · Suite '+newer.suite_id:'';
+   button.setAttribute('aria-expanded',String(!details.hidden));
+   button.textContent=(details.hidden?'View ':'Hide ')+'suite '+selected.suite_id+' result for case '+latest.case_id;
+   button.disabled=browse.disabled=picker.disabled=earlier.disabled=later.disabled=busy;
+  }
+  function fillPicker():void{
+   const placeholder=new Option('Select recorded suite','');placeholder.disabled=true;
+   picker.replaceChildren(placeholder);
+   for(const record of records)picker.add(new Option(suiteCaption(record),String(record.suite_id)));
+   refreshNavigation();
+  }
+  async function loadResult(candidate:LatestSuiteResult,initial:boolean):Promise<void>{
+   if(busy||!connected())return;
+   busy=true;refreshNavigation();
+   if(initial){content.replaceChildren();status.textContent='Loading suite result…';}
+   else historyStatus.textContent='Loading suite '+candidate.suite_id+'…';
    try{
-    const output=await api.invoke<SuiteCaseOutput>('engine_suite_case_details',{name,suiteId:latest.suite_id,caseId:latest.case_id});
-    if(!details.isConnected||input.value.trim()!==name)return;
-    if(output.suite_id!==latest.suite_id||output.case_id!==latest.case_id||output.run_id!==latest.run_id){
+    const output=await api.invoke<SuiteCaseOutput>('engine_suite_case_details',{name,suiteId:candidate.suite_id,caseId:latest.case_id});
+    if(!connected())return;
+    if(output.suite_id!==candidate.suite_id||output.case_id!==latest.case_id||output.run_id!==candidate.run_id){
      throw new Error('Suite result identity changed. Refresh acceptance history.');
     }
+    selected={...candidate,status:output.status,reason:output.reason,preview_id:output.preview_id};
     status.textContent='Suite '+output.suite_id+' · Run '+output.run_id+' · Case '+output.case_id+' · '+suiteResultLabels[output.status]+
      (output.preview_id===null?'':' · Preview '+output.preview_id)+(output.reason?' · '+output.reason:'');
-    appendCaseOutput(details,key,output);
+    content.replaceChildren();appendCaseOutput(content,key,output);
+    const index=records.findIndex(record=>record.suite_id===output.suite_id);
+    if(index>=0){records[index]=selected;fillPicker();}
+    if(!history.hidden)historyStatus.textContent=historyCount();
    }catch(error){
-    if(details.isConnected&&input.value.trim()===name)status.textContent=String(error);
-   }finally{button.disabled=false;}
+    if(connected())(initial?status:historyStatus).textContent=String(error);
+   }finally{busy=false;refreshNavigation();}
+  }
+  browse.addEventListener('click',async()=>{
+   if(busy||!connected())return;
+   busy=true;history.hidden=false;historyStatus.textContent='Loading suite history…';refreshNavigation();
+   let changed:LatestSuiteResult|undefined;
+   try{
+    const loaded=await api.invoke<LatestSuiteResult[]>('engine_suite_case_history',{name,caseId:latest.case_id});
+    if(!connected())return;
+    if(loaded.some(record=>record.case_id!==latest.case_id)||new Set(loaded.map(record=>record.suite_id)).size!==loaded.length){
+     throw new Error('Suite history identity changed. Refresh acceptance history.');
+    }
+    const current=loaded.find(record=>record.suite_id===selected.suite_id);
+    if(current&&current.run_id!==selected.run_id)throw new Error('Suite history identity changed. Refresh acceptance history.');
+    // Pending results can acquire a verdict and preview while the panel is open.
+    if(current&&(current.status!==selected.status||current.reason!==selected.reason||current.preview_id!==selected.preview_id))changed=current;
+    records=loaded;
+    fillPicker();
+    historyStatus.textContent=historyCount();
+    browse.textContent='Refresh suite history';
+   }catch(error){
+    if(connected())historyStatus.textContent=String(error);
+   }finally{busy=false;refreshNavigation();}
+   if(changed&&connected())void loadResult(changed,false);
   });
+  function selectRecord(suiteId:number):void{
+   const candidate=records.find(record=>record.suite_id===suiteId);
+   if(candidate&&candidate.suite_id!==selected.suite_id)void loadResult(candidate,false);
+  }
+  picker.addEventListener('change',()=>selectRecord(Number(picker.value)));
+  earlier.addEventListener('click',()=>{
+   const index=records.findIndex(record=>record.suite_id===selected.suite_id);
+   if(index>=0&&records[index+1])selectRecord(records[index+1].suite_id);
+  });
+  later.addEventListener('click',()=>{
+   const index=records.findIndex(record=>record.suite_id===selected.suite_id);
+   if(index>0)selectRecord(records[index-1].suite_id);
+  });
+  button.addEventListener('click',()=>{
+   if(busy)return;
+   details.hidden=!details.hidden;
+   if(details.hidden){selected=latest;refreshNavigation();return;}
+   records=[];history.hidden=true;historyStatus.textContent='';browse.textContent='Browse suite history';
+   selected=latest;refreshNavigation();
+   void loadResult(latest,true);
+  });
+  refreshNavigation();
   block.append(button,details);
   return block;
  }

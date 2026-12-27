@@ -22,3 +22,5 @@ M33: truy vấn tên dùng NFC, lowercase và contains; số hoặc #số là ID
 M34: dùng suite ID lớn nhất trong toàn bộ lịch sử để chọn kết quả đã ghi, kể cả Pending/Skipped/Interrupted; không suy diễn từ trạng thái suite chung hoặc ca tổ tiên. UI ghi rõ Latest suite result và No suite result recorded. Group status/profile/result kết hợp AND.
 
 M35: truy vấn chính xác suite/case đã hiển thị; status có thể tiến triển nếu pending, mở lại lấy trạng thái mới. Chỉ chuẩn hóa actual để tính first difference; UI giữ raw, phân biệt empty và Not recorded. Không tạo liên kết revision từ kết quả suite.
+
+M36: chỉ liệt kê source có liên kết hợp lệ, bỏ preview sai phạm vi. History fetch riêng metadata; chọn result mới bằng exact suite. Lỗi truy vấn giữ pair và selection. Refresh history giữ suite đang xem, cập nhật actual khi metadata selected thay đổi. Đóng/mở trở lại latest của card.
