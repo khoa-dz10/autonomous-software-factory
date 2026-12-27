@@ -14,4 +14,6 @@ M30 nghiệm thu Windows 0.25.0-alpha, chọn ca đối chiếu trực tiếp, C
 
 M31: Studio 0.26.0-alpha, tô vùng thay đổi kỳ vọng và xem gọn ký tự ẩn. Nghiệm thu Windows, CI và bộ cài đạt. Tag asf-m31-v0.26.0.
 
-M32: Studio 0.27.0, vị trí vùng thay đổi, xem ngữ cảnh giới hạn và ổn định ghi lease sandbox. Nghiệm thu cục bộ, CI và QA bộ cài Windows đạt; công bố tag asf-m32-v0.27.0. M33 chưa xác lập. Xem Milestones/ASF-M32-ACCEPTANCE.md.
+M32: Studio 0.27.0, vị trí vùng thay đổi, xem ngữ cảnh giới hạn và ổn định ghi lease sandbox. Nghiệm thu cục bộ, CI và QA bộ cài Windows đạt; công bố tag asf-m32-v0.27.0. Xem Milestones/ASF-M32-ACCEPTANCE.md.
+
+M33 đang phát triển: Studio 0.28.0, tìm theo tên/ID và lọc trạng thái/profile Acceptance cases. Xem Milestones/ASF-M33-PLAN.md.

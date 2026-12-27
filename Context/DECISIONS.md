@@ -16,3 +16,5 @@ M31: Chọn một vùng liên tục cho mỗi luồng khác nhau để người 
 M32: tọa độ bắt đầu từ 1, kết thúc loại trừ; một LF tăng dòng, Unicode scalar tăng cột. Context giữ nguyên toàn bộ vùng thay đổi và cắt riêng phần chung hai bên ở 80 ký tự; dấu lược bỏ không thuộc dữ liệu đã lưu.
 
 M32: Windows có thể trả lỗi 5, 32 hoặc 33 khi lease đang được đọc. Tiếp tục dùng atomic replace; giới hạn retry ở 500 ms và chỉ áp dụng lỗi Win32 tương ứng. Ghi nhận lỗi hết giới hạn và dọn tệp tạm.
+
+M33: truy vấn tên dùng NFC, lowercase và contains; số hoặc #số là ID chính xác. Trạng thái và profile kết hợp AND. Chỉ ẩn row theo bộ lọc, giữ dữ liệu revision và draft trong phiên. Profile options chỉ lấy từ AcceptanceHistory hiện tại.

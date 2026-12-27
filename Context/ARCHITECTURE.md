@@ -18,3 +18,5 @@ M31: Trong Acceptance cases, frontend/main.ts chỉ tạo vùng khi luồng có 
 M32: thêm tọa độ bắt đầu và kết thúc loại trừ theo Unicode scalar ở mỗi phía. Giao diện dùng chung tiền tố/hậu tố M31 để giới hạn phần ngữ cảnh hiển thị, tối đa 80 ký tự mỗi phía. Trạng thái full/range/context theo từng luồng trong cặp. Không thay IPC hay schema.
 
 M32 xử lý thay thế lease trong asf_sandbox.py khi Windows tạm từ chối do chia sẻ tệp. Ghi và fsync tệp tạm như trước, thử lại os.replace tối đa 10 lần cách 50 ms, lỗi kéo dài vẫn phát sinh. Không thay quyền AppContainer, kiểm tra đường dẫn, dấu hiệu PID hay điều kiện resume.
+
+M33: UI chỉ lọc các row Acceptance cases đã render từ acceptance_history của dự án hiện tại. Danh sách nguồn và revision giữ đầy đủ; DOM hidden bảo toàn nội dung đối chiếu khi lọc. Bộ lọc reset khi input dự án đổi, giữ khi refresh hợp lệ. Không đổi IPC, schema, suite hay release gate.
