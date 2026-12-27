@@ -1,5 +1,5 @@
 # Danh mục chức năng
-| Nhóm | Chức năng đã nghiệm thu theo tài liệu đến M34 |
+| Nhóm | Chức năng đã nghiệm thu theo tài liệu đến M35 |
 |---|---|
 | Quản lý | Tạo dự án, workflow, lịch sử, bản nháp, workspace độc lập |
 | AI | Local inference, cancellation, routing, cloud preview/consent, ngân sách bền vững; live cloud chưa nghiệm thu |
@@ -15,4 +15,5 @@
 | M32 | Định vị vùng thay đổi, xem ngữ cảnh giới hạn, retry ghi lease Windows khi tạm bị khóa. QA cục bộ, CI và bộ cài Windows đạt. |
 | M33 | Tìm Acceptance cases theo tên/ID, lọc status/profile, count/clear và giữ trạng thái đối chiếu. QA, CI và bộ cài Windows đạt. |
 | M34 | Kết quả suite gần nhất theo từng ca (toàn bộ lịch sử), nguồn suite/run/preview, lý do và bộ lọc bảy trạng thái. QA, CI và bộ cài Windows đạt. |
+| M35 | Mở chi tiết suite result đúng case/suite, expected/actual và first difference, IPC chỉ đọc có source scope. QA, CI và bộ cài Windows đạt. |
 Phạm vi chưa chứng minh: sinh ứng dụng tùy ý, web/desktop phức tạp, cloud live và production. Cập nhật theo mã nguồn và bằng chứng khi chức năng thay đổi.
