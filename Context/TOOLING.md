@@ -27,4 +27,4 @@ Run actionlint .github/workflows/asf-ci.yml, npm test, cargo test --locked --man
 - This record concerns the accepted M28 source baseline and new tooling. It does not establish M29 acceptance, a signed release or live model/cloud/installed desktop QA.
 
 ## M29 local verification
-Dependency remedy for RUSTSEC-2026-0459: rusqlite 0.41.1 and libsqlite3-sys 0.39.1, fallible_uint restored. Local cargo audit and cargo deny advisories pass; npm audit zero vulnerabilities. Default test 72/0/7; installed M29 UI QA four fixtures pass and preserve SQLite bytes. GitHub CI not yet verified.
+Dependency remedy for RUSTSEC-2026-0459: rusqlite 0.41.1 and libsqlite3-sys 0.39.1, fallible_uint restored. Local cargo audit and cargo deny advisories pass; npm audit zero vulnerabilities. Default test 72/0/7; installed M29 UI QA four fixtures pass and preserve SQLite bytes. GitHub CI run 52071263368 completed successfully on b3720aa (72 passed, 0 failed, 7 ignored; Windows build and dependency-security gates passed). Rustfmt, Clippy, Ruff and Bandit remain diagnostic. CI artifacts and local acceptance are recorded in the M29 checkpoint.

@@ -8,4 +8,4 @@
 - M29: so sánh dọc chuỗi tổ tiên, navigation Earlier/Later, Unicode, case archived/manual và cô lập dự án. Đọc plan và kiểm thử hiện tại trước khi kết luận.
 Các mốc sau M29 chưa được xác lập trong tài liệu khảo sát. Lộ trình được cập nhật theo quyết định thực tế.
 
-M29 hoàn thành kiểm thử cục bộ ngày 2026-12-27. Chờ kết luận CI trước khi gắn tag nghiệm thu cuối.
+M29 nghiệm thu đầy đủ ngày 2026-12-27: local QA, hai job CI đạt, vá SQLite; tag asf-m29-v0.24.0. M30 chưa xác lập.

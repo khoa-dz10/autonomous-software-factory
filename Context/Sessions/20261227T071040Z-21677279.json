@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-27T07:10:40+00:00",
+  "branch": "asf-m29",
+  "head": "b3720aa48a572662ae9b15782d3877e05a94c892",
+  "version": "0.24.0",
+  "summary": "Completed M29 revision ancestry navigation and SQLite security remediation; local Rust 72/0/7, frontend, dependency audits, standard NSIS and separate installed UI QA on four unchanged SQLite workspaces all passed. GitHub CI run 52071263368 completed success with Windows regression/build and security job.",
+  "next": "M29 accepted; use M29 checkpoint and release manifest, define M30 scope when assigned.",
+  "verification": "Source cf7e1c1; CI commit b3720aa; remote logs confirm 72/0/7 and patched SQLite test, two jobs success. QA pilot and independently checked DB hashes/integrity, installer and executable SHA-256 verified; QA uninstalled and existing install unchanged. Seven model/fixture ignored tests and unsigned alpha status disclosed.",
+  "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
