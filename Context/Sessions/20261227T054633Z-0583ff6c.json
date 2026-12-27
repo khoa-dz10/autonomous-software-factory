@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-27T05:46:33+00:00",
+  "branch": "asf-m29",
+  "head": "e21696ee92cc2b2f73112ac7b6af3d4fd45f648f",
+  "version": "0.24.0",
+  "summary": "Committed portable context at e21696e. Independent clean clone loaded all 78 milestone documents, M29 plan, M28 checkpoint/acceptance and verified a clean working tree.",
+  "next": "Publish context and accepted M28 baseline to main, then resume M29 on original local workspace.",
+  "verification": "Portable onboard and verify passed; all nine existing M29 modified source hashes matched pre-publication values; local clone contains M28 0.23.0.",
+  "tracked_diff_sha256": "16a5a2b1249eec699c95357a601256d4de105e42df78a25c3714f7513c64ab27"
+}
