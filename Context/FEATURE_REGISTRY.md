@@ -1,5 +1,5 @@
 # Danh mục chức năng
-| Nhóm | Chức năng đã nghiệm thu theo tài liệu đến M30 |
+| Nhóm | Chức năng đã nghiệm thu theo tài liệu đến M31 |
 |---|---|
 | Quản lý | Tạo dự án, workflow, lịch sử, bản nháp, workspace độc lập |
 | AI | Local inference, cancellation, routing, cloud preview/consent, ngân sách bền vững; live cloud chưa nghiệm thu |
@@ -11,4 +11,5 @@
 | Release | Publish/activate/rollback, manifest, SHA-256, bàn giao, nhận/lưu trữ/khôi phục, so sánh và báo cáo |
 | M29 | So sánh ca hiện tại với nhiều tổ tiên, điều hướng Earlier/Later, nguồn phát hành và ca trùng kỳ vọng; nghiệm thu cục bộ và CI đạt |
 | M30 | Chọn trực tiếp ca tiền nhiệm trong Acceptance cases, đồng bộ Earlier/Later và khôi phục lựa chọn khi truy vấn lỗi |
+| M31 | Tô vùng thay đổi kỳ vọng stdout/stderr, đếm Unicode từng phía, xem gọn ký tự ẩn và trở về toàn văn. Nghiệm thu cục bộ trên Windows. |
 Phạm vi chưa chứng minh: sinh ứng dụng tùy ý, web/desktop phức tạp, cloud live và production. Cập nhật theo mã nguồn và bằng chứng khi chức năng thay đổi.

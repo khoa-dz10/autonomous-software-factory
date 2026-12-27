@@ -278,6 +278,62 @@ if(native){
  }
  revisionFields.addEventListener('input',()=>{revisionCopy.disabled=true;});
  byId('case-revision-cancel').addEventListener('click',clearCaseRevision);
+ function comparisonStream(key:string,label:string,previous:AcceptanceCase,revised:AcceptanceCase,stream:'stdout'|'stderr'):HTMLElement{
+  const group=document.createElement('div');
+  group.className='case-output';
+  const field=stream==='stdout'?'expected_stdout':'expected_stderr';
+  // The saved strings are already normalized. Match Rust chars(), including final newlines.
+  const before=Array.from(previous[field]);
+  const after=Array.from(revised[field]);
+  const limit=Math.min(before.length,after.length);
+  let start=0;
+  while(start<limit&&before[start]===after[start])start++;
+  let suffix=0;
+  while(suffix<limit-start&&before[before.length-1-suffix]===after[after.length-1-suffix])suffix++;
+
+  const toggle=document.createElement('button');
+  toggle.type='button';toggle.id=key+'-'+stream+'-range';
+  toggle.setAttribute('aria-controls',key+'-before-'+stream+' '+key+'-after-'+stream);
+  const note=document.createElement('span');
+  const tools=document.createElement('div');
+  tools.className='case-navigation';
+  tools.append(toggle,note);
+  group.append(tools);
+
+  const prefix=before.slice(0,start).join('');
+  const tail=before.slice(before.length-suffix).join('');
+  const outputs:{content:HTMLPreElement;range:string;empty:boolean}[]=[];
+  for(const [side,item,chars] of [['Before',previous,before],['After',revised,after]] as const){
+   const range=chars.slice(start,chars.length-suffix);
+   const title=document.createElement('p');
+   title.textContent=side+' · Case '+item.id+' · '+range.length+(range.length===1?' character':' characters')+' in range';
+   const content=document.createElement('pre');
+   content.id=key+'-'+side.toLowerCase()+'-'+stream;
+   content.setAttribute('aria-label',side+' '+label.toLowerCase());
+   group.append(title,content);
+   outputs.push({content,range:range.join(''),empty:chars.length===0});
+  }
+  function showRange(compact:boolean):void{
+   toggle.setAttribute('aria-pressed',String(compact));
+   toggle.textContent=compact?'Show full output':'Show changed range';
+   toggle.setAttribute('aria-label',toggle.textContent+' for '+label.toLowerCase()+' in case '+revised.id);
+   note.textContent=compact?'Quoted text · Spaces appear as \\u0020.':'One range from the first to the last difference.';
+   for(const {content,range,empty} of outputs){
+    if(compact){
+     content.textContent=range.length?JSON.stringify(range).replaceAll(' ','\\u0020'):'(no text in range)';
+    }else if(empty){
+     content.textContent='(empty)';
+    }else{
+     const highlight=document.createElement('mark');
+     highlight.textContent=range;
+     content.replaceChildren(prefix,highlight,tail);
+    }
+   }
+  }
+  toggle.addEventListener('click',()=>showRange(toggle.getAttribute('aria-pressed')!=='true'));
+  showRange(false);
+  return group;
+ }
  function compareExpectations(previous:AcceptanceCase,revised:AcceptanceCase,revision:CaseRevision):HTMLElement{
   const container=document.createElement('div');
   const key='case-compare-'+revised.id;
@@ -317,14 +373,7 @@ if(native){
     summary.textContent=label+' · Line '+diff.line+', column '+diff.column+
      ' · Before '+describeCharacter(diff.expected)+' · After '+describeCharacter(diff.actual);
     values.append(summary);
-    for(const [side,item] of [['Before',previous],['After',revised]] as const){
-     const title=document.createElement('p');title.textContent=side+' · Case '+item.id;
-     const value=stream==='stdout'?item.expected_stdout:item.expected_stderr;
-     const content=document.createElement('pre');content.id=key+'-'+side.toLowerCase()+'-'+stream;
-     content.setAttribute('aria-label',side+' '+label.toLowerCase());
-     content.textContent=value===''?'(empty)':value;
-     values.append(title,content);
-    }
+    values.append(comparisonStream(key,label,previous,revised,stream));
    }
    if(previous.expected_exit===revised.expected_exit&&!differences.stdout&&!differences.stderr){
     const equal=document.createElement('p');equal.id=key+'-equal';

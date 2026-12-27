@@ -85,3 +85,6 @@ Các bản sao có thể đọc trên mọi máy ở Context/Milestones. Bản g
 - Context/Milestones/ASF-M30-ACCEPTANCE.md
 - Context/Milestones/ASF-M30-CHECKPOINT.md
 - Context/Milestones/ASF-M30-PLAN.md
+- Context/Milestones/ASF-M31-ACCEPTANCE.md
+- Context/Milestones/ASF-M31-CHECKPOINT.md
+- Context/Milestones/ASF-M31-PLAN.md

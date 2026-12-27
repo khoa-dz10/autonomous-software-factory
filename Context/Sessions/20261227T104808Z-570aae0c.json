@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-27T10:48:08+00:00",
+  "branch": "asf-m31",
+  "head": "393579835c23a19d2c7cf870710ec94823b07ecd",
+  "version": "0.26.0",
+  "summary": "M31 Studio 0.26.0 đạt tiêu chí phát triển Windows cục bộ trên nhánh asf-m31 từ tag M30. Trong Compare expectations, tô một vùng thay đổi cho mỗi luồng, thu gọn để xem ký tự ẩn và khôi phục đầy đủ. Dùng dữ liệu đọc đã tải, giữ IPC và SQLite hiện tại. Đã cập nhật kế hoạch, kiến trúc, chức năng, quyết định, biên bản nghiệm thu và bàn giao.",
+  "next": "Đọc Context/HANDOFF.md và checkpoint M31, xem diff chưa commit. M30 là phiên bản đã công bố. Khi có yêu cầu phát hành M31, rà soát source và nhật ký, chạy CI trên commit và QA bộ cài riêng. Giữ thư mục M1 và nhật ký cũ ngoài phạm vi. M32 chưa xác lập.",
+  "verification": "npm.cmd test và cargo build locked đạt. Rust 72 đạt, 0 lỗi, 7 bỏ qua. Edge mock IPC đạt 16 cặp, lỗi, retry và cô lập dự án. Tauri 8 lượt trên 4 workspace bản sao M30, đối chiếu 8 cặp luồng khác nhau ở hai chế độ, bốn SQLite trùng SHA-256 với gốc, integrity và FK đạt. Sửa trình đọc QA cho TogglePattern, popup tự đóng và các nút mark. Hồ sơ Testing/ASF-M31. Chưa chạy CI từ xa hoặc bộ cài M31.",
+  "tracked_diff_sha256": "9984e53ccc530a82bd8b94eb851dc0dd2f3fd9fd78b47db9657f89afa6377440"
+}

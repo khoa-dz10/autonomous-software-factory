@@ -1,9 +1,9 @@
-# Bàn giao sau M30
+# Bàn giao M31
 
-Studio 0.25.0-alpha cho Windows x64 đạt nghiệm thu M30. Trong Acceptance cases, mở Compare expectations của ca có ít nhất hai ca tiền nhiệm. Chọn ca cũ trong Compare case … with. Earlier và Later tiếp tục từ đó. Khi tải lỗi, ứng dụng quay lại cặp đang hiển thị.
+Studio 0.26.0 đạt tiêu chí M31 trên Windows x64 cục bộ. Nhánh asf-m31 tách từ 3935798, thay đổi M31 chưa commit. Tag asf-m30-v0.25.0 là bản công bố gần nhất.
 
-- Source và CI 18e7ac94c13c2e97a0579e753901e82f946094fb. [Run 52093061344](https://github.com/khoa-dz10/autonomous-software-factory/actions/runs/52093061344) đạt 2/2 job. Rust 72 đạt, 0 lỗi, 7 bỏ qua trên máy và CI.
-- [Bản alpha asf-m30-v0.25.0](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m30-v0.25.0). Bộ cài NSIS chưa ký số. SHA-256 9364a5adf199e106862e42ee7c0e953d9311a08df571aa0706556828c77f6517. Tệp studio.exe trong gói chuẩn, QA và sau cài trùng nhau. Kiểm thử bản cài QA riêng trên 4 workspace qua 2 lượt mở mỗi workspace, gỡ thành công và bảo toàn bản cài 0.13.0.
-- Xem Context/Milestones/ASF-M30-ACCEPTANCE.md và Context/Milestones/ASF-M30-PLAN.md. Hồ sơ cục bộ ở Releases/ASF-M30/ASF-0.25.0-alpha và Testing/ASF-M30/release-qa. Git tag bao gồm hồ sơ nghiệm thu sau commit mã nguồn.
+Trong Acceptance cases, mở Compare expectations của ca sửa đổi. Chọn ca tiền nhiệm bằng danh sách M30. Standard output và Error output có nút Show changed range riêng nếu khác nhau. Nhấn Show full output để xem đủ. Mỗi luồng dùng một vùng bao từ điểm khác đầu đến điểm khác cuối, kể cả phần trùng ở giữa. Đổi ca thành công đưa về toàn văn. Lỗi truy vấn giữ cặp cũ để thử lại.
 
-Phiên tiếp theo chạy onboard, đối chiếu tag và biên bản trước khi phát triển. Năm thư mục thử nghiệm M1 và nhật ký tiếp nhận M29 có sẵn ở máy. M31 chưa xác lập. Các ca cần mô hình riêng và cloud trực tiếp nằm ngoài phạm vi đã thử.
+npm test và desktop build đạt. Rust 72 đạt, 0 lỗi, 7 bỏ qua. Edge mô phỏng IPC qua 16 cặp và các ca lỗi. Tauri thực qua 4 workspace, mỗi workspace 2 lần mở. Hash SQLite, integrity, khóa ngoại đạt. Bằng chứng ở Testing/ASF-M31/evidence.json và verification.log. Đọc Context/Milestones/ASF-M31-PLAN.md và Context/Milestones/ASF-M31-ACCEPTANCE.md.
+
+Phiên tiếp chạy onboard, xem diff trên asf-m31 trước khi thay đổi. Giữ riêng 5 thư mục M1 và nhật ký cũ. Nếu được yêu cầu phát hành, kiểm tra mã nguồn đã commit trên CI và QA bộ cài có định danh riêng. M32 chưa có phạm vi.

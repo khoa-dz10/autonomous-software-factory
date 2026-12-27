@@ -10,4 +10,6 @@
 
 M29 nghiệm thu đầy đủ ngày 2026-12-27: local QA, hai job CI đạt, vá SQLite; tag asf-m29-v0.24.0.
 
-M30 nghiệm thu Windows 0.25.0-alpha, chọn ca đối chiếu trực tiếp, CI và QA bộ cài đạt. Tag asf-m30-v0.25.0. M31 chưa xác lập.
+M30 nghiệm thu Windows 0.25.0-alpha, chọn ca đối chiếu trực tiếp, CI và QA bộ cài đạt. Tag asf-m30-v0.25.0.
+
+M31: Studio 0.26.0 đạt nghiệm thu phát triển cục bộ cho vùng thay đổi trong Acceptance cases, từ tag M30. M30 là bản công bố mới nhất. M32 chưa xác lập.
