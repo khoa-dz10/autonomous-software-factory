@@ -293,15 +293,30 @@ if(native){
 
   const toggle=document.createElement('button');
   toggle.type='button';toggle.id=key+'-'+stream+'-range';
-  toggle.setAttribute('aria-controls',key+'-before-'+stream+' '+key+'-after-'+stream);
+  const controls=key+'-before-'+stream+' '+key+'-after-'+stream;
+  toggle.setAttribute('aria-controls',controls);
+  const contextToggle=document.createElement('button');
+  contextToggle.type='button';contextToggle.id=key+'-'+stream+'-context';
+  contextToggle.setAttribute('aria-controls',controls);
   const note=document.createElement('span');
   const tools=document.createElement('div');
   tools.className='case-navigation';
-  tools.append(toggle,note);
+  tools.append(toggle,contextToggle,note);
   group.append(tools);
 
   const prefix=before.slice(0,start).join('');
   const tail=before.slice(before.length-suffix).join('');
+  const contextLimit=80;
+  const contextPrefix=before.slice(Math.max(0,start-contextLimit),start).join('');
+  const contextTail=before.slice(before.length-suffix,before.length-suffix+contextLimit).join('');
+  function location(chars:string[],end:number):string{
+   let line=1,column=1;
+   for(let i=0;i<end;i++){
+    if(chars[i]==='\n'){line++;column=1;}
+    else column++;
+   }
+   return line+':'+column;
+  }
   const outputs:{content:HTMLPreElement;range:string;empty:boolean}[]=[];
   for(const [side,item,chars] of [['Before',previous,before],['After',revised,after]] as const){
    const range=chars.slice(start,chars.length-suffix);
@@ -310,14 +325,33 @@ if(native){
    const content=document.createElement('pre');
    content.id=key+'-'+side.toLowerCase()+'-'+stream;
    content.setAttribute('aria-label',side+' '+label.toLowerCase());
-   group.append(title,content);
+   const coordinates=document.createElement('p');
+   coordinates.className='case-range-location';
+   coordinates.id=content.id+'-location';
+   coordinates.textContent='Start '+location(chars,start)+' · End (exclusive) '+location(chars,chars.length-suffix);
+   group.append(title,coordinates,content);
    outputs.push({content,range:range.join(''),empty:chars.length===0});
   }
-  function showRange(compact:boolean):void{
+  let mode:'full'|'range'|'context'='full';
+  function omission():HTMLElement{
+   const marker=document.createElement('span');
+   marker.className='case-context-omission';
+   marker.setAttribute('aria-label','Unchanged text omitted');
+   marker.textContent='[…]';
+   return marker;
+  }
+  function showRange(next:'full'|'range'|'context'):void{
+   mode=next;
+   const compact=mode==='range';
+   const contextual=mode==='context';
    toggle.setAttribute('aria-pressed',String(compact));
+   contextToggle.setAttribute('aria-pressed',String(contextual));
+   contextToggle.textContent=contextual?'Show full output':'Show surrounding context';
+   contextToggle.setAttribute('aria-label',contextToggle.textContent+' for '+label.toLowerCase()+' in case '+revised.id);
    toggle.textContent=compact?'Show full output':'Show changed range';
    toggle.setAttribute('aria-label',toggle.textContent+' for '+label.toLowerCase()+' in case '+revised.id);
-   note.textContent=compact?'Quoted text · Spaces appear as \\u0020.':'One range from the first to the last difference.';
+   note.textContent=compact?'Quoted text · Spaces appear as \\u0020.':
+    contextual?'Up to 80 characters of unchanged context on each side.':'One range from the first to the last difference.';
    for(const {content,range,empty} of outputs){
     if(compact){
      content.textContent=range.length?JSON.stringify(range).replaceAll(' ','\\u0020'):'(no text in range)';
@@ -326,12 +360,18 @@ if(native){
     }else{
      const highlight=document.createElement('mark');
      highlight.textContent=range;
-     content.replaceChildren(prefix,highlight,tail);
+     if(contextual){
+      content.replaceChildren();
+      if(start>contextLimit)content.append(omission());
+      content.append(contextPrefix,highlight,contextTail);
+      if(suffix>contextLimit)content.append(omission());
+     }else content.replaceChildren(prefix,highlight,tail);
     }
    }
   }
-  toggle.addEventListener('click',()=>showRange(toggle.getAttribute('aria-pressed')!=='true'));
-  showRange(false);
+  toggle.addEventListener('click',()=>showRange(mode==='range'?'full':'range'));
+  contextToggle.addEventListener('click',()=>showRange(mode==='context'?'full':'context'));
+  showRange('full');
   return group;
  }
  function compareExpectations(previous:AcceptanceCase,revised:AcceptanceCase,revision:CaseRevision):HTMLElement{

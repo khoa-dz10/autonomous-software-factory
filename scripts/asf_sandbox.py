@@ -17,6 +17,7 @@ import socket
 import subprocess
 import sys
 import tempfile
+import time
 import uuid
 import zipfile
 
@@ -159,7 +160,17 @@ def durable_json(path, value, *, exclusive=False):
                 json.dump(value, output, indent=2)
                 output.flush()
                 os.fsync(output.fileno())
-            os.replace(temporary, path)
+            # Windows readers and file scanners can briefly deny atomic replacement.
+            # Keep the last complete lease until replacement succeeds, and fail
+            # closed if the destination stays unavailable.
+            for attempt in range(11):
+                try:
+                    os.replace(temporary, path)
+                    break
+                except OSError as error:
+                    if getattr(error, "winerror", None) not in (5, 32, 33) or attempt == 10:
+                        raise
+                    time.sleep(0.05)
         finally:
             if temporary.exists():
                 temporary.unlink()

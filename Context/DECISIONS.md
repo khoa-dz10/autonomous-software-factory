@@ -12,3 +12,7 @@
 M30: giữ cố định ca đang xem và chỉ liệt kê các liên kết tiền nhiệm giảm dần. Dùng chung vị trí cho danh sách, Earlier và Later để cặp hiển thị và lựa chọn luôn khớp sau khi xử lý. Chỉ hiện danh sách khi có ít nhất hai lựa chọn.
 
 M31: Chọn một vùng liên tục cho mỗi luồng khác nhau để người kiểm tra đọc được cả phần giữa hai điểm sửa. Ưu tiên tiền tố ở chuỗi lặp. Dùng cùng đơn vị Unicode scalar như Rust, một emoji đơn đếm một và dấu tổ hợp đếm riêng. Giữ nguyên từng LF và CR đã lưu. Xem gọn dùng chuỗi JSON có ngoặc kép và mã \u0020 cho từng dấu cách. Phía rỗng ghi rõ không có chữ trong vùng. DOM hiển thị qua textContent, không nội suy HTML. Không ghi tùy chọn hiển thị vào workspace.
+
+M32: tọa độ bắt đầu từ 1, kết thúc loại trừ; một LF tăng dòng, Unicode scalar tăng cột. Context giữ nguyên toàn bộ vùng thay đổi và cắt riêng phần chung hai bên ở 80 ký tự; dấu lược bỏ không thuộc dữ liệu đã lưu.
+
+M32: Windows có thể trả lỗi 5, 32 hoặc 33 khi lease đang được đọc. Tiếp tục dùng atomic replace; giới hạn retry ở 500 ms và chỉ áp dụng lỗi Win32 tương ứng. Ghi nhận lỗi hết giới hạn và dọn tệp tạm.

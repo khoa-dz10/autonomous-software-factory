@@ -14,3 +14,7 @@ M29 đã nâng bundled SQLite lên phiên bản vá RUSTSEC-2026-0459 bằng rus
 M30 dùng danh sách ca và revision của dự án đang mở trong frontend/main.ts. Khi chọn ca liền trước, giao diện dùng khác biệt đã tải. Với ca xa hơn, engine_compare_case_revisions xác thực chuỗi bằng truy vấn SQLite chỉ đọc. Vị trí hiển thị chỉ cập nhật sau khi có kết quả hợp lệ. API, schema và quy tắc phát hành giữ hợp đồng M29.
 
 M31: Trong Acceptance cases, frontend/main.ts chỉ tạo vùng khi luồng có khác biệt do Rust trả về. Giao diện tách chuỗi đã lưu thành Unicode scalar, duyệt tiền tố chung rồi hậu tố trên phần còn lại. Mỗi luồng có trạng thái riêng gắn với cặp ca hiển thị. Chi phí tuyến tính theo số ký tự khi mở cặp, giới hạn hiện hành 16 KiB mỗi luồng. Đổi cách hiển thị dùng bộ nhớ cục bộ. Hợp đồng IPC, xác minh liên kết theo dự án, schema và gate kế thừa M30.
+
+M32: thêm tọa độ bắt đầu và kết thúc loại trừ theo Unicode scalar ở mỗi phía. Giao diện dùng chung tiền tố/hậu tố M31 để giới hạn phần ngữ cảnh hiển thị, tối đa 80 ký tự mỗi phía. Trạng thái full/range/context theo từng luồng trong cặp. Không thay IPC hay schema.
+
+M32 xử lý thay thế lease trong asf_sandbox.py khi Windows tạm từ chối do chia sẻ tệp. Ghi và fsync tệp tạm như trước, thử lại os.replace tối đa 10 lần cách 50 ms, lỗi kéo dài vẫn phát sinh. Không thay quyền AppContainer, kiểm tra đường dẫn, dấu hiệu PID hay điều kiện resume.
