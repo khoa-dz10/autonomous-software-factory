@@ -169,9 +169,12 @@ pub(super) struct OutputDifference {
 
 // Stored expectations were normalized once when saved. Only normalize the worker stream here.
 pub(super) fn first_difference(expected: Option<&str>, actual: Option<&str>) -> Option<OutputDifference> {
-    let mut left = expected?.chars();
-    let output = normalized(actual?);
-    let mut right = output.chars();
+    saved_difference(expected?, &normalized(actual?))
+}
+
+fn saved_difference(previous: &str, revised: &str) -> Option<OutputDifference> {
+    let mut left = previous.chars();
+    let mut right = revised.chars();
     let (mut line, mut column) = (1, 1);
     loop {
         let (expected, actual) = (left.next(), right.next());
@@ -202,6 +205,15 @@ mod difference_tests {
         assert_eq!(first_difference(None, Some("a")), None);
         assert_eq!(first_difference(Some("đ\n🧾1"), Some("đ\r\n🧾0\n")),
             Some(OutputDifference { line: 2, column: 2, expected: Some('1'), actual: Some('0') }));
+    }
+
+    #[test]
+    fn comparing_saved_revisions_preserves_intentional_trailing_newlines() {
+        assert_eq!(saved_difference("đ\n🧾\n", "đ\n🧾\n"), None);
+        assert_eq!(saved_difference("đ\n🧾", "đ\n🧾\n"),
+            Some(OutputDifference { line: 2, column: 2, expected: None, actual: Some('\n') }));
+        assert_eq!(saved_difference("ok\n\n", "ok\n"),
+            Some(OutputDifference { line: 2, column: 1, expected: Some('\n'), actual: None }));
     }
 
     #[test]
@@ -427,14 +439,24 @@ pub fn acceptance_history(database: &Path, workspace: &Path, name: &str) -> Resu
     };
     let suites=ids.into_iter().map(|id|suite_details(&connection,id)).collect::<Result<Vec<_>,_>>()?;
     let mut statement=connection.prepare(
-        "SELECT r.case_id,r.previous_case_id,r.operation_id,r.matches_actual
-         FROM engine_case_revisions r JOIN engine_acceptance_cases c ON c.id=r.case_id
+        "SELECT r.case_id,r.previous_case_id,r.operation_id,r.matches_actual,
+                old.expected_stdout,c.expected_stdout,old.expected_stderr,c.expected_stderr
+         FROM engine_case_revisions r
+         JOIN engine_acceptance_cases c ON c.id=r.case_id
+         JOIN engine_acceptance_cases old ON old.id=r.previous_case_id AND old.project=c.project
          WHERE c.project=?1 ORDER BY r.case_id"
     ).map_err(error)?;
-    let revisions=statement.query_map([&project],|row| Ok(json!({
-        "case_id":row.get::<_,i64>(0)?, "previous_case_id":row.get::<_,i64>(1)?,
-        "operation_id":row.get::<_,Option<i64>>(2)?, "matches_actual":row.get::<_,Option<bool>>(3)?
-    }))).map_err(error)?.collect::<Result<Vec<_>,_>>().map_err(error)?;
+    let revisions=statement.query_map([&project],|row| {
+        let output = |index| row.get::<_, String>(index);
+        Ok(json!({
+            "case_id":row.get::<_,i64>(0)?, "previous_case_id":row.get::<_,i64>(1)?,
+            "operation_id":row.get::<_,Option<i64>>(2)?, "matches_actual":row.get::<_,Option<bool>>(3)?,
+            "differences":{
+                "stdout":saved_difference(&output(4)?, &output(5)?),
+                "stderr":saved_difference(&output(6)?, &output(7)?)
+            }
+        }))
+    }).map_err(error)?.collect::<Result<Vec<_>,_>>().map_err(error)?;
     Ok(json!({"cases":cases(&connection,&project)?,"suites":suites,"revisions":revisions}))
 }
 

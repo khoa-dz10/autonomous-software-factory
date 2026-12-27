@@ -850,7 +850,8 @@ mod tests {
         assert_eq!(revised["enabled"], true);
         let history = acceptance_history(&path, &root, "Revision").unwrap();
         assert_eq!(history["revisions"],json!([{
-            "case_id":revised["id"],"previous_case_id":case_id,"operation_id":null,"matches_actual":null
+            "case_id":revised["id"],"previous_case_id":case_id,"operation_id":null,"matches_actual":null,
+            "differences":{"stdout":{"line":1,"column":1,"expected":"1","actual":"9"},"stderr":null}
         }]));
         let mut archived = original;
         archived["enabled"] = json!(false);
@@ -898,9 +899,10 @@ mod tests {
         assert!(revise(a["id"].as_i64().unwrap(),op,"11.0").is_err());
         let b=revise(ids[1],op,"9.1").unwrap();
         let saved=acceptance_history(&path,&root,"Trace").unwrap();
+        let changes=json!({"stdout":{"line":1,"column":1,"expected":"1","actual":"9"},"stderr":null});
         assert_eq!(saved["revisions"],json!([
-            {"case_id":a["id"],"previous_case_id":ids[0],"operation_id":op,"matches_actual":true},
-            {"case_id":b["id"],"previous_case_id":ids[1],"operation_id":op,"matches_actual":false}
+            {"case_id":a["id"],"previous_case_id":ids[0],"operation_id":op,"matches_actual":true,"differences":changes},
+            {"case_id":b["id"],"previous_case_id":ids[1],"operation_id":op,"matches_actual":false,"differences":changes}
         ]));
         drop(connection);
         fs::remove_dir_all(root).unwrap();

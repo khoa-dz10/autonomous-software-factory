@@ -207,7 +207,13 @@ if(native){
  interface AcceptanceCase {id:number;profile:string;origin_run_id:number;name:string;input:Record<string,string>;expected_exit:number;expected_stdout:string;expected_stderr:string;enabled:boolean}
  interface CaseResult {case_id:number;name:string;preview_id:number|null;status:string;reason:string|null;exit:number|null;stdout:string|null;stderr:string|null}
  interface AcceptanceSuite {id:number;run_id:number;profile:string;sha256:string;status:string;passed:number;total:number;results:CaseResult[]}
- interface CaseRevision {case_id:number;previous_case_id:number;operation_id:number|null;matches_actual:boolean|null}
+ interface CaseRevision {
+  case_id:number;
+  previous_case_id:number;
+  operation_id:number|null;
+  matches_actual:boolean|null;
+  differences:Record<'stdout'|'stderr',OutputDifference|null>;
+ }
  interface AcceptanceHistory {cases:AcceptanceCase[];suites:AcceptanceSuite[];revisions:CaseRevision[]}
  let acceptance:AcceptanceHistory={cases:[],suites:[],revisions:[]};
  const acceptanceStatus=byId('acceptance-status');
@@ -272,6 +278,54 @@ if(native){
  }
  revisionFields.addEventListener('input',()=>{revisionCopy.disabled=true;});
  byId('case-revision-cancel').addEventListener('click',clearCaseRevision);
+ function compareExpectations(previous:AcceptanceCase,revised:AcceptanceCase,revision:CaseRevision):HTMLElement{
+  const container=document.createElement('div');
+  const key='case-compare-'+revised.id;
+  const button=document.createElement('button');
+  button.type='button';button.id=key;
+  const caption='expectations for case '+revised.id;
+  button.textContent='Compare '+caption;
+  const details=document.createElement('div');
+  details.id=key+'-details';details.hidden=true;
+  button.setAttribute('aria-expanded','false');
+  button.setAttribute('aria-controls',details.id);
+  button.addEventListener('click',()=>{
+   details.hidden=!details.hidden;
+   button.setAttribute('aria-expanded',String(!details.hidden));
+   button.textContent=(details.hidden?'Compare ':'Hide ')+caption;
+   if(details.hidden||details.hasChildNodes())return;
+
+   const heading=document.createElement('strong');
+   heading.textContent='Previous case '+previous.id+' · Revised case '+revised.id;
+   details.append(heading);
+   if(previous.expected_exit!==revised.expected_exit){
+    const exit=document.createElement('pre');exit.id=key+'-exit';
+    exit.setAttribute('aria-label','Expected exit code change');
+    exit.textContent='Exit code · Before '+previous.expected_exit+' · After '+revised.expected_exit;
+    details.append(exit);
+   }
+   for(const stream of ['stdout','stderr'] as const){
+    const diff=revision.differences[stream];
+    if(!diff)continue;
+    const label=stream==='stdout'?'Standard output':'Error output';
+    const summary=document.createElement('pre');summary.id=key+'-'+stream+'-difference';
+    summary.setAttribute('aria-label',label+' expectation change');
+    summary.textContent=label+' · Line '+diff.line+', column '+diff.column+
+     ' · Before '+describeCharacter(diff.expected)+' · After '+describeCharacter(diff.actual);
+    details.append(summary);
+    for(const [side,item] of [['Before',previous],['After',revised]] as const){
+     const title=document.createElement('p');title.textContent=side+' · Case '+item.id;
+     const value=stream==='stdout'?item.expected_stdout:item.expected_stderr;
+     const content=document.createElement('pre');content.id=key+'-'+side.toLowerCase()+'-'+stream;
+     content.setAttribute('aria-label',side+' '+label.toLowerCase());
+     content.textContent=value===''?'(empty)':value;
+     details.append(title,content);
+    }
+   }
+  });
+  container.append(button,details);
+  return container;
+ }
  function renderAcceptance():void{
   if(revisingCaseId!==null&&!acceptance.cases.some(item=>item.id===revisingCaseId&&item.enabled))clearCaseRevision();
   const cases=byId('acceptance-cases');cases.replaceChildren();
@@ -293,12 +347,16 @@ if(native){
     note.textContent='Revised from case '+revision.previous_case_id;
     if(revision.operation_id===null){
      note.textContent+=' · Manual revision';
-     row.append(note);
     }else{
      const comparison=revision.matches_actual===null?'Recorded results incomplete':
       revision.matches_actual?'Matches recorded results':'Differs from recorded results';
      note.textContent+=' · Release operation '+revision.operation_id+' · '+comparison;
-     row.append(note,failedCaseDetails(input.value.trim(),revision.operation_id,revision.previous_case_id,item.id));
+    }
+    row.append(note);
+    const previous=acceptance.cases.find(entry=>entry.id===revision.previous_case_id);
+    if(previous)row.append(compareExpectations(previous,item,revision));
+    if(revision.operation_id!==null){
+     row.append(failedCaseDetails(input.value.trim(),revision.operation_id,revision.previous_case_id,item.id));
     }
    }
    row.append(info,toggle);
