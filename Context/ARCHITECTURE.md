@@ -26,3 +26,5 @@ M34: engine_acceptance_history bổ sung latest_suite_results (case_id, suite_id
 M35: engine_suite_case_details là IPC chỉ đọc với name/suiteId/caseId; SQL liên kết case, suite, release và preview theo project/profile/run/hash. Trả expected, actual raw, first difference và provenance. Suite details hiện cũng giới hạn preview payload cùng identity. Frontend dùng renderer output chung của release case details; mở lại truy vấn cặp cố định và kiểm tra response còn thuộc dự án đang xem. Không đổi schema hoặc gate.
 
 M36: engine_suite_case_history(name,caseId) đọc metadata mọi suite hợp lệ cùng case/project/profile/release run/hash và preview identity, order suite ID DESC. Dùng chung mapping summary M34. UI lazy Browse suite history trong panel M35, chọn bằng IPC engine_suite_case_details; chỉ giữ summary và kết quả đang hiển thị. Selection được cập nhật sau response identity phù hợp. Không đổi schema/gate.
+
+M37: frontend/i18n.ts quản lý locale vi/en, localStorage và cập nhật nhãn tĩnh/động tại DOM; bảo toàn giá trị và evidence thô. Không đổi IPC/schema.

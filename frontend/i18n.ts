@@ -1,0 +1,410 @@
+export type Locale = 'vi' | 'en';
+const storageKey = 'asf.studio.locale';
+
+// The English source phrases are stable catalog keys. Keep identifiers and user data
+// outside the catalog; translate only UI-owned text.
+const vietnamese: Record<string, string> = {
+  'Language': 'Ngôn ngữ',
+  'LOCAL WORKSPACE': 'KHÔNG GIAN LÀM VIỆC CỤC BỘ',
+  'Create project': 'Tạo dự án',
+  'Project name (ASCII)': 'Tên dự án (ASCII)',
+  'Goal': 'Mục tiêu',
+  'Create scaffold': 'Tạo bộ khung',
+  'Projects': 'Dự án',
+  'Discovery': 'Khảo sát',
+  'Requirements': 'Yêu cầu',
+  'UI UX': 'Giao diện và trải nghiệm',
+  'Architecture': 'Kiến trúc',
+  'Implementation': 'Triển khai',
+  'Testing': 'Kiểm thử',
+  'Release': 'Phát hành',
+  'Design': 'Thiết kế',
+  'Plan': 'Lập kế hoạch',
+  'Implement': 'Triển khai',
+  'Test': 'Kiểm thử',
+  'Review': 'Rà soát',
+  'Verify': 'Xác minh',
+  'Done': 'Hoàn tất',
+  'Unknown': 'Không xác định',
+  'Status: {status}': 'Trạng thái: {status}',
+  'Open project': 'Mở dự án',
+  'Use project context': 'Dùng ngữ cảnh dự án',
+  'Created: {name}': 'Đã tạo: {name}',
+  'Connection error': 'Lỗi kết nối',
+  'Studio runtime': 'Môi trường chạy Studio',
+  'Checking installation…': 'Đang kiểm tra cài đặt…',
+  'Version {version} · Embedded workers · Python {python}': 'Phiên bản {version} · Worker tích hợp · Python {python}',
+  'Workspace {name}': 'Không gian làm việc {name}',
+  'ready': 'sẵn sàng',
+  'missing': 'thiếu',
+  'found': 'đã tìm thấy',
+  'configured': 'đã cấu hình',
+  'enabled': 'đã bật',
+  'disabled': 'đã tắt',
+  'None': 'Chưa chọn',
+  'Local AI': 'AI cục bộ',
+  'Checking engine...': 'Đang kiểm tra engine…',
+  'Project:': 'Dự án:',
+  'Selected project': 'Dự án đang chọn',
+  'Clear': 'Xóa lựa chọn',
+  'Workflow': 'Quy trình',
+  'General': 'Chung',
+  'View original skill': 'Xem skill gốc',
+  'Original skill source': 'Nội dung skill gốc',
+  'Complexity': 'Độ phức tạp',
+  'Complex task': 'Tác vụ phức tạp',
+  'Cloud budget': 'Ngân sách cloud',
+  'Provider': 'Nhà cung cấp',
+  'OpenAI': 'OpenAI',
+  'OpenRouter': 'OpenRouter',
+  'Checking configuration...': 'Đang kiểm tra cấu hình…',
+  'Model identifier': 'Mã định danh mô hình',
+  'provider/model': 'provider/model',
+  'Workspace token cap': 'Giới hạn token của workspace',
+  'Workspace USD cap': 'Giới hạn USD của workspace',
+  'Input USD per million tokens': 'Giá đầu vào (USD/triệu token)',
+  'Output USD per million tokens': 'Giá đầu ra (USD/triệu token)',
+  'Use verified model rates. Reservations are local estimates and provider billing may differ.': 'Sử dụng bảng giá mô hình đã xác minh. Khoản dự trù được ước tính cục bộ và có thể khác hóa đơn của nhà cung cấp.',
+  'Save budget policy': 'Lưu chính sách ngân sách',
+  'Cloud accounting history': 'Lịch sử hạch toán cloud',
+  'Create offline quote': 'Tạo báo giá ngoại tuyến',
+  'Request live API after confirmation': 'Gửi yêu cầu API sau khi xác nhận',
+  'Prompt': 'Lời nhắc',
+  'Run task': 'Chạy tác vụ',
+  'Cancel': 'Hủy',
+  'API key: {key} | Network: {network}': 'Khóa API: {key} | Mạng: {network}',
+  'Model: {model} | Engine: {engine} | Skills: {skills}': 'Mô hình: {model} | Engine: {engine} | Skill: {skills}',
+  'Workflow Executor': 'Thực thi quy trình',
+  'Project name': 'Tên dự án',
+  'Load workflow': 'Tải quy trình',
+  'Workflow stage': 'Giai đoạn quy trình',
+  'Evidence (user supplied)': 'Bằng chứng (do người dùng cung cấp)',
+  'Approve current step': 'Phê duyệt bước hiện tại',
+  'Advance workflow': 'Chuyển bước tiếp theo',
+  'Prepare AI task': 'Chuẩn bị tác vụ AI',
+  'Unverified AI drafts': 'Bản nháp AI chưa xác minh',
+  'Draft content': 'Nội dung bản nháp',
+  'Save draft': 'Lưu bản nháp',
+  'Refresh drafts': 'Làm mới bản nháp',
+  'ASF self-test': 'Tự kiểm thử ASF',
+  'Runs only the ASF Rust test suite. Not evidence for other projects.': 'Chỉ chạy bộ kiểm thử Rust của ASF. Bằng chứng áp dụng cho ASF.',
+  'Approve offline self-test': 'Phê duyệt tự kiểm thử ngoại tuyến',
+  'Run ASF tests': 'Chạy kiểm thử ASF',
+  'Self-test result': 'Kết quả tự kiểm thử',
+  'ASF test history': 'Lịch sử kiểm thử ASF',
+  'Refresh test history': 'Làm mới lịch sử kiểm thử',
+  'Automatic development': 'Phát triển tự động',
+  'Local AI · AppContainer · Functional tests · Verified package': 'AI cục bộ · AppContainer · Kiểm thử chức năng · Gói đã xác minh',
+  'Engine project name': 'Tên dự án cho engine',
+  'Requirements plan': 'Kế hoạch yêu cầu',
+  'Analyze project requirements': 'Phân tích yêu cầu dự án',
+  'Requirements plans': 'Các kế hoạch yêu cầu',
+  'Manual build': 'Xây dựng thủ công',
+  'CSV numeric column': 'Cột số trong CSV',
+  'CSV decimal places': 'Số chữ số thập phân CSV',
+  'Refresh engine history': 'Làm mới lịch sử engine',
+  'Module plan and status': 'Kế hoạch và trạng thái module',
+  'Engine run evidence': 'Bằng chứng lần chạy engine',
+  'Published versions': 'Các phiên bản đã phát hành',
+  'Publishing and activating a version runs qualification and all enabled acceptance cases for its profile before changing the active version.': 'Khi phát hành hoặc kích hoạt phiên bản, hệ thống chạy xác minh và toàn bộ ca nghiệm thu đang bật của profile trước khi thay đổi phiên bản đang hoạt động.',
+  'Exported handoff SHA-256': 'SHA-256 của gói bàn giao đã xuất',
+  'Verify a received handoff': 'Xác minh gói bàn giao đã nhận',
+  'Local handoff folder': 'Thư mục bàn giao cục bộ',
+  'Handoff SHA-256 from the sender': 'SHA-256 gói bàn giao từ người gửi',
+  'Verify handoff': 'Xác minh gói bàn giao',
+  'Verify and save handoff': 'Xác minh và lưu gói bàn giao',
+  'Received handoffs': 'Gói bàn giao đã nhận',
+  'Integrity is checked against the saved folder SHA-256. Confirm the code with the sender to establish its source.': 'Tính toàn vẹn được kiểm tra theo SHA-256 thư mục đã lưu. Xác nhận mã với người gửi để xác lập nguồn.',
+  'Refresh received handoffs': 'Làm mới các gói bàn giao đã nhận',
+  'Show archived handoffs': 'Hiện gói bàn giao đã lưu trữ',
+  'Choose a baseline handoff to compare.': 'Chọn gói bàn giao làm mốc so sánh.',
+  'Clear baseline': 'Xóa mốc so sánh',
+  'Handoff comparison': 'So sánh gói bàn giao',
+  'Export comparison report': 'Xuất báo cáo so sánh',
+  'Saved comparison reports': 'Các báo cáo so sánh đã lưu',
+  'Refresh comparison reports': 'Làm mới báo cáo so sánh',
+  'Saved comparison report': 'Báo cáo so sánh đã lưu',
+  'Release history': 'Lịch sử phát hành',
+  'Run input and acceptance cases': 'Đầu vào chạy và ca nghiệm thu',
+  'Run in AppContainer': 'Chạy trong AppContainer',
+  'Save an acceptance case': 'Lưu một ca nghiệm thu',
+  'Input and expected output are stored in this workspace and are checked when publishing or activating a version of this profile.': 'Dữ liệu đầu vào và kỳ vọng được lưu trong workspace này, sau đó được kiểm tra khi phát hành hoặc kích hoạt phiên bản của profile.',
+  'Case name': 'Tên ca',
+  'Expected exit code': 'Mã thoát kỳ vọng',
+  'Expected standard output': 'Đầu ra chuẩn kỳ vọng',
+  'Expected error output': 'Đầu ra lỗi kỳ vọng',
+  'Save acceptance case': 'Lưu ca nghiệm thu',
+  'Preview history': 'Lịch sử chạy thử',
+  'Preview output': 'Đầu ra chạy thử',
+  'Acceptance cases': 'Ca nghiệm thu',
+  'Filter acceptance cases': 'Lọc ca nghiệm thu',
+  'Find by case name or ID': 'Tìm theo tên hoặc ID ca',
+  'Name or #12': 'Tên hoặc #12',
+  'Status': 'Trạng thái',
+  'All statuses': 'Mọi trạng thái',
+  'Enabled': 'Đang bật',
+  'Archived': 'Đã lưu trữ',
+  'Profile': 'Cấu hình',
+  'All profiles': 'Mọi cấu hình',
+  'Suite result': 'Kết quả bộ kiểm thử',
+  'All results': 'Mọi kết quả',
+  'Passed': 'Đạt',
+  'Failed': 'Thất bại',
+  'Error': 'Lỗi',
+  'Interrupted': 'Bị gián đoạn',
+  'Skipped': 'Bỏ qua',
+  'Pending': 'Đang chờ',
+  'No recorded result': 'Chưa có kết quả',
+  'Clear filters': 'Xóa bộ lọc',
+  'Use actual results as draft': 'Dùng kết quả thực tế làm bản nháp',
+  'Check the recorded results against your requirements before saving.': 'Kiểm tra kết quả đã ghi nhận với yêu cầu trước khi lưu.',
+  'Saving activates a new case with the same input and archives this case.': 'Khi lưu, ca mới có cùng đầu vào sẽ được bật và ca hiện tại được lưu trữ.',
+  'Save revised case': 'Lưu ca đã sửa',
+  'Acceptance suite history': 'Lịch sử bộ kiểm thử nghiệm thu',
+  'Showing {visible} of {total} cases': 'Đang hiển thị {visible}/{total} ca',
+  'No cases match these filters.': 'Không có ca phù hợp với bộ lọc.',
+  'No saved acceptance cases': 'Chưa có ca nghiệm thu đã lưu',
+  'Case {id} · {name} · {profile} · {state} · Origin run {run}': 'Ca {id} · {name} · {profile} · {state} · Lần chạy gốc {run}',
+  'Input and expectations': 'Đầu vào và kỳ vọng',
+  'Archive case {id}': 'Lưu trữ ca {id}',
+  'Restore case {id}': 'Khôi phục ca {id}',
+  'Revise expectations for case {id}': 'Sửa kỳ vọng của ca {id}',
+  'Revise expectations for case {id} · {name}': 'Sửa kỳ vọng của ca {id} · {name}',
+  'Latest suite result · {status} · Suite {suite} · Run {run}': 'Kết quả bộ kiểm thử gần nhất · {status} · Bộ {suite} · Lần chạy {run}',
+  'No suite result recorded': 'Chưa ghi nhận kết quả bộ kiểm thử',
+  ' · Preview {id}': ' · Chạy thử {id}',
+  'Revised from case {id}': 'Được sửa từ ca {id}',
+  ' · Manual revision': ' · Sửa thủ công',
+  ' · Release operation {id} · {comparison}': ' · Thao tác phát hành {id} · {comparison}',
+  'Recorded results incomplete': 'Kết quả ghi nhận chưa đầy đủ',
+  'Matches recorded results': 'Khớp kết quả đã ghi nhận',
+  'Differs from recorded results': 'Khác kết quả đã ghi nhận',
+  'Case results': 'Kết quả các ca',
+  'No acceptance suite runs': 'Chưa có lần chạy bộ kiểm thử nghiệm thu',
+  'Suite {suite} · Run {run} · {status}': 'Bộ {suite} · Lần chạy {run} · {status}',
+  'Suite {suite} · Run {run} · Case {id} · {status}': 'Bộ {suite} · Lần chạy {run} · Ca {id} · {status}',
+  'View suite {suite} result for case {id}': 'Xem kết quả bộ {suite} của ca {id}',
+  'Hide suite {suite} result for case {id}': 'Ẩn kết quả bộ {suite} của ca {id}',
+  'Browse suite history': 'Duyệt lịch sử bộ kiểm thử',
+  'Refresh suite history': 'Làm mới lịch sử bộ kiểm thử',
+  'Recorded suites for case {id}': 'Các bộ kiểm thử đã ghi nhận của ca {id}',
+  'Select recorded suite': 'Chọn bộ kiểm thử đã ghi nhận',
+  '{count} recorded suite result · newest first': '{count} kết quả bộ kiểm thử · mới nhất trước',
+  '{count} recorded suite results · newest first': '{count} kết quả bộ kiểm thử · mới nhất trước',
+  'Earlier · Suite {id}': 'Trước đó · Bộ {id}',
+  'Later · Suite {id}': 'Sau đó · Bộ {id}',
+  'Loading suite result…': 'Đang tải kết quả bộ kiểm thử…',
+  'Loading suite {id}…': 'Đang tải bộ {id}…',
+  'Loading suite history…': 'Đang tải lịch sử bộ kiểm thử…',
+  'Suite result identity changed. Refresh acceptance history.': 'Định danh kết quả bộ kiểm thử đã thay đổi. Hãy làm mới lịch sử nghiệm thu.',
+  'Suite history identity changed. Refresh acceptance history.': 'Định danh lịch sử bộ kiểm thử đã thay đổi. Hãy làm mới lịch sử nghiệm thu.',
+  'Exit code mismatch · Expected {expected} · Actual {actual}': 'Mã thoát không khớp · Kỳ vọng {expected} · Thực tế {actual}',
+  'Expected': 'Kỳ vọng',
+  'Actual': 'Thực tế',
+  'Exit code {value}': 'Mã thoát {value}',
+  'not recorded': 'chưa ghi nhận',
+  'Standard output': 'Đầu ra chuẩn',
+  'Error output': 'Đầu ra lỗi',
+  '{stream} first difference': 'Khác biệt đầu tiên của {stream}',
+  '{stream} · Line {line}, column {column} · Expected {expected} · Actual {actual}': '{stream} · Dòng {line}, cột {column} · Kỳ vọng {expected} · Thực tế {actual}',
+  'Actual standard output': 'Đầu ra chuẩn thực tế',
+  'Actual error output': 'Đầu ra lỗi thực tế',
+  'Not recorded': 'Chưa ghi nhận',
+  '(empty)': '(rỗng)',
+  'end of output': 'cuối đầu ra',
+  'space': 'dấu cách',
+  'Compare expectations for case {id}': 'So sánh kỳ vọng của ca {id}',
+  'Hide expectations for case {id}': 'Ẩn kỳ vọng của ca {id}',
+  'Previous case {before} · Revised case {after}': 'Ca trước {before} · Ca đã sửa {after}',
+  'Compare case {id} with ': 'So sánh ca {id} với ',
+  'Case {id}': 'Ca {id}',
+  'Earlier · Case {id}': 'Trước đó · Ca {id}',
+  'Later · Case {id}': 'Sau đó · Ca {id}',
+  'Loading comparison…': 'Đang tải đối chiếu…',
+  'Both cases have the same expectations.': 'Hai ca có cùng kỳ vọng.',
+  'Show full output': 'Hiện toàn bộ đầu ra',
+  'Show changed range': 'Hiện vùng thay đổi',
+  'Show surrounding context': 'Hiện ngữ cảnh xung quanh',
+  'One range from the first to the last difference.': 'Vùng từ khác biệt đầu tiên đến khác biệt cuối cùng.',
+  'Up to 80 characters of unchanged context on each side.': 'Tối đa 80 ký tự ngữ cảnh giữ nguyên ở mỗi bên.',
+  'Quoted text · Spaces appear as \\u0020.': 'Văn bản trong ngoặc kép · Dấu cách hiển thị dưới dạng \\u0020.',
+  'Before': 'Trước',
+  'After': 'Sau',
+  'No previews yet': 'Chưa có lần chạy thử',
+  'No published versions': 'Chưa có phiên bản phát hành',
+  'View preview {id}': 'Xem lần chạy thử {id}',
+  'Preview run {id}': 'Chạy thử lần {id}',
+  'Export run {id}': 'Xuất lần chạy {id}',
+  'Run acceptance suite for run {id}': 'Chạy bộ nghiệm thu cho lần chạy {id}',
+  'Add acceptance case for run {id}': 'Thêm ca nghiệm thu cho lần chạy {id}',
+  'Approve and build plan {id}': 'Phê duyệt và xây dựng kế hoạch {id}',
+  'Build {profile}': 'Xây dựng {profile}',
+  'First number': 'Số thứ nhất',
+  'Second number': 'Số thứ hai',
+  'Operator': 'Phép tính',
+  'Value': 'Giá trị',
+  'Unit': 'Đơn vị',
+  'Text': 'Văn bản',
+  'Mode': 'Chế độ',
+  'CSV content': 'Nội dung CSV',
+  'View results for case {id}': 'Xem kết quả của ca {id}',
+  'Hide results for case {id}': 'Ẩn kết quả của ca {id}',
+  'View source results for case {id}': 'Xem kết quả nguồn của ca {id}',
+  'Hide source results for case {id}': 'Ẩn kết quả nguồn của ca {id}',
+  'Loading case results…': 'Đang tải kết quả ca…',
+  'Archived case · Historical results only.': 'Ca đã lưu trữ · Kết quả lịch sử.',
+  'Saved expectations unavailable or changed · Historical results only.': 'Kỳ vọng đã lưu không có hoặc đã thay đổi · Kết quả lịch sử.',
+  'Original case {id} · Release operation {operation} · Historical results only.': 'Ca gốc {id} · Thao tác phát hành {operation} · Kết quả lịch sử.',
+  'Revise expectations for case {id} from this result': 'Sửa kỳ vọng của ca {id} từ kết quả này',
+  'Expected exit: {value}': 'Mã thoát kỳ vọng: {value}',
+  'Expected stdout:': 'Đầu ra chuẩn kỳ vọng:',
+  'Expected stderr:': 'Đầu ra lỗi kỳ vọng:',
+  'Suite {id} · run {run} · {status} · {passed}/{total} passed': 'Bộ {id} · lần chạy {run} · {status} · {passed}/{total} đạt',
+  'Case {id} · {name} · {status}': 'Ca {id} · {name} · {status}',
+  ' · exit {value}': ' · mã thoát {value}',
+  'passed': 'đạt',
+  'failed': 'thất bại',
+  'error': 'lỗi',
+  'interrupted': 'bị gián đoạn',
+  'skipped': 'bỏ qua',
+  'pending': 'đang chờ',
+  'running': 'đang chạy',
+  '{side} · Case {id} · {count} character in range': '{side} · Ca {id} · {count} ký tự trong vùng',
+  '{side} · Case {id} · {count} characters in range': '{side} · Ca {id} · {count} ký tự trong vùng',
+  'Before standard output': 'Đầu ra chuẩn trước sửa',
+  'Before error output': 'Đầu ra lỗi trước sửa',
+  'After standard output': 'Đầu ra chuẩn sau sửa',
+  'After error output': 'Đầu ra lỗi sau sửa',
+  'Start {start} · End (exclusive) {end}': 'Bắt đầu {start} · Kết thúc (không bao gồm) {end}',
+  'Unchanged text omitted': 'Văn bản giữ nguyên đã lược bỏ',
+  '{action} for {stream} in case {id}': '{action} của {stream} trong ca {id}',
+  'standard output': 'đầu ra chuẩn',
+  'error output': 'đầu ra lỗi',
+  '(no text in range)': '(không có ký tự trong vùng)',
+  'Expected exit code change': 'Thay đổi mã thoát kỳ vọng',
+  'Exit code · Before {before} · After {after}': 'Mã thoát · Trước {before} · Sau {after}',
+  '{stream} expectation change': 'Thay đổi kỳ vọng của {stream}',
+  '{stream} · Line {line}, column {column} · Before {before} · After {after}': '{stream} · Dòng {line}, cột {column} · Trước {before} · Sau {after}',
+  'Exit: {value}': 'Mã thoát: {value}',
+  'Stdout:': 'Đầu ra chuẩn:',
+  'Stderr:': 'Đầu ra lỗi:',
+  'Source self-test requires the development workspace and local Cargo toolchain.': 'Tự kiểm thử từ mã nguồn cần workspace phát triển và bộ công cụ Cargo cục bộ.',
+  'Approval required': 'Cần phê duyệt',
+  'Running ASF tests...': 'Đang chạy kiểm thử ASF…',
+  'Enter valid input, a case name and an expected exit code from 0 to 255.': 'Nhập đầu vào hợp lệ, tên ca và mã thoát kỳ vọng từ 0 đến 255.',
+  'Enter an expected exit code from 0 to 255.': 'Nhập mã thoát kỳ vọng từ 0 đến 255.',
+  'Saved case {id} · {name}': 'Đã lưu ca {id} · {name}',
+  'Revised case {id} · New case {newId}': 'Đã sửa ca {id} · Ca mới {newId}',
+  'Case {id} · {state}': 'Ca {id} · {state}',
+  'Running acceptance suite for run {id}…': 'Đang chạy bộ nghiệm thu cho lần chạy {id}…',
+  'Saved budget policy {id}': 'Đã lưu chính sách ngân sách {id}',
+  'Configure a workspace budget before creating a quote': 'Cấu hình ngân sách workspace trước khi tạo báo giá',
+  'Cancelling local model...': 'Đang hủy mô hình cục bộ…',
+  'Routing task...': 'Đang định tuyến tác vụ…',
+  'Create an offline quote to inspect the workspace budget.': 'Tạo báo giá ngoại tuyến để kiểm tra ngân sách workspace.',
+  'Sending approved request...': 'Đang gửi yêu cầu đã phê duyệt…',
+  'Running local model...': 'Đang chạy mô hình cục bộ…',
+  '{stage} - approval and evidence required': '{stage} - cần phê duyệt và bằng chứng',
+};
+
+let locale: Locale = 'vi';
+try {
+  const stored = localStorage.getItem(storageKey);
+  if (stored === 'en' || stored === 'vi') locale = stored;
+} catch {
+  // Storage may be unavailable in a restricted browser. The in-memory choice still works.
+}
+
+type Parameters = Record<string, string | number>;
+export function t(key: string, parameters: Parameters = {}): string {
+  const template = locale === 'vi' && Object.hasOwn(vietnamese, key) ? vietnamese[key] : key;
+  return template.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (match, name: string) =>
+    Object.hasOwn(parameters, name) ? String(parameters[name]) : match
+  );
+}
+
+interface Binding { render: () => string; last: string }
+const bindings = new WeakMap<HTMLElement, Map<string, Binding>>();
+
+function read(element: HTMLElement, property: string): string {
+  if (property === 'text') return element.textContent ?? '';
+  if (property === 'value') return (element as HTMLInputElement).value;
+  return element.getAttribute(property) ?? '';
+}
+function write(element: HTMLElement, property: string, value: string): void {
+  if (property === 'text') element.textContent = value;
+  else if (property === 'value') (element as HTMLInputElement).value = value;
+  else element.setAttribute(property, value);
+}
+function bind(element: HTMLElement, property: string, render: () => string): void {
+  let entries = bindings.get(element);
+  if (!entries) {
+    entries = new Map();
+    bindings.set(element, entries);
+    element.dataset.i18nBound = '';
+  }
+  const last = render();
+  entries.set(property, {render,last});
+  write(element,property,last);
+}
+export function bindText(element: HTMLElement, render: () => string): void {
+  bind(element,'text',render);
+}
+export function bindValue(element: HTMLInputElement | HTMLTextAreaElement, render: () => string): void {
+  bind(element,'value',render);
+}
+export function bindAriaLabel(element: HTMLElement, render: () => string): void {
+  bind(element,'aria-label',render);
+}
+function unbind(element: HTMLElement, property: string): void {
+  const entries = bindings.get(element);
+  entries?.delete(property);
+  if (!entries?.size) delete element.dataset.i18nBound;
+}
+export function rawText(element: HTMLElement, value: string): void {
+  unbind(element,'text');element.textContent=value;
+}
+export function rawValue(element: HTMLInputElement | HTMLTextAreaElement, value: string): void {
+  unbind(element,'value');element.value=value;
+}
+
+
+export function applyTranslations(): void {
+  document.documentElement.lang = locale;
+  for (const element of document.querySelectorAll<HTMLElement>('[data-i18n]')) {
+    element.textContent = t(element.dataset.i18n!);
+  }
+  for (const element of document.querySelectorAll<HTMLElement>('[data-i18n-aria-label],[data-i18n-placeholder]')) {
+    if (element.dataset.i18nAriaLabel) element.setAttribute('aria-label',t(element.dataset.i18nAriaLabel));
+    if (element.dataset.i18nPlaceholder) element.setAttribute('placeholder',t(element.dataset.i18nPlaceholder));
+  }
+  for (const element of document.querySelectorAll<HTMLElement>('[data-i18n-bound]')) {
+    const entries = bindings.get(element);
+    if (!entries) continue;
+    for (const [property,binding] of entries) {
+      // A caller may replace a status with raw worker evidence or an error.
+      // In that case retire the old UI binding and preserve the replacement.
+      if (read(element,property) !== binding.last) {
+        entries.delete(property);
+        continue;
+      }
+      binding.last = binding.render();
+      write(element,property,binding.last);
+    }
+    if (!entries.size) delete element.dataset.i18nBound;
+  }
+}
+
+export function initializeLanguage(): void {
+  const selector = document.getElementById('app-language') as HTMLSelectElement | null;
+  if (!selector) return;
+  selector.value = locale;
+  document.getElementById('app-language-control')!.hidden = false;
+  selector.addEventListener('change', () => {
+    if (selector.value !== 'vi' && selector.value !== 'en') return;
+    locale = selector.value;
+    try { localStorage.setItem(storageKey,locale); } catch { /* current session remains usable */ }
+    applyTranslations();
+  });
+  applyTranslations();
+}

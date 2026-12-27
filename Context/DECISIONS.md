@@ -24,3 +24,5 @@ M34: dùng suite ID lớn nhất trong toàn bộ lịch sử để chọn kết
 M35: truy vấn chính xác suite/case đã hiển thị; status có thể tiến triển nếu pending, mở lại lấy trạng thái mới. Chỉ chuẩn hóa actual để tính first difference; UI giữ raw, phân biệt empty và Not recorded. Không tạo liên kết revision từ kết quả suite.
 
 M36: chỉ liệt kê source có liên kết hợp lệ, bỏ preview sai phạm vi. History fetch riêng metadata; chọn result mới bằng exact suite. Lỗi truy vấn giữ pair và selection. Refresh history giữ suite đang xem, cập nhật actual khi metadata selected thay đổi. Đóng/mở trở lại latest của card.
+
+M37: mặc định vi, English tùy chọn; locale được lưu riêng theo WebView. Khóa tiếng Anh làm fallback; M38 mở rộng thông báo động/lỗi, M39 tài liệu, bộ cài và tương tác AI.
