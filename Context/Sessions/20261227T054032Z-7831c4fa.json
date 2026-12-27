@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-27T05:40:32+00:00",
+  "branch": "asf-m29",
+  "head": "533c685c24e81f2eaecb0baf23c52285f7778e00",
+  "version": "0.24.0",
+  "summary": "Implemented portable ASF context, refreshed Git and evidence fingerprints, installed scheduled task; verified stale detection and automatic refresh.",
+  "next": "Resume M29 using plan and QA evidence; keep context updated at session end.",
+  "verification": "Scheduled Task result 0; temporary untracked probe caused verify failure then scheduled refresh captured it; probe removed; baseline and snapshot verification passed.",
+  "tracked_diff_sha256": "16a5a2b1249eec699c95357a601256d4de105e42df78a25c3714f7513c64ab27"
+}

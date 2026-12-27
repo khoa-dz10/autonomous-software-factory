@@ -1,0 +1,4 @@
+# Trạng thái bàn giao khi công bố ngữ cảnh
+
+Baseline mã nguồn được nghiệm thu M28 (0.23.0-alpha, 533c685), 70 Rust tests đạt, 7 ignored theo hồ sơ. M29 (0.24.0 trên máy phát triển) vẫn đang làm, chưa commit hoặc nghiệm thu. Các sửa đổi M29 và workspace kiểm thử không nằm trong bản đồng bộ công khai. Máy mới có baseline M28 cùng toàn bộ tài liệu kế hoạch M29; để tiếp tục chính xác phần mã M29 dang dở cần truy cập hoặc chuyển workspace phát triển đó qua kênh được phép.
+Context/CURRENT_STATE.md và JSON được tạo riêng trên mỗi checkout bằng onboard/refresh. Không dùng trạng thái máy cũ như bằng chứng của máy mới. Tài liệu milestone đi kèm được sao chép từ hồ sơ dự án, bỏ liên kết hội thoại riêng và đường dẫn hồ sơ cá nhân. Mô hình, SQLite, nhật ký QA thô và installer cần chuyển riêng khi được phép.

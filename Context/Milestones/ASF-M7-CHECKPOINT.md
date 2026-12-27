@@ -1,0 +1,18 @@
+# ASF-M7 checkpoint
+
+Trạng thái: đang triển khai/kiểm thử. Kế hoạch `F:\AppDevelopment\Documentation\ASF-M7-PLAN.md`.
+
+- Repo `F:\AppDevelopment\Projects\Studio`, không reset các thay đổi M1–M7.
+- Baseline M6 binary đúng SHA-256 đã sao chép vào `Testing\ASF-M7\studio-m6.exe`; Tauri NSIS 0.2.0 được đóng gói từ binary này và lưu tại `Testing\ASF-M7\ASF-0.2.0-M6-setup.exe`. Bộ tải NSIS đã xác thực hash và cache ở `src-tauri\target\.tauri` trên F.
+- Source M7: `workspace.rs` khởi tạo/resolve workspace độc lập, `main.rs` hỗ trợ CLI/biến môi trường/fallback, `engine.rs` nhúng và stage worker Python, `core.rs` và `frontend/main.ts` hiển thị trạng thái và giới hạn source self-test, version desktop 0.3.0 và Tauri NSIS config. Thêm kiểm thử workspace và worker nhúng.
+- Session 9291 đang chạy frontend test, Rust test, desktop build và NSIS bundle sequential. Logs ở `F:\AppDevelopment\Testing\ASF-M7`. Kiểm tra kết quả trước nghiệm thu.
+- Kế tiếp tạo fixture upgrade từ M6 và fresh workspace trong Testing/ASF-M7. Test installer 0.2.0 /S /D=... ở F, đọc lịch sử M6, nâng cấp 0.3.0, đọc lại history. Dùng `studio.exe --workspace <absolute-new>` workspace rỗng, tạo project, sao chép/hardlink model và llama DLL từ M6 fixture, thử sinh và phát hành M6 CSV thực tế bằng executable đã cài. Thử rollback 0.2.0, re-upgrade 0.3.0 và uninstall, kiểm tra DB/artefact tồn tại. Không đụng dữ liệu gốc. Trước cài xác minh không có ASF Studio đăng ký (đã kiểm tra HKCU/HKLM không thấy). Sau gỡ test, không giữ đăng ký không mong muốn.
+- Lưu toàn bộ bằng chứng, hai setup EXE và gói mẫu, tạo `ASF-M7-ACCEPTANCE.md` chỉ sau khi đủ các mục. Nếu thiếu token, lưu trạng thái session/fixture cụ thể trước dừng.
+
+Cập nhật: Rust 54/54 PASS (5 ignored model), frontend PASS. Desktop build/NSIS vẫn chạy session 9291. Fixture upgrade Testing/ASF-M7/upgrade-9bd79931; fresh và install directory ghi trong fresh-workspace.txt, install-directory.txt. Đã tạo installer-acceptance.ps1, snapshot.py, provision-runtime.py, verify-release.py. Khi NSIS bản mới xong, sao chép && kiểm tra setup từ src-tauri/target/debug/bundle/nsis/Autonomous Software Factory_0.3.0_x64-setup.exe sang Testing/ASF-M7/ASF-0.3.0-M7-setup.exe, sau đó chạy real AI test và installer UIA. Chưa cài thử vào hệ thống; đăng ký HKCU ASF trước thử nghiệm không tồn tại.
+
+Installer build PASS, both setup files copied. QA initial session 51875 installed 0.2.0 and upgraded 0.3.0, then UIA could not find workspace p by ID though visible text was confirmed; corrected QA script only. Resumed session 87161, upgraded UI verified, fresh workspace initialized and project created, provisioned model/runtime on F, launching installed engine. Current test install at installed-0fbbb503 (registry 0.3.0); continue until downgrade/re-upgrade/uninstall and snapshot checks finish. Do not rerun entire installer script over this active test registration without inspecting state.
+
+Installer lifecycle PASS (installer-acceptance.json). 0.2.0 → 0.3.0 → 0.2.0 → 0.3.0 → uninstalled; registry Uninstall và manufacturer test key đều đã dọn, không còn studio.exe test. Fresh workspace source-free run1 amount/3 PASS và publish bằng embedded worker. Workspace cũ/mới bảo toàn snapshot. Real AI regression 5 đang chạy session 65378 trong regression-586ea90f. Sau đó chạy verify-release.py, viết acceptance.md và copy vào release.
+
+**M7 HOÀN THÀNH 8/8.** 54/54 Rust + 5/5 AI PASS, chu trình installer và gói độc lập PASS. Bản alpha hiện tại 0.3.0; hai bộ cài và bằng chứng trong F:\AppDevelopment\Releases\ASF-M7\ASF-0.3.0-alpha. Xem ASF-M7-ACCEPTANCE.md. Registry thử nghiệm đã dọn, không còn chạy installer/test. Sẵn sàng tiếp tục M8.

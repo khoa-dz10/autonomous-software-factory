@@ -1,0 +1,13 @@
+# Danh mục chức năng
+| Nhóm | Chức năng đã nghiệm thu theo tài liệu đến M28 |
+|---|---|
+| Quản lý | Tạo dự án, workflow, lịch sử, bản nháp, workspace độc lập |
+| AI | Local inference, cancellation, routing, cloud preview/consent, ngân sách bền vững; live cloud chưa nghiệm thu |
+| Planner | Mục tiêu tự nhiên, JSON grammar, hợp đồng profile, duyệt kế hoạch |
+| Engine | Calculator, Temperature, Text, CSV Report; module analysis/presentation, chọn cột và 0–4 chữ số thập phân; sửa có giới hạn |
+| Bảo mật | AST gate, AppContainer, Job Object, giới hạn đầu ra/thời gian, phục hồi, kiểm soát đường dẫn |
+| Knowledge | Bài học sửa lỗi, theo profile/module/precision |
+| QA | Build/qualification, preview, reusable cases, suites, release gate, giá trị thực tế/kỳ vọng, Unicode mismatch, revision history |
+| Release | Publish/activate/rollback, manifest, SHA-256, bàn giao, nhận/lưu trữ/khôi phục, so sánh và báo cáo |
+| Đang phát triển | M29 đối chiếu ca hiện tại với nhiều tổ tiên; nghiệm thu chưa xác nhận |
+Phạm vi chưa chứng minh: sinh ứng dụng tùy ý, web/desktop phức tạp, cloud live và production. Cập nhật theo mã nguồn và bằng chứng khi chức năng thay đổi.

@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-27T05:41:18+00:00",
+  "branch": "asf-m29",
+  "head": "533c685c24e81f2eaecb0baf23c52285f7778e00",
+  "version": "0.24.0",
+  "summary": "Completed onboarding command and independent-process takeover simulation. Automatic refresh runs at sign-in and every 5 minutes.",
+  "next": "Resume M29; read the current plan and existing QA records, then complete build and acceptance only when assigned.",
+  "verification": "Independent process outside workspace produced onboarding packet with eight required markers; scheduled task result 0; verify passed; no M29 source files changed.",
+  "tracked_diff_sha256": "16a5a2b1249eec699c95357a601256d4de105e42df78a25c3714f7513c64ab27"
+}

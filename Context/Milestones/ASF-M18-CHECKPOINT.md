@@ -1,0 +1,11 @@
+# ASF-M18 checkpoint — HOÀN THÀNH
+
+Studio 0.14.0 alpha Windows, đạt 8/8 tiêu chí vai trò. Repo `F:/AppDevelopment/Projects/Studio`.
+
+- Bổ sung chọn gói gốc (`Set baseline`), so sánh hai gói bàn giao (`Compare with baseline`) từ danh mục nhận (`Releases/asf-received`) hoặc lưu trữ (`Releases/asf-archived`), và xóa lựa chọn (`Clear baseline`). Studio xác minh lại SHA-256 của cả hai gói tại thời điểm đối chiếu.
+- Kiểm thử đạt đầy đủ: frontend build, targeted (`1/1`), Rust mặc định (`63/63`), mô hình AI cục bộ Qwen (`7/7`, tổng `70/70`, `STUDIO_ENABLE_CLOUD=0`).
+- QA trên bản cài riêng (`ui-acceptance.ps1` chạy lại từ đầu trong phiên PowerShell tạm thời `RemoteSigned`, mã thoát `0`, `ui-acceptance.json` `accepted: true`): kiểm chứng run 3 vs run 3 (`Identical`), run 3 vs run 6 (`Different` + `Acceptance 1/1 passed`), chặn sửa đổi `README.txt` (`Handoff SHA-256 mismatch`) và khôi phục byte gốc, so sánh chéo danh mục run 3 vs run 4 (`archived`, `temperature`), khôi phục về 6 gói/24 tệp (`archived` trống), xóa chọn gốc, gỡ sạch bản QA.
+- Đã sửa hai kiểm tra so sánh định dạng JSON (BOM/khoảng trắng giữa PowerShell 5.1 và 7) trong `ui-acceptance.ps1` (dòng 245–251) và `verify-release.py` (dòng 10–11) để so sánh nội dung JSON đã phân tích. Nội dung SQLite snapshot khớp chính xác baseline M17 (sau khi bỏ 3 byte BOM của PS 5.1). Bản người dùng M17 (`0.13.0`) tại `F:/Test/Autonomous Software Factory` được bảo toàn nguyên vẹn (`studio.exe` SHA-256 `880f99949dbeb1c27755f3817ec005de65e86b424e060a1311581b50f7938ac3`).
+- Chính sách thực thi PowerShell giữ nguyên `Undefined` (`Restricted`) trên cả 5 phạm vi. Chi phí API trả phí: `0`.
+- Bàn giao: `F:/AppDevelopment/Releases/ASF-M18/ASF-0.14.0-alpha`. Bộ cài `ASF-0.14.0-M18-setup.exe` SHA-256 `8ea867c16975f3cc9ee942f8ffaf5e5ac228a7997639dca1ec5ad082477a60fd`. Windows alpha debug chưa ký số. Bản QA định danh riêng `ASF-0.14.0-M18-QA-setup.exe` SHA-256 `1dcb3733602be7510aace2ee30509771ee97d80478f54bc5be6fc82cdd141599`.
+- Hồ sơ nghiệm thu: `F:/AppDevelopment/Documentation/ASF-M18-ACCEPTANCE.md`. Manifest, `comparison-proof.json` và 35 tệp bằng chứng nằm trong thư mục phát hành. Log tại `F:/AppDevelopment/Testing/ASF-M18`. Chưa triển khai M19.

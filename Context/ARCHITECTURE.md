@@ -1,0 +1,10 @@
+# Kiến trúc ASF
+- Tauri 2 / TypeScript / HTML CSS: frontend/main.ts, web/index.html, scripts/prepare-frontend.cjs. web/index.html còn mang dấu vết MVP; frontend build tạo dist.
+- Rust / SQLite: src-tauri/src/main.rs đăng ký IPC, quản lý dự án, workflow; workspace.rs chọn workspace theo CLI, môi trường hoặc dữ liệu ứng dụng.
+- core.rs: llama.cpp/Qwen2.5-Coder 1.5B GGUF Q4_K_M, hủy inference, hướng dẫn Superpowers và phân tuyến local/cloud.
+- cloud_budget.rs: chính sách, quote, reservation và settlement bền vững; cloud_transport.rs: HTTPS OpenAI/OpenRouter; mặc định cloud tắt.
+- engine.rs: registry bốn profile, sinh mã, AST gate, kiểm thử, sửa giới hạn, lưu bài học, artifact; engine/planner.rs: đề xuất hợp đồng có cấu trúc và duyệt.
+- scripts/asf_calculator.py, asf_profiles.py, asf_report.py: validator, runner, đóng gói Python zipapp; asf_sandbox.py: Windows AppContainer không capability, runtime staging, timeout, cleanup/recovery; process_job.rs: Job Object.
+- engine/releases.rs: kiểm định, publish/activate, active head, preview và lịch sử; releases/acceptance.rs: case, suite, gate, revision; releases/handoff.rs: xuất, nhận, SHA-256, archive, so sánh và báo cáo.
+- SQLite lưu projects, workflow events/drafts, self-test, engine runs/plans/lessons, releases/operations/heads/previews, acceptance cases/suites/results/revisions, cloud policy/quote/reservation. Dữ liệu runtime nằm ở workspace, độc lập bản cài.
+- NSIS current-user; Python 3.12+, WebView2, llama.cpp và GGUF là các phụ thuộc vận hành. Dữ liệu model và QA không cần đưa vào Git.

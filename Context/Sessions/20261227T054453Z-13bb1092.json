@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-27T05:44:53+00:00",
+  "branch": "asf-m29",
+  "head": "533c685c24e81f2eaecb0baf23c52285f7778e00",
+  "version": "0.24.0",
+  "summary": "Prepared portable milestone context copies, standalone onboarding and Windows scheduler installer for Git publication; no M29 source edits.",
+  "next": "Use published M28 baseline and M29 plan; transfer existing local M29 workspace separately if required.",
+  "verification": "78 milestone documents mirrored; private session links redacted; local context verification and clean-clone validation planned before publication.",
+  "tracked_diff_sha256": "16a5a2b1249eec699c95357a601256d4de105e42df78a25c3714f7513c64ab27"
+}

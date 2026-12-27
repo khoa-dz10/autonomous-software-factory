@@ -1,0 +1,4 @@
+# Bàn giao hiện tại
+M28 đã nghiệm thu 0.23.0-alpha, commit 533c685, 70 Rust tests đạt/0 fail/7 ignored theo manifest; SHA-256 installer đã đối chiếu. M29 (0.24.0) đang sửa mã trên asf-m29, chưa có checkpoint nghiệm thu tại thời điểm khởi tạo ngữ cảnh.
+Bước tiếp theo: đọc Documentation/ASF-M29-PLAN.md; xem trạng thái hiện tại và các log trong Testing/ASF-M29. Ba workspace chain/history/manual được chuẩn bị, chuỗi 15→16→17→18→19 có liên kết trong SQLite, quick_check và foreign_key_check chain đạt theo khảo sát. Chạy lại/hoàn tất hồi quy, build và QA bộ cài theo kế hoạch khi được giao M29. Không tự thay đổi mã M29 trong phiên triển khai ngữ cảnh.
+Đọc CURRENT_STATE.md và nhật ký SESSION_LOG.md để xác định phát triển mới hơn. Lịch sử đầy đủ: Documentation/ASF-M*-PLAN.md, ACCEPTANCE.md, CHECKPOINT.md; bằng chứng Testing/ASF-M*, Releases/ASF-M*.
