@@ -573,6 +573,7 @@ if(native){
     'No suite result recorded';
    if(latest)verdict.dataset.status=latest.status;
    row.append(title,verdict);
+   if(latest)row.append(suiteCaseDetails(input.value.trim(),latest));
    const revision=acceptance.revisions.find(entry=>entry.case_id===item.id);
    if(revision){
     const note=document.createElement('p');note.id='case-origin-'+item.id;
@@ -696,6 +697,72 @@ if(native){
   if(value===' ')return 'space';
   return JSON.stringify(value);
  }
+ function appendCaseOutput(details:HTMLElement,key:string,output:FailedCaseOutput):void{
+  if(output.expected.exit!==null&&output.actual.exit!==null&&output.expected.exit!==output.actual.exit){
+   const exit=document.createElement('p');exit.id=key+'-exit-difference';
+   exit.textContent='Exit code mismatch · Expected '+output.expected.exit+' · Actual '+output.actual.exit;
+   details.append(exit);
+  }
+  for(const stream of ['stdout','stderr'] as const){
+   const diff=output.differences[stream];
+   if(!diff)continue;
+   const summary=document.createElement('pre');summary.id=key+'-'+stream+'-difference';
+   const label=stream==='stdout'?'Standard output':'Error output';
+   summary.setAttribute('aria-label',label+' first difference');
+   summary.textContent=label+' · Line '+diff.line+', column '+diff.column+
+    ' · Expected '+describeCharacter(diff.expected)+' · Actual '+describeCharacter(diff.actual);
+   details.append(summary);
+  }
+  for(const side of ['expected','actual'] as const){
+   const group=document.createElement('div');
+   const heading=document.createElement('strong');heading.textContent=side==='expected'?'Expected':'Actual';
+   const exit=document.createElement('p');exit.id=key+'-'+side+'-exit';
+   exit.textContent='Exit code '+(output[side].exit??'not recorded');
+   group.append(heading,exit);
+   for(const stream of ['stdout','stderr'] as const){
+    const label=document.createElement('p');label.textContent=stream==='stdout'?'Standard output':'Error output';
+    const pre=document.createElement('pre');pre.id=key+'-'+side+'-'+stream;
+    pre.setAttribute('aria-label',heading.textContent+' '+label.textContent.toLowerCase());
+    const value=output[side][stream];pre.textContent=value===null?'Not recorded':value===''?'(empty)':value;
+    group.append(label,pre);
+   }
+   details.append(group);
+  }
+ }
+ interface SuiteCaseOutput extends FailedCaseOutput, LatestSuiteResult {}
+ function suiteCaseDetails(name:string,latest:LatestSuiteResult):HTMLElement{
+  const block=document.createElement('div');
+  const button=document.createElement('button');
+  const key='case-suite-result-'+latest.case_id;
+  const caption='suite '+latest.suite_id+' result for case '+latest.case_id;
+  button.id=key;button.type='button';button.textContent='View '+caption;
+  button.setAttribute('aria-expanded','false');button.setAttribute('aria-controls',key+'-details');
+  const details=document.createElement('div');details.id=key+'-details';details.hidden=true;details.className='case-output';
+  const status=document.createElement('p');status.id=key+'-status';status.setAttribute('role','status');
+  button.addEventListener('click',async()=>{
+   details.hidden=!details.hidden;
+   button.setAttribute('aria-expanded',String(!details.hidden));
+   button.textContent=(details.hidden?'View ':'Hide ')+caption;
+   if(details.hidden)return;
+
+   details.replaceChildren(status);
+   status.textContent='Loading suite result…';button.disabled=true;
+   try{
+    const output=await api.invoke<SuiteCaseOutput>('engine_suite_case_details',{name,suiteId:latest.suite_id,caseId:latest.case_id});
+    if(!details.isConnected||input.value.trim()!==name)return;
+    if(output.suite_id!==latest.suite_id||output.case_id!==latest.case_id||output.run_id!==latest.run_id){
+     throw new Error('Suite result identity changed. Refresh acceptance history.');
+    }
+    status.textContent='Suite '+output.suite_id+' · Run '+output.run_id+' · Case '+output.case_id+' · '+suiteResultLabels[output.status]+
+     (output.preview_id===null?'':' · Preview '+output.preview_id)+(output.reason?' · '+output.reason:'');
+    appendCaseOutput(details,key,output);
+   }catch(error){
+    if(details.isConnected&&input.value.trim()===name)status.textContent=String(error);
+   }finally{button.disabled=false;}
+  });
+  block.append(button,details);
+  return block;
+ }
  function failedCaseDetails(name:string,operationId:number,caseId:number,replacementId?:number):HTMLElement{
   const block=document.createElement('div');
   const button=document.createElement('button');
@@ -716,36 +783,7 @@ if(native){
    button.disabled=true;status.textContent='Loading case results…';
    try{
     const output=await api.invoke<FailedCaseOutput>('engine_release_case_details',{name,operationId,caseId});
-    if(output.expected.exit!==null&&output.actual.exit!==null&&output.expected.exit!==output.actual.exit){
-     const exit=document.createElement('p');exit.id=key+'-exit-difference';
-     exit.textContent='Exit code mismatch · Expected '+output.expected.exit+' · Actual '+output.actual.exit;
-     details.append(exit);
-    }
-    for(const stream of ['stdout','stderr'] as const){
-     const diff=output.differences[stream];
-     if(!diff)continue;
-     const summary=document.createElement('pre');summary.id=key+'-'+stream+'-difference';
-     const label=stream==='stdout'?'Standard output':'Error output';
-     summary.setAttribute('aria-label',label+' first difference');
-     summary.textContent=label+' · Line '+diff.line+', column '+diff.column+
-      ' · Expected '+describeCharacter(diff.expected)+' · Actual '+describeCharacter(diff.actual);
-     details.append(summary);
-    }
-    for(const side of ['expected','actual'] as const){
-     const group=document.createElement('div');
-     const heading=document.createElement('strong');heading.textContent=side==='expected'?'Expected':'Actual';
-     const exit=document.createElement('p');exit.id=key+'-'+side+'-exit';
-     exit.textContent='Exit code '+(output[side].exit??'not recorded');
-     group.append(heading,exit);
-     for(const stream of ['stdout','stderr'] as const){
-      const label=document.createElement('p');label.textContent=stream==='stdout'?'Standard output':'Error output';
-      const pre=document.createElement('pre');pre.id=key+'-'+side+'-'+stream;
-      pre.setAttribute('aria-label',heading.textContent+' '+label.textContent.toLowerCase());
-      const value=output[side][stream];pre.textContent=value===null?'Not recorded':value===''?'(empty)':value;
-      group.append(label,pre);
-     }
-     details.append(group);
-    }
+    appendCaseOutput(details,key,output);
     const item=acceptance.cases.find(candidate=>candidate.id===caseId);
     if(replacementId!==undefined){
      status.textContent='Original case '+caseId+' · Release operation '+operationId+' · Historical results only.';

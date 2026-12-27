@@ -376,7 +376,9 @@ fn suite_details(connection: &Connection, id: i64) -> Result<Value, String> {
          FROM engine_acceptance_results r
          JOIN engine_acceptance_suites s ON s.id=r.suite_id
          JOIN engine_acceptance_cases c ON c.id=r.case_id AND c.project=s.project AND c.profile=s.profile
-         LEFT JOIN engine_previews p ON p.id=r.preview_id WHERE r.suite_id=?1 ORDER BY r.case_id"
+         LEFT JOIN engine_previews p ON p.id=r.preview_id AND p.project=s.project
+             AND p.profile=s.profile AND p.run_id=s.run_id AND p.sha256=s.sha256
+         WHERE r.suite_id=?1 ORDER BY r.case_id"
     ).map_err(error)?;
     let rows=statement.query_map([id],|r|Ok((r.get::<_,i64>(0)?,r.get::<_,String>(1)?,r.get::<_,Option<i64>>(2)?,
         r.get::<_,String>(3)?,r.get::<_,Option<String>>(4)?,r.get::<_,Option<String>>(5)?))).map_err(error)?;
@@ -428,6 +430,45 @@ pub fn run_suite(database: &Path, workspace: &Path, name: &str, run_id: i64) -> 
     tx.execute("UPDATE engine_acceptance_suites SET status=?1 WHERE id=?2",params![status,id]).map_err(error)?;
     tx.commit().map_err(error)?;
     suite_details(&connection,id)
+}
+
+/// Read the exact recorded suite/case result, including archived cases and old suites.
+pub fn suite_case_details(database: &Path, name: &str, suite_id: i64, case_id: i64) -> Result<Value, String> {
+    let connection = Connection::open_with_flags(database, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(error)?;
+    let project = project_name(&connection, name)?;
+    let (run_id, status, reason, preview_id, raw, expected_exit, expected_stdout, expected_stderr) =
+        connection.query_row(
+            "SELECT s.run_id,r.status,r.reason,r.preview_id,p.evidence,
+                    c.expected_exit,c.expected_stdout,c.expected_stderr
+             FROM engine_acceptance_results r
+             JOIN engine_acceptance_suites s ON s.id=r.suite_id
+             JOIN engine_acceptance_cases c ON c.id=r.case_id AND c.project=s.project AND c.profile=s.profile
+             JOIN engine_releases e ON e.run_id=s.run_id AND e.project=s.project AND e.profile=s.profile AND e.sha256=s.sha256
+             LEFT JOIN engine_previews p ON p.id=r.preview_id AND p.project=s.project
+                 AND p.profile=s.profile AND p.run_id=s.run_id AND p.sha256=s.sha256
+             WHERE s.project=?1 AND s.id=?2 AND c.id=?3",
+            params![project,suite_id,case_id], |row| Ok((
+                row.get::<_,i64>(0)?,row.get::<_,String>(1)?,row.get::<_,Option<String>>(2)?,
+                row.get::<_,Option<i64>>(3)?,row.get::<_,Option<String>>(4)?,
+                row.get::<_,i64>(5)?,row.get::<_,String>(6)?,row.get::<_,String>(7)?
+            ))
+        ).optional().map_err(error)?.ok_or("Acceptance suite result not found in this project")?;
+    if preview_id.is_some() && raw.is_none() {
+        return Err("Recorded suite preview does not match the suite identity".into());
+    }
+    let actual: Value = raw.map(|raw| serde_json::from_str(&raw)).transpose()
+        .map_err(error)?.unwrap_or(Value::Null);
+    Ok(json!({
+        "suite_id":suite_id,"case_id":case_id,"run_id":run_id,
+        "status":status,"reason":reason,"preview_id":preview_id,
+        "expected":{"exit":expected_exit,"stdout":expected_stdout,"stderr":expected_stderr},
+        "actual":{"exit":actual["exit"].as_i64(),"stdout":actual["stdout"].as_str(),"stderr":actual["stderr"].as_str()},
+        "differences":{
+            "stdout":first_difference(Some(&expected_stdout),actual["stdout"].as_str()),
+            "stderr":first_difference(Some(&expected_stderr),actual["stderr"].as_str())
+        }
+    }))
 }
 
 /// Compare only a recorded ancestor, even if an unrelated case shares the same name and input.

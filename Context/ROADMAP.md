@@ -18,4 +18,6 @@ M32: Studio 0.27.0, vị trí vùng thay đổi, xem ngữ cảnh giới hạn v
 
 M33: Studio 0.28.0, tìm theo tên/ID và lọc trạng thái/profile Acceptance cases. QA cục bộ, CI và bộ cài Windows đạt; công bố tag asf-m33-v0.28.0. Xem Milestones/ASF-M33-ACCEPTANCE.md.
 
-M34: Studio 0.29.0, kết quả suite mới nhất cho từng ca và bộ lọc theo kết quả. QA cục bộ, CI và bộ cài Windows đạt; công bố tag asf-m34-v0.29.0. M35 chưa xác lập. Xem Milestones/ASF-M34-ACCEPTANCE.md.
+M34: Studio 0.29.0, kết quả suite mới nhất cho từng ca và bộ lọc theo kết quả. QA cục bộ, CI và bộ cài Windows đạt; công bố tag asf-m34-v0.29.0. Xem Milestones/ASF-M34-ACCEPTANCE.md.
+
+M35 đang phát triển: Studio 0.30.0, mở trực tiếp chi tiết kết quả suite của ca. Xem Milestones/ASF-M35-PLAN.md.
