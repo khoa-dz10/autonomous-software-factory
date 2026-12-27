@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-27T10:33:14+00:00",
+  "branch": "asf-m30",
+  "head": "18e7ac94c13c2e97a0579e753901e82f946094fb",
+  "version": "0.25.0",
+  "summary": "M30 0.25.0-alpha đủ điều kiện phát hành Windows x64. Đã push mã nguồn 18e7ac9 lên main và asf-m30. Hoàn thành CI và thử bộ cài NSIS với định danh QA riêng. Hồ sơ nghiệm thu gồm đối chiếu payload, gỡ QA và kiểm tra bản có sẵn. Bộ cài chưa ký số.",
+  "next": "Đối chiếu tag asf-m30-v0.25.0 và SHA-256 trong release-manifest.json với tài sản GitHub Release. Đọc bàn giao và checkpoint M30. M31 chưa xác lập. Giữ riêng các thư mục M1 và nhật ký tiếp quản có trước.",
+  "verification": "CI 52093061344 trên 18e7ac9 đạt 2 job, Rust cục bộ và CI 72 đạt, 0 lỗi, 7 bỏ qua. npm test, Edge IPC giả lập, NSIS release, CRC và byte của studio.exe sau cài khớp trong hai bundle. QA đã cài mở 4 workspace hai lượt, Unicode, điều hướng, restart, SQLite SHA-256, integrity và FK đạt. Gỡ QA và đối chiếu đăng ký và hash bản cũ đạt. Chẩn đoán style/lint còn ghi trong acceptance.",
+  "tracked_diff_sha256": "b9922c72a254664d4be6ff6e89e59306cac55919f63d6ee6e5dac17c186d6b7a"
+}

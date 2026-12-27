@@ -7,3 +7,6 @@ M29 cần nhiều lần bấm Earlier để tìm ca cũ. Với Studio 0.25.0-alp
 - Kết quả đúng cho Unicode, đầu ra rỗng, mã thoát và cặp trùng kỳ vọng 15/20. Ca chỉ có một tiền nhiệm dùng giao diện gọn M29. Cô lập khi đổi dự án.
 - Khi truy vấn lỗi, trả lựa chọn về cặp hiển thị và cho thử lại. Chặn thao tác chồng nhau khi đang tải.
 - npm test, Rust mặc định và desktop Windows trên bản sao history/manual/chain/equal qua hai lượt khởi động. Kiểm tra SHA-256 SQLite, integrity_check và foreign_key_check. Ghi nhận riêng thử nghiệm mô phỏng lỗi.
+
+## Điều kiện phát hành Windows
+Tiếp tục theo yêu cầu phát hành M30. Chạy lại frontend và Rust trên commit đã push, xác nhận hai job CI đạt. Build NSIS release x64, đối chiếu version, chữ ký và SHA-256. Cài với định danh QA riêng, so khớp chương trình thực tế trong gói chuẩn, kiểm tra bốn workspace qua hai lần mở, gỡ QA và đối chiếu bản cài hiện có. Chỉ công bố bản alpha sau khi đạt các bước trên. Ghi lại commit, tag, manifest và kết quả trong bàn giao.
