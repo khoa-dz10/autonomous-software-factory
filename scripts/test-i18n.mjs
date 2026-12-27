@@ -41,6 +41,15 @@ assert.equal(field.value,'None');
 assert.equal(document.documentElement.lang,'vi');
 stored.set('asf.studio.locale','invalid');
 assert.equal((await load()).t('Create scaffold'),'Tạo bộ khung');
+// A raw result removes the marker. The next status must rejoin live updates.
+m.bindText(raw,()=>m.t('Language'));
+m.bindValue(field,()=>m.t('Language'));
+assert.equal(raw.textContent,'Ngôn ngữ');
+assert.equal(field.value,'Ngôn ngữ');
+selector.value='en';
+selector.listeners.change();
+assert.equal(raw.textContent,'Language');
+assert.equal(field.value,'Language');
 globalThis.localStorage={getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}};
 const restricted=await load();restricted.initializeLanguage();
 assert.equal(selector.value,'vi');selector.value='en';selector.listeners.change();

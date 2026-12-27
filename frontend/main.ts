@@ -4,15 +4,54 @@ const native = (window as unknown as { __TAURI__?: { core: { invoke<T>(command: 
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 initializeLanguage();
 const uiText=(element:HTMLElement,key:string,parameters:Record<string,string|number>={})=>bindText(element,()=>t(key,parameters));
+const knownErrors = new Set([
+ 'Token cap must be 512–100000',
+ 'Local engine unavailable',
+ 'Workflow changed; reload task',
+ 'Workflow skill unavailable',
+ 'Invalid project',
+ 'Invalid project name',
+ 'Invalid workspace',
+ 'Project not found',
+ 'Project goal is required',
+ 'Test approval required',
+ 'Approval and bounded evidence required',
+ 'Invalid AI draft',
+ 'Local model unavailable',
+ 'Inference cancelled or timed out',
+ 'Invalid prompt length',
+ 'Invalid model identifier',
+ 'Empty model response',
+ 'Cloud quote expired',
+ 'Cloud quote already used',
+ 'Cloud quote changed; create a new quote',
+ 'Explicit cloud approval required',
+ 'Explicit plan approval required',
+ 'Explicit budget approval required',
+ 'Save a budget policy for this exact provider/model',
+ 'Enter a positive USD amount with at most six decimal places',
+ 'Suite result identity changed. Refresh acceptance history.',
+ 'Suite history identity changed. Refresh acceptance history.',
+]);
+function errorMessage(error: unknown): string {
+ const message = error instanceof Error ? error.message : String(error);
+ if (!knownErrors.has(message)) return String(error);
+ return error instanceof Error ? t('Error: {message}', {message:t(message)}) : t(message);
+}
+
+function showError(element: HTMLElement, error: unknown): void {
+ bindText(element, () => errorMessage(error));
+}
+
 function uiOption(key:string,value:string,parameters:Record<string,string|number>={}):HTMLOptionElement{
  const option=new Option('',value);uiText(option,key,parameters);return option;
 }
 
 async function load(): Promise<void> {
  const projects: Project[] = native ? await native.invoke<Project[]>('list_projects') : await fetch('/api/projects').then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json();}); const root = byId('projects'); root.replaceChildren();
- for (const p of projects) { const card=document.createElement('article'); const h=document.createElement('h3'); h.textContent=p.name; const goal=document.createElement('p'); goal.textContent=p.goal; const stages=document.createElement('ol'); for(const stage of p.stages){const li=document.createElement('li');uiText(li,stage);stages.append(li);} const state=document.createElement('p');bindText(state,()=>t('Status: {status}',{status:t(['Design','Plan','Implement','Test','Review','Verify','Done'][p.stage]??'Unknown')}));card.append(h,goal,state,stages);if(native){const open=document.createElement('button');open.type='button';uiText(open,'Open project');open.addEventListener('click',()=>{const field=byId<HTMLInputElement>('wf-project');field.value=p.name;field.dispatchEvent(new Event('input'));byId<HTMLButtonElement>('wf-load').click();const engineField=byId<HTMLInputElement>('engine-project');if(engineField){engineField.value=p.name;engineField.dispatchEvent(new Event('input'));byId<HTMLButtonElement>('engine-refresh').click();}});card.append(open);const b=document.createElement('button');b.type='button';uiText(b,'Use project context');b.addEventListener('click',async()=>{try{const ctx=await native.invoke<Project>('project_context',{name:p.name});byId('ai-context').textContent=JSON.stringify(ctx);rawValue(byId<HTMLInputElement>('ai-context-name'),ctx.name);}catch(e){byId('status').textContent=String(e);}});card.append(b);}root.append(card); }
+ for (const p of projects) { const card=document.createElement('article'); const h=document.createElement('h3'); h.textContent=p.name; const goal=document.createElement('p'); goal.textContent=p.goal; const stages=document.createElement('ol'); for(const stage of p.stages){const li=document.createElement('li');uiText(li,stage);stages.append(li);} const state=document.createElement('p');bindText(state,()=>t('Status: {status}',{status:t(['Design','Plan','Implement','Test','Review','Verify','Done'][p.stage]??'Unknown')}));card.append(h,goal,state,stages);if(native){const open=document.createElement('button');open.type='button';uiText(open,'Open project');open.addEventListener('click',()=>{const field=byId<HTMLInputElement>('wf-project');field.value=p.name;field.dispatchEvent(new Event('input'));byId<HTMLButtonElement>('wf-load').click();const engineField=byId<HTMLInputElement>('engine-project');if(engineField){engineField.value=p.name;engineField.dispatchEvent(new Event('input'));byId<HTMLButtonElement>('engine-refresh').click();}});card.append(open);const b=document.createElement('button');b.type='button';uiText(b,'Use project context');b.addEventListener('click',async()=>{try{const ctx=await native.invoke<Project>('project_context',{name:p.name});byId('ai-context').textContent=JSON.stringify(ctx);rawValue(byId<HTMLInputElement>('ai-context-name'),ctx.name);}catch(e){showError(byId('status'),e);}});card.append(b);}root.append(card); }
 }
-byId<HTMLFormElement>('form').addEventListener('submit',async event=>{event.preventDefault();const status=byId('status');try{if(native){const p=await native.invoke<Project>('create_project',{name:byId<HTMLInputElement>('name').value,goal:byId<HTMLTextAreaElement>('goal').value});uiText(status,'Created: {name}',{name:p.name});byId<HTMLFormElement>('form').reset();await load();return;}const response=await fetch('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:byId<HTMLInputElement>('name').value,goal:byId<HTMLTextAreaElement>('goal').value})});const data=await response.json();if(response.ok)uiText(status,'Created: {name}',{name:data.name});else rawText(status,data.error);if(response.ok){byId<HTMLFormElement>('form').reset();await load();}}catch(error){rawText(status,String(error));}});
+byId<HTMLFormElement>('form').addEventListener('submit',async event=>{event.preventDefault();const status=byId('status');try{if(native){const p=await native.invoke<Project>('create_project',{name:byId<HTMLInputElement>('name').value,goal:byId<HTMLTextAreaElement>('goal').value});uiText(status,'Created: {name}',{name:p.name});byId<HTMLFormElement>('form').reset();await load();return;}const response=await fetch('/api/projects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:byId<HTMLInputElement>('name').value,goal:byId<HTMLTextAreaElement>('goal').value})});const data=await response.json();if(response.ok)uiText(status,'Created: {name}',{name:data.name});else showError(status,data.error);if(response.ok){byId<HTMLFormElement>('form').reset();await load();}}catch(error){showError(status,error);}});
 load().catch(()=>{uiText(byId('status'),'Connection error');});
 
 interface CoreStatus { model_ready:boolean; engine_ready:boolean; skills_ready:boolean }
@@ -29,7 +68,7 @@ if(native){
    sourceTest.disabled=true;
    bindValue(byId<HTMLTextAreaElement>('self-test-result'),()=>t('Source self-test requires the development workspace and local Cargo toolchain.'));
   }
- }).catch(error=>{rawText(byId('installation-status'),String(error));});
+ }).catch(error=>{showError(byId('installation-status'),error);});
 }
 interface CloudPolicy {
  id:number;provider:string;model:string;token_cap:number;usd_cap_micros:number;
@@ -59,7 +98,7 @@ if(native){
   try{
    const status=await api.invoke<{key_configured:boolean;network_enabled:boolean}>('cloud_status',{provider:provider.value});
    bindText(byId('cloud-status'),()=>t('API key: {key} | Network: {network}',{key:t(status.key_configured?'configured':'missing'),network:t(status.network_enabled?'enabled':'disabled')}));
-  }catch(e){rawText(byId('cloud-status'),String(e));}
+  }catch(e){showError(byId('cloud-status'),e);}
  }
  async function readBudget(hydrate=false):Promise<void>{
   try{
@@ -70,11 +109,18 @@ if(native){
     field('cloud-cap').value=String(policy.token_cap);field('cloud-usd-cap').value=usd(policy.usd_cap_micros);
     field('cloud-input-rate').value=usd(policy.input_rate_micros);field('cloud-output-rate').value=usd(policy.output_rate_micros);
    }
-   byId('cloud-budget-status').textContent=policy
-    ? 'Policy '+policy.id+' · '+policy.provider+'/'+policy.model+' · Accounted USD '+usd(state.used_micros)+' / '+usd(policy.usd_cap_micros)+' · Tokens '+state.used_tokens+' / '+policy.token_cap
-    : 'Configure a workspace budget before creating a quote';
-   byId('cloud-history').textContent=state.history.map(row=>'Quote '+row.quote_id+' · '+row.provider+'/'+row.model+' · '+row.status+' · USD '+usd(row.accounted_micros)+' · '+row.accounted_tokens+' tokens').join('\n');
-  }catch(e){byId('cloud-budget-status').textContent=String(e);}
+   bindText(byId('cloud-budget-status'),()=>policy
+    ? t('Policy {id} · {model} · Accounted USD {used} / {cap} · Tokens {tokens} / {limit}',{
+       id:policy.id,model:policy.provider+'/'+policy.model,used:usd(state.used_micros),
+       cap:usd(policy.usd_cap_micros),tokens:state.used_tokens,limit:policy.token_cap
+      })
+    : t('Configure a workspace budget before creating a quote'));
+   bindText(byId('cloud-history'),()=>state.history.map(row=>
+    t('Quote {id} · {model} · {status} · USD {amount} · {tokens} tokens',{
+     id:row.quote_id,model:row.provider+'/'+row.model,status:t(row.status),
+     amount:usd(row.accounted_micros),tokens:row.accounted_tokens
+    })).join('\n'));
+  }catch(e){showError(byId('cloud-budget-status'),e);}
  }
  provider.addEventListener('change',()=>void refreshCloud());
  void readBudget(true).then(refreshCloud);
@@ -88,56 +134,59 @@ if(native){
     provider:provider.value,model:model.value.trim(),token_cap:tokenCap,usd_cap:field('cloud-usd-cap').value.trim(),
     input_rate:field('cloud-input-rate').value.trim(),output_rate:field('cloud-output-rate').value.trim(),approved:true
    }});
-   message.textContent='Saved budget policy '+saved.id;
+   uiText(message,'Saved budget policy {id}',{id:saved.id});
    await readBudget();
-  }catch(e){message.textContent=String(e);}
+  }catch(e){showError(message,e);}
   finally{saveBudget.disabled=false;}
  });
  byId('skill-view').addEventListener('click',async()=>{
   const phase=byId<HTMLSelectElement>('ai-phase').value;
   const view=byId<HTMLTextAreaElement>('skill-source');view.hidden=false;
-  try{view.value=phase?await api.invoke<string>('workflow_source',{phase}):'Select a workflow first';}
-  catch(e){view.value=String(e);}
+  try{if(phase)rawValue(view,await api.invoke<string>('workflow_source',{phase}));else bindValue(view,()=>t('Select a workflow first'));}
+  catch(e){bindValue(view,()=>errorMessage(e));}
  });
  byId('ai-phase').addEventListener('change',()=>{byId('skill-source').hidden=true;byId<HTMLTextAreaElement>('skill-source').value='';});
  byId('ai-clear').addEventListener('click',()=>{byId('ai-context').textContent='';bindValue(field('ai-context-name'),()=>t('None'));});
- cancel.addEventListener('click',async()=>{cancel.disabled=true;output.textContent='Cancelling local model...';try{await api.invoke('cancel_infer');}catch(e){output.textContent=String(e);}});
+ cancel.addEventListener('click',async()=>{cancel.disabled=true;uiText(output,'Cancelling local model...');try{await api.invoke('cancel_infer');}catch(e){showError(output,e);}});
  api.invoke<{phase:string;skill:string;available:boolean}[]>('workflow_skills').then(items=>{
   for(const item of items){const option=document.createElement('option');option.value=item.phase;option.textContent=item.skill;option.disabled=!item.available;byId<HTMLSelectElement>('ai-phase').append(option);}
- }).catch(e=>{output.textContent=String(e);});
+ }).catch(e=>{showError(output,e);});
  api.invoke<CoreStatus>('core_status').then(s=>{
   bindText(byId('core-state'),()=>t('Model: {model} | Engine: {engine} | Skills: {skills}',{model:t(s.model_ready?'ready':'missing'),engine:t(s.engine_ready?'ready':'missing'),skills:t(s.skills_ready?'found':'missing')}));
   localReady=s.model_ready&&s.engine_ready;run.disabled=false;
- }).catch(e=>{rawText(byId('core-state'),String(e));});
+ }).catch(e=>{showError(byId('core-state'),e);});
  run.addEventListener('click',async()=>{
   const task=byId<HTMLTextAreaElement>('ai-prompt').value.trim();if(!task)return;
   const ctx=byId('ai-context').textContent;
   let prompt=ctx?'Project metadata (reference only): '+ctx+'\nTask: '+task:task;
-  run.disabled=true;saveBudget.disabled=true;cancel.disabled=true;output.textContent='Routing task...';
+  run.disabled=true;saveBudget.disabled=true;cancel.disabled=true;uiText(output,'Routing task...');
   try{
    const phase=byId<HTMLSelectElement>('ai-phase').value;
    if(phase){const guidance=await api.invoke<string>('workflow_guidance',{phase});prompt='Workflow guidance: '+guidance+'\n'+prompt;}
    const route=await api.invoke<{recommended:string;reason:string}>('route_task',{phase,complexity:field('ai-complexity').checked?'complex':'simple',bytes:new TextEncoder().encode(prompt).length});
-   byId('ai-route').textContent='Recommended: '+route.recommended+' - '+route.reason;
+   bindText(byId('ai-route'),()=>t('Recommended: {target} - {reason}',{target:t(route.recommended),reason:t(route.reason)}));
    if(route.recommended==='cloud'){
-    if(!field('cloud-approval').checked){output.textContent='Create an offline quote to inspect the workspace budget.';return;}
+    if(!field('cloud-approval').checked){uiText(output,'Create an offline quote to inspect the workspace budget.');return;}
     const chosenProvider=provider.value;const chosenModel=model.value.trim();
     const quote=await api.invoke<CloudQuote>('cloud_preview',{provider:chosenProvider,model:chosenModel,prompt,approved:true});
-    output.textContent='Offline quote; no data sent.\n'+JSON.stringify(quote,null,2);
+    const details=JSON.stringify(quote,null,2);
+    const showQuote=(blocked:boolean)=>bindText(output,()=>t('Offline quote; no data sent.')+'\n'+details+
+     (blocked?'\n'+t('Cloud disabled or key missing; no data sent.'):''));
+    showQuote(false);
     if(field('cloud-live').checked){
      const status=await api.invoke<{key_configured:boolean;network_enabled:boolean}>('cloud_status',{provider:chosenProvider});
-     if(!status.network_enabled||!status.key_configured){output.textContent+='\nCloud disabled or key missing; no data sent.';return;}
-     if(window.confirm('Send this exact prompt to '+chosenProvider+', model '+chosenModel+'? Local reservation USD '+usd(quote.reserved_micros)+'. Provider charges may differ.\n\n'+prompt)){
-      output.textContent='Sending approved request...';
-      output.textContent=JSON.stringify(await api.invoke('cloud_send',{quoteId:quote.quote_id,provider:chosenProvider,model:chosenModel,prompt,approved:true}),null,2);
+     if(!status.network_enabled||!status.key_configured){showQuote(true);return;}
+     if(window.confirm(t('Send this exact prompt to {provider}, model {model}? Local reservation USD {amount}. Provider charges may differ.',{provider:chosenProvider,model:chosenModel,amount:usd(quote.reserved_micros)})+'\n\n'+prompt)){
+      uiText(output,'Sending approved request...');
+      rawText(output,JSON.stringify(await api.invoke('cloud_send',{quoteId:quote.quote_id,provider:chosenProvider,model:chosenModel,prompt,approved:true}),null,2));
      }
     }
     return;
    }
    if(!localReady)throw new Error('Local engine unavailable');
-   cancel.disabled=false;output.textContent='Running local model...';
-   output.textContent=await api.invoke<string>('local_infer',{prompt});
-  }catch(e){output.textContent=String(e);}
+   cancel.disabled=false;uiText(output,'Running local model...');
+   rawText(output,await api.invoke<string>('local_infer',{prompt}));
+  }catch(e){showError(output,e);}
   finally{
    field('cloud-live').checked=false;field('cloud-approval').checked=false;
    run.disabled=false;saveBudget.disabled=false;cancel.disabled=true;await readBudget();
@@ -163,22 +212,22 @@ if(native){
  const api=native; const panel=document.createElement('section');panel.innerHTML='<h2><span data-i18n="Workflow Executor">Workflow Executor</span></h2><label for="wf-project"><span data-i18n="Project name">Project name</span></label><input id="wf-project"><button id="wf-load" type="button"><span data-i18n="Load workflow">Load workflow</span></button><input id="wf-stage" aria-label="Workflow stage" data-i18n-aria-label="Workflow stage" readonly><label for="wf-evidence"><span data-i18n="Evidence (user supplied)">Evidence (user supplied)</span></label><textarea id="wf-evidence" maxlength="2000"></textarea><label><input id="wf-approve" type="checkbox"> <span data-i18n="Approve current step">Approve current step</span></label><button id="wf-next" type="button" disabled><span data-i18n="Advance workflow">Advance workflow</span></button><button id="wf-prepare" type="button"><span data-i18n="Prepare AI task">Prepare AI task</span></button><p id="wf-task-status" role="status"></p><h3><span data-i18n="Unverified AI drafts">Unverified AI drafts</span></h3><textarea id="wf-draft" aria-label="Draft content" data-i18n-aria-label="Draft content" maxlength="16000"></textarea><button id="wf-save-draft" type="button"><span data-i18n="Save draft">Save draft</span></button><button id="wf-list-drafts" type="button"><span data-i18n="Refresh drafts">Refresh drafts</span></button><pre id="wf-drafts" style="white-space:pre-wrap"></pre><pre id="wf-history" style="white-space:pre-wrap"></pre>';byId('projects').after(panel);
  const names=['Design','Plan','Implement','Test','Review','Verify','Done'];let active:{project:string;stage:number}|null=null;const next=byId<HTMLButtonElement>('wf-next');const loadButton=byId<HTMLButtonElement>('wf-load');const input=byId<HTMLInputElement>('wf-project');const evidence=byId<HTMLTextAreaElement>('wf-evidence');const approve=byId<HTMLInputElement>('wf-approve');
  const refresh=async(name:string)=>{active=null;byId<HTMLTextAreaElement>("wf-draft").value="";byId("wf-drafts").textContent="";next.disabled=true;const h=await api.invoke<{project:string;stage:number;events:unknown[]}>('workflow_history',{name});active=h;input.value=h.project;bindValue(byId<HTMLInputElement>('wf-stage'),()=>t(names[h.stage]??'Unknown'));byId('wf-history').textContent=JSON.stringify(h.events,null,2);next.disabled=h.stage>=6;};
- byId('wf-prepare').addEventListener('click',async()=>{const snapshot=active;if(!snapshot)return;const status=byId('wf-task-status');try{const task=await api.invoke<{phase:string;guidance:string;route:{recommended:string}}>('workflow_task',{stage:snapshot.stage});const ctx=await api.invoke<Project>('project_context',{name:snapshot.project});if(active!==snapshot)throw new Error('Workflow changed; reload task');byId('ai-context').textContent=JSON.stringify(ctx);rawValue(byId<HTMLInputElement>('ai-context-name'),ctx.name);const phase=byId<HTMLSelectElement>('ai-phase');phase.value=task.phase;if(phase.value!==task.phase)throw new Error('Workflow skill unavailable');phase.dispatchEvent(new Event('change'));byId<HTMLTextAreaElement>('ai-prompt').value=task.guidance;status.textContent='Prepared '+task.phase+'; recommended '+task.route.recommended+'. Review task before running.';}catch(e){rawText(status,String(e));}});
+ byId('wf-prepare').addEventListener('click',async()=>{const snapshot=active;if(!snapshot)return;const status=byId('wf-task-status');try{const task=await api.invoke<{phase:string;guidance:string;route:{recommended:string}}>('workflow_task',{stage:snapshot.stage});const ctx=await api.invoke<Project>('project_context',{name:snapshot.project});if(active!==snapshot)throw new Error('Workflow changed; reload task');byId('ai-context').textContent=JSON.stringify(ctx);rawValue(byId<HTMLInputElement>('ai-context-name'),ctx.name);const phase=byId<HTMLSelectElement>('ai-phase');phase.value=task.phase;if(phase.value!==task.phase)throw new Error('Workflow skill unavailable');phase.dispatchEvent(new Event('change'));byId<HTMLTextAreaElement>('ai-prompt').value=task.guidance;bindText(status,()=>t('Prepared {phase}; recommended {target}. Review task before running.',{phase:task.phase,target:t(task.route.recommended)}));}catch(e){showError(status,e);}});
  const draft=byId<HTMLTextAreaElement>('wf-draft');const drafts=byId('wf-drafts');
- const listDrafts=async()=>{const snapshot=active;if(!snapshot)return;try{const data=await api.invoke('workflow_list_drafts',{name:snapshot.project});if(active===snapshot)drafts.textContent=JSON.stringify(data,null,2);}catch(e){if(active===snapshot)drafts.textContent=String(e);}};
+ const listDrafts=async()=>{const snapshot=active;if(!snapshot)return;try{const data=await api.invoke('workflow_list_drafts',{name:snapshot.project});if(active===snapshot)drafts.textContent=JSON.stringify(data,null,2);}catch(e){if(active===snapshot)showError(drafts,e);}};
  byId('wf-list-drafts').addEventListener('click',listDrafts);
- byId('wf-save-draft').addEventListener('click',async()=>{const snapshot=active;if(!snapshot||!draft.value.trim())return;const button=byId<HTMLButtonElement>('wf-save-draft');button.disabled=true;try{await api.invoke('workflow_save_draft',{name:snapshot.project,stage:snapshot.stage,content:draft.value});if(active===snapshot){draft.value='';await listDrafts();}}catch(e){if(active===snapshot)drafts.textContent=String(e);}finally{button.disabled=false;}});
+ byId('wf-save-draft').addEventListener('click',async()=>{const snapshot=active;if(!snapshot||!draft.value.trim())return;const button=byId<HTMLButtonElement>('wf-save-draft');button.disabled=true;try{await api.invoke('workflow_save_draft',{name:snapshot.project,stage:snapshot.stage,content:draft.value});if(active===snapshot){draft.value='';await listDrafts();}}catch(e){if(active===snapshot)showError(drafts,e);}finally{button.disabled=false;}});
  input.addEventListener('input',()=>{draft.value='';drafts.textContent='';active=null;next.disabled=true;approve.checked=false;evidence.value='';});
- loadButton.addEventListener('click',async()=>{loadButton.disabled=true;input.disabled=true;approve.checked=false;evidence.value='';try{await refresh(input.value.trim());}catch(e){rawValue(byId<HTMLInputElement>('wf-stage'),String(e));byId('wf-history').textContent='';}finally{loadButton.disabled=false;input.disabled=false;}});
- next.addEventListener('click',async()=>{if(!active)return;if(!approve.checked||!evidence.value.trim()){const stage=names[active.stage];bindValue(byId<HTMLInputElement>('wf-stage'),()=>t('{stage} - approval and evidence required',{stage:t(stage)}));return;}const snapshot=active;next.disabled=true;loadButton.disabled=true;input.disabled=true;try{await api.invoke('workflow_advance',{name:snapshot.project,expected:snapshot.stage,approved:true,evidence:evidence.value});evidence.value='';await refresh(snapshot.project);await load();}catch(e){active=null;byId<HTMLInputElement>('wf-stage').value=String(e)+'; reload workflow';}finally{approve.checked=false;loadButton.disabled=false;input.disabled=false;}});
+ loadButton.addEventListener('click',async()=>{loadButton.disabled=true;input.disabled=true;approve.checked=false;evidence.value='';try{await refresh(input.value.trim());}catch(e){bindValue(byId<HTMLInputElement>('wf-stage'),()=>errorMessage(e));byId('wf-history').textContent='';}finally{loadButton.disabled=false;input.disabled=false;}});
+ next.addEventListener('click',async()=>{if(!active)return;if(!approve.checked||!evidence.value.trim()){const stage=names[active.stage];bindValue(byId<HTMLInputElement>('wf-stage'),()=>t('{stage} - approval and evidence required',{stage:t(stage)}));return;}const snapshot=active;next.disabled=true;loadButton.disabled=true;input.disabled=true;try{await api.invoke('workflow_advance',{name:snapshot.project,expected:snapshot.stage,approved:true,evidence:evidence.value});evidence.value='';await refresh(snapshot.project);await load();}catch(e){active=null;bindValue(byId<HTMLInputElement>('wf-stage'),()=>t('{error}; reload workflow',{error:errorMessage(e)}));}finally{approve.checked=false;loadButton.disabled=false;input.disabled=false;}});
 }
 if(native){
  const api=native;const panel=document.createElement('section');panel.innerHTML='<h2><span data-i18n="ASF self-test">ASF self-test</span></h2><p><span data-i18n="Runs only the ASF Rust test suite. Not evidence for other projects.">Runs only the ASF Rust test suite. Not evidence for other projects.</span></p><label><input id="self-test-approve" type="checkbox"> <span data-i18n="Approve offline self-test">Approve offline self-test</span></label><button id="self-test-run" type="button"><span data-i18n="Run ASF tests">Run ASF tests</span></button><textarea id="self-test-result" aria-label="Self-test result" data-i18n-aria-label="Self-test result" readonly rows="10"></textarea>';byId('projects').after(panel);
- const run=byId<HTMLButtonElement>('self-test-run');const approval=byId<HTMLInputElement>('self-test-approve');const result=byId<HTMLTextAreaElement>('self-test-result');run.addEventListener('click',async()=>{if(!approval.checked){result.value='Approval required';return;}run.disabled=true;approval.checked=false;result.value='Running ASF tests...';try{result.value=JSON.stringify(await api.invoke('studio_self_test',{approved:true}),null,2);}catch(e){result.value=String(e);}finally{run.disabled=false;}});
+ const run=byId<HTMLButtonElement>('self-test-run');const approval=byId<HTMLInputElement>('self-test-approve');const result=byId<HTMLTextAreaElement>('self-test-result');run.addEventListener('click',async()=>{if(!approval.checked){bindValue(result,()=>t('Approval required'));return;}run.disabled=true;approval.checked=false;bindValue(result,()=>t('Running ASF tests...'));try{rawValue(result,JSON.stringify(await api.invoke('studio_self_test',{approved:true}),null,2));}catch(e){bindValue(result,()=>errorMessage(e));}finally{run.disabled=false;}});
 }
 if(native){
  const api=native;const panel=document.createElement('section');panel.innerHTML='<h2><span data-i18n="ASF test history">ASF test history</span></h2><button id="test-history-refresh" type="button"><span data-i18n="Refresh test history">Refresh test history</span></button><textarea id="test-history-output" aria-label="ASF test history" data-i18n-aria-label="ASF test history" readonly rows="12"></textarea>';byId('projects').after(panel);
- const button=byId<HTMLButtonElement>('test-history-refresh');const output=byId<HTMLTextAreaElement>('test-history-output');button.addEventListener('click',async()=>{button.disabled=true;try{output.value=JSON.stringify(await api.invoke('studio_test_history',{}),null,2);}catch(e){output.value=String(e);}finally{button.disabled=false;}});
+ const button=byId<HTMLButtonElement>('test-history-refresh');const output=byId<HTMLTextAreaElement>('test-history-output');button.addEventListener('click',async()=>{button.disabled=true;try{rawValue(output,JSON.stringify(await api.invoke('studio_test_history',{}),null,2));}catch(e){bindValue(output,()=>errorMessage(e));}finally{button.disabled=false;}});
 }
 
 
@@ -299,7 +348,7 @@ if(native){
  function editCaseExpectations(item:AcceptanceCase,source?:{operationId:number;actual:CaseOutput}):void{
   if(running||!item.enabled)return;
   if(revisingCaseId!==null){
-   revisionStatus.textContent='Save or cancel the open revision before starting another.';
+   uiText(revisionStatus,'Save or cancel the open revision before starting another.');
    revisionStdout.focus();return;
   }
   revisingCaseId=item.id;revisionOperationId=source?.operationId??null;revisionForm.hidden=false;revisionStatus.textContent='';
@@ -312,9 +361,12 @@ if(native){
   if(source){
    const {actual,operationId}=source;
    revisionSource.hidden=false;
-   byId('case-revision-origin').textContent='Recorded results · Release operation '+operationId+' · Case '+item.id;
-   revisionResult.textContent='Exit code '+(actual.exit??'not recorded')+
-    '\nStandard output:\n'+(actual.stdout??'Not recorded')+'\nError output:\n'+(actual.stderr??'Not recorded');
+   uiText(byId('case-revision-origin'),'Recorded results · Release operation {operation} · Case {id}',{operation:operationId,id:item.id});
+   bindText(revisionResult,()=>[
+    t('Exit code {code}',{code:actual.exit??t('not recorded')}),
+    t('Standard output')+':',actual.stdout??t('Not recorded'),
+    t('Error output')+':',actual.stderr??t('Not recorded')
+   ].join('\n'));
    const {exit,stdout,stderr}=actual;
    const canCopy=(value:string|null):value is string=>value!==null&&!/\r(?!\n)|\0/.test(value)&&new TextEncoder().encode(value).length<=16384;
    if(exit!==null&&Number.isInteger(exit)&&exit>=0&&exit<=255&&canCopy(stdout)&&canCopy(stderr)){
@@ -323,12 +375,12 @@ if(native){
      if(running||revisingCaseId!==item.id)return;
      revisionExit.value=String(exit);revisionStdout.value=stdout;revisionStderr.value=stderr;
      revisionCopy.disabled=true;
-     revisionStatus.textContent='Draft updated. Review the values before saving.';
+     uiText(revisionStatus,'Draft updated. Review the values before saving.');
      revisionStdout.focus();
     };
    }else{
     revisionCopy.disabled=true;
-    revisionStatus.textContent='Recorded output is incomplete or outside case limits. Edit expectations manually.';
+    uiText(revisionStatus,'Recorded output is incomplete or outside case limits. Edit expectations manually.');
    }
   }
   revisionStdout.focus();
@@ -501,7 +553,7 @@ if(native){
     renderPair(selected,differences);
     status.textContent='';
    }catch(error){
-    rawText(status,String(error));
+    showError(status,error);
    }finally{
     // Commit the selection only when the matching pair has rendered.
     refreshNavigation();
@@ -640,7 +692,8 @@ if(native){
  function selectPreview(version:RunInputTarget):void{
   selectedPreview=version;previewForm.hidden=false;previewFields.disabled=running!==null;clearCaseDraft();
   previewRun.hidden=!version.published;previewRun.disabled=!version.published;
-  byId('preview-selection').textContent=(version.published?'Run ':'Case for unpublished run ')+version.run_id+' · '+version.profile+(version.report_spec?' · '+describeSpec(version.report_spec):'');
+  bindText(byId('preview-selection'),()=>t(version.published?'Run {id}':'Case for unpublished run {id}',{id:version.run_id})+
+   ' · '+version.profile+(version.report_spec?' · '+describeSpec(version.report_spec):''));
   const fields=byId('preview-inputs');fields.replaceChildren();previewStatus.textContent='';previewOutput.hidden=true;
   function labeled(name:string,labelText:string,choices?:string[],multiline=false):void{
    const id='preview-'+name;const label=document.createElement('label');label.htmlFor=id;uiText(label,labelText);
@@ -657,14 +710,14 @@ if(native){
   previewForm.scrollIntoView({block:'nearest'});
  }
  function showPreview(event:PreviewEvent):void{
-  previewStatus.textContent='Preview '+event.id+' · run '+event.run_id+' · '+event.status+(event.evidence.exit===undefined?'':' · exit '+event.evidence.exit);
+  bindText(previewStatus,()=>t('Preview {id}',{id:event.id})+' · '+t('run {id}',{id:event.run_id})+' · '+t(event.status)+(event.evidence.exit===undefined?'':' · '+t('exit {code}',{code:event.evidence.exit})));
   previewOutput.hidden=false;previewOutput.textContent=(event.evidence.stdout??'')+(event.evidence.stderr?'\nError output:\n'+event.evidence.stderr:'')+(event.evidence.error?'\n'+event.evidence.error:'');
  }
  function renderPreviews():void{
   const list=byId('preview-history');list.replaceChildren();
   for(const event of previews){
    const row=document.createElement('article');const title=document.createElement('p');
-   title.textContent='Preview '+event.id+' · run '+event.run_id+' · '+event.profile+' · '+event.status+(event.evidence.exit===undefined?'':' · exit '+event.evidence.exit);
+   bindText(title,()=>t('Preview {id}',{id:event.id})+' · '+t('run {id}',{id:event.run_id})+' · '+event.profile+' · '+t(event.status)+(event.evidence.exit===undefined?'':' · '+t('exit {code}',{code:event.evidence.exit})));
    const button=document.createElement('button');button.type='button';button.id='preview-view-'+event.id;uiText(button,'View preview {id}',{id:event.id});
    button.addEventListener('click',()=>showPreview(event));row.append(title,button);list.append(row);
   }
@@ -678,11 +731,11 @@ if(native){
   const list=byId('plan-history');list.replaceChildren();
   for(const plan of plans){
    const item=document.createElement('article');
-   const title=document.createElement('strong');title.textContent='Plan '+plan.id+' · '+plan.status+(plan.profile?' · '+plan.profile:'');
+   const title=document.createElement('strong');bindText(title,()=>t('Plan {id} · {status}',{id:plan.id,status:t(plan.status)})+(plan.profile?' · '+plan.profile:''));
    const goal=document.createElement('p');goal.textContent=plan.goal;item.append(title,goal);
-   const detail=document.createElement('p');detail.textContent=plan.contract??plan.reason??'Analyzing requirements…';item.append(detail);
+   const detail=document.createElement('p');bindText(detail,()=>plan.contract??plan.reason??t('Analyzing requirements…'));item.append(detail);
    if(plan.report_spec){const spec=document.createElement('p');spec.textContent=describeSpec(plan.report_spec);item.append(spec);}
-   if(plan.run_id!==null){const run=document.createElement('p');run.textContent='Linked run '+plan.run_id+' · '+(plan.run_status??'pending');item.append(run);}
+   if(plan.run_id!==null){const run=document.createElement('p');bindText(run,()=>t('Linked run {id}',{id:plan.run_id!})+' · '+t(plan.run_status??'pending'));item.append(run);}
    if(plan.status==='proposed'){
     const button=document.createElement('button');button.id='plan-approve-'+plan.id;button.type='button';
     uiText(button,'Approve and build plan {id}',{id:plan.id});button.disabled=running!==null;
@@ -691,9 +744,10 @@ if(native){
    list.append(item);
   }
  }
- function releaseButton(label:string,id:string,runId:number,action:'publish'|'activate',disabled:boolean):HTMLButtonElement {
+ function releaseButton(id:string,runId:number,action:'publish'|'activate',disabled:boolean):HTMLButtonElement {
   const button=document.createElement('button');
-  button.type='button';button.id=id;button.textContent=label;button.disabled=disabled||running!==null;
+  button.type='button';button.id=id;button.disabled=disabled||running!==null;
+  uiText(button,action==='activate'?'Activate run {id}':'Publish run {id}',{id:runId});
   button.addEventListener('click',()=>void releaseAction(runId,action));
   return button;
  }
@@ -793,7 +847,7 @@ if(native){
     const output=await api.invoke<SuiteCaseOutput>('engine_suite_case_details',{name,suiteId:candidate.suite_id,caseId:latest.case_id});
     if(!connected())return;
     if(output.suite_id!==candidate.suite_id||output.case_id!==latest.case_id||output.run_id!==candidate.run_id){
-     throw new Error(t('Suite result identity changed. Refresh acceptance history.'));
+     throw new Error('Suite result identity changed. Refresh acceptance history.');
     }
     selected={...candidate,status:output.status,reason:output.reason,preview_id:output.preview_id};
     bindText(status,()=>t('Suite {suite} · Run {run} · Case {id} · {status}',{suite:output.suite_id,run:output.run_id,id:output.case_id,status:t(suiteResultLabels[output.status])})+
@@ -803,7 +857,7 @@ if(native){
     if(index>=0){records[index]=selected;fillPicker();}
     if(!history.hidden)bindText(historyStatus,historyCount);
    }catch(error){
-    if(connected())rawText(initial?status:historyStatus,String(error));
+    if(connected())showError(initial?status:historyStatus,error);
    }finally{busy=false;refreshNavigation();}
   }
   browse.addEventListener('click',async()=>{
@@ -814,10 +868,10 @@ if(native){
     const loaded=await api.invoke<LatestSuiteResult[]>('engine_suite_case_history',{name,caseId:latest.case_id});
     if(!connected())return;
     if(loaded.some(record=>record.case_id!==latest.case_id)||new Set(loaded.map(record=>record.suite_id)).size!==loaded.length){
-     throw new Error(t('Suite history identity changed. Refresh acceptance history.'));
+     throw new Error('Suite history identity changed. Refresh acceptance history.');
     }
     const current=loaded.find(record=>record.suite_id===selected.suite_id);
-    if(current&&current.run_id!==selected.run_id)throw new Error(t('Suite history identity changed. Refresh acceptance history.'));
+    if(current&&current.run_id!==selected.run_id)throw new Error('Suite history identity changed. Refresh acceptance history.');
     // Pending results can acquire a verdict and preview while the panel is open.
     if(current&&(current.status!==selected.status||current.reason!==selected.reason||current.preview_id!==selected.preview_id))changed=current;
     records=loaded;
@@ -825,7 +879,7 @@ if(native){
     bindText(historyStatus,historyCount);
     uiText(browse,'Refresh suite history');
    }catch(error){
-    if(connected())rawText(historyStatus,String(error));
+    if(connected())showError(historyStatus,error);
    }finally{busy=false;refreshNavigation();}
    if(changed&&connected())void loadResult(changed,false);
   });
@@ -893,7 +947,7 @@ if(native){
     }
     loaded=true;
    }catch(error){
-    rawText(status,String(error));
+    showError(status,error);
    }finally{button.disabled=false;}
   });
   block.append(button,details);
@@ -904,12 +958,18 @@ if(native){
   versions.replaceChildren();
   for(const version of releases.versions){
    const item=document.createElement('p');
-   item.textContent='Run '+version.run_id+' · '+version.profile+' · '+(version.active?'Active':'Published')+' · '+(version.integrity?'SHA-256 verified':'Integrity check failed');
-   if(version.approved_plan_id!==null)item.append(document.createElement('br'),document.createTextNode('Approved plan '+version.approved_plan_id));
+   const heading=document.createElement('span');
+   item.append(heading);
+   bindText(heading,()=>[t('Run {id}',{id:version.run_id}),version.profile,t(version.active?'Active':'Published'),t(version.integrity?'SHA-256 verified':'Integrity check failed')].join(' · '));
+   if(version.approved_plan_id!==null){
+    const approval=document.createElement('span');
+    uiText(approval,'Approved plan {id}',{id:version.approved_plan_id});
+    item.append(document.createElement('br'),approval);
+   }
    if(version.report_spec)item.append(document.createElement('br'),document.createTextNode(describeSpec(version.report_spec)));
    const hash=document.createElement('small');hash.textContent=version.sha256;item.append(document.createElement('br'),hash);
    if(version.artifact){const path=document.createElement('small');path.textContent=version.artifact;item.append(document.createElement('br'),path);}
-   item.append(document.createElement('br'),releaseButton('Activate run '+version.run_id,'release-activate-'+version.run_id,version.run_id,'activate',!version.integrity));
+   item.append(document.createElement('br'),releaseButton('release-activate-'+version.run_id,version.run_id,'activate',!version.integrity));
    const preview=document.createElement('button');preview.type='button';preview.id='release-preview-'+version.run_id;
    uiText(preview,'Preview run {id}',{id:version.run_id});preview.disabled=!version.integrity||running!==null;
    preview.addEventListener('click',()=>selectPreview({...version,published:true}));item.append(preview);
@@ -929,7 +989,11 @@ if(native){
   for(const event of releases.events){
    const row=document.createElement('article');
    const title=document.createElement('p');
-   title.textContent=event.action+' run '+event.run_id+' · '+event.status+(event.previous_run===null?'':' · Previous run '+event.previous_run)+(event.tests===null?'':' · '+event.tests+' tests')+(event.reason?' · '+event.reason:'');
+   bindText(title,()=>[
+    t(event.action)+' '+t('run {id}',{id:event.run_id}),t(event.status),
+    event.previous_run===null?'':t('Previous run {id}',{id:event.previous_run}),
+    event.tests===null?'':t('{count} tests',{count:event.tests}),event.reason
+   ].filter(Boolean).join(' · '));
    row.append(title);
    if(event.acceptance_gate){
     const gate=event.acceptance_gate;const summary=document.createElement('p');
@@ -937,7 +1001,10 @@ if(native){
     if(gate.results.length){
      const list=document.createElement('ul');
      for(const result of gate.results){
-      const item=document.createElement('li');item.textContent='Case '+result.case_id+' · '+result.name+' · '+result.status+(result.exit===null?'':' · exit '+result.exit)+(result.reason?' · '+result.reason:'');
+      const item=document.createElement('li');bindText(item,()=>[
+      t('Case {id}',{id:result.case_id}),result.name,t(result.status),
+      result.exit===null?'':t('exit {code}',{code:result.exit}),result.reason
+     ].filter(Boolean).join(' · '));
       if(result.status==='failed')item.append(failedCaseDetails(input.value.trim(),event.id,result.case_id));
       list.append(item);
      }
@@ -952,9 +1019,15 @@ if(native){
   list.replaceChildren();
   for(const item of items){
    const row=document.createElement('p');
-   row.textContent='Run '+item.id+' · '+item.profile+' · '+item.status+' · '+item.phase+' · attempt '+item.attempt;
+   const heading=document.createElement('span');
+   row.append(heading);
+   bindText(heading,()=>[t('Run {id}',{id:item.id}),item.profile,t(item.status),t(item.phase),t('attempt {count}',{count:item.attempt})].join(' · '));
    const approved=(item.result as EngineEvidence)?.approved_plan;
-   if(approved)row.append(document.createElement('br'),document.createTextNode('Approved plan '+approved.plan_id));
+   if(approved){
+    const approval=document.createElement('span');
+    uiText(approval,'Approved plan {id}',{id:approved.plan_id});
+    row.append(document.createElement('br'),approval);
+   }
    if(item.profile==='csv-report')row.append(document.createElement('br'),document.createTextNode(describeSpec((item.result as EngineEvidence)?.plan?.report_spec??defaultSpec)));
    if(item.artifact){const path=document.createElement('small');path.textContent=item.artifact;row.append(document.createElement('br'),path);}
    if(item.status==='accepted'&&item.phase==='accepted'&&!releases.versions.some(version=>version.run_id===item.id)){
@@ -962,7 +1035,7 @@ if(native){
     uiText(addCase,'Add acceptance case for run {id}',{id:item.id});addCase.disabled=running!==null;
     const spec=item.profile==='csv-report'?(item.result as EngineEvidence)?.plan?.report_spec??defaultSpec:null;
     addCase.addEventListener('click',()=>selectPreview({run_id:item.id,profile:item.profile,report_spec:spec,published:false}));
-    row.append(document.createElement('br'),addCase,releaseButton('Publish run '+item.id,'release-publish-'+item.id,item.id,'publish',false));
+    row.append(document.createElement('br'),addCase,releaseButton('release-publish-'+item.id,item.id,'publish',false));
    }
    list.append(row);
   }
@@ -973,7 +1046,7 @@ if(native){
     item.id===selected.run_id&&item.status==='accepted'&&item.phase==='accepted');
    if(!available)clearPreview();
   }
-  result.value=items.length?JSON.stringify(items[0],null,2):'';
+  rawValue(result,items.length?JSON.stringify(items[0],null,2):'');
   const plan=byId('engine-plan');
   const evidence=items[0]?.result as EngineEvidence | undefined;
   const modules=evidence?.plan?.modules;
@@ -982,7 +1055,7 @@ if(native){
    plan.textContent=describeSpec(evidence?.plan?.report_spec??defaultSpec)+'\n'+modules.map(module=>module.file+' — '+(latest?.modules?.[module.module]?.status??'planned')+(latest?.reused_modules?.[module.module]?' (reused)':'')).join('\n');
    plan.hidden=false;
   }else{plan.textContent='';plan.hidden=true;}
-  if(items.length)status.textContent=items[0].profile+' · '+items[0].status+' · '+items[0].phase;
+  if(items.length)bindText(status,()=>[items[0].profile,t(items[0].status),t(items[0].phase)].join(' · '));
   renderPlans();
   renderReleases();
   renderPreviews();
@@ -1000,7 +1073,7 @@ if(native){
    const acceptanceItems=await api.invoke<AcceptanceHistory>('engine_acceptance_history',{name});
    if(revision===refreshRevision&&input.value.trim()===name){releases=history;plans=proposals;previews=previewItems;acceptance=acceptanceItems;render(items);}
   }
-  catch(error){if(revision===refreshRevision&&input.value.trim()===name)rawText(status,String(error));}
+  catch(error){if(revision===refreshRevision&&input.value.trim()===name)showError(status,error);}
  }
  input.addEventListener('input',()=>{if(running){input.value=running;return;}refreshRevision++;reportColumn.value=defaultSpec.column;reportDecimals.value=String(defaultSpec.decimals);byId('engine-runs').replaceChildren();result.value='';status.textContent='';byId('engine-plan').hidden=true;plans=[];previews=[];acceptance={cases:[],suites:[],revisions:[],latest_suite_results:[]};resetCaseFilters();clearPreview();clearCaseDraft();clearCaseRevision();acceptanceStatus.textContent='';releases={versions:[],events:[]};renderPlans();renderReleases();renderPreviews();renderAcceptance();byId('plan-status').textContent='';byId('release-status').textContent='';byId('handoff-export').hidden=true;});
  refresh.addEventListener('click',()=>void update());
@@ -1011,7 +1084,7 @@ if(native){
    uiText(button,'Build {profile}',{profile:item.label});button.style.margin='4px';
    button.addEventListener('click',()=>void runProfile(item.id));options.append(button);
   }
- }).catch(error=>{rawText(status,String(error));});
+ }).catch(error=>{showError(status,error);});
  function beginOperation(name:string):void{
   running=name;input.disabled=true;profile.disabled=true;proposeButton.disabled=true;previewFields.disabled=true;revisionFields.disabled=true;
   for(const button of panel.querySelectorAll<HTMLButtonElement>('button[id^="release-"],button[id^="plan-approve-"],button[id^="case-toggle-"],button[id^="case-revise-"]'))button.disabled=true;
@@ -1035,7 +1108,7 @@ if(native){
   try{
    const saved=await api.invoke<AcceptanceCase>('engine_save_case',{name,runId:version.run_id,draft});
    uiText(acceptanceStatus,'Saved case {id} · {name}',{id:saved.id,name:saved.name});clearCaseDraft();
-  }catch(error){rawText(acceptanceStatus,String(error));}
+  }catch(error){showError(acceptanceStatus,error);}
   finally{endOperation();await update();}
  });
  revisionForm.addEventListener('submit',async event=>{
@@ -1053,7 +1126,7 @@ if(native){
    const saved=await api.invoke<AcceptanceCase>('engine_replace_case_expectations',{name,caseId,expectations});
    uiText(acceptanceStatus,'Revised case {id} · New case {newId}',{id:caseId,newId:saved.id});
    clearCaseRevision();
-  }catch(error){rawText(revisionStatus,String(error));}
+  }catch(error){showError(revisionStatus,error);}
   finally{endOperation();await update();}
  });
  async function toggleCase(caseId:number,enabled:boolean):Promise<void>{
@@ -1062,7 +1135,7 @@ if(native){
   try{
    const item=await api.invoke<AcceptanceCase>('engine_case_enabled',{name,caseId,enabled});
    bindText(acceptanceStatus,()=>t('Case {id} · {state}',{id:item.id,state:t(item.enabled?'Enabled':'Archived')}));
-  }catch(error){rawText(acceptanceStatus,String(error));}
+  }catch(error){showError(acceptanceStatus,error);}
   finally{endOperation();await update();}
  }
  async function runAcceptance(runId:number):Promise<void>{
@@ -1070,39 +1143,39 @@ if(native){
   beginOperation(name);uiText(acceptanceStatus,'Running acceptance suite for run {id}…',{id:runId});
   try{
    const suite=await api.invoke<AcceptanceSuite>('engine_run_acceptance',{name,runId});
-   acceptanceStatus.textContent='Suite '+suite.id+' · run '+suite.run_id+' · '+suite.status+' · '+suite.passed+'/'+suite.total+' passed';
-  }catch(error){rawText(acceptanceStatus,String(error));}
+   bindText(acceptanceStatus,()=>t('Suite {id} · run {run} · {status} · {passed}/{total} passed',{id:suite.id,run:suite.run_id,status:t(suite.status),passed:suite.passed,total:suite.total}));
+  }catch(error){showError(acceptanceStatus,error);}
   finally{endOperation();await update();}
  }
  previewForm.addEventListener('submit',async event=>{
   event.preventDefault();const name=input.value.trim();const version=selectedPreview;if(!name||running||!version?.published)return;
   const request=previewRequest(version);
-  beginOperation(name);previewStatus.textContent='Running published version '+version.run_id+' in AppContainer…';previewOutput.hidden=true;
+  beginOperation(name);uiText(previewStatus,'Running published version {id} in AppContainer…',{id:version.run_id});previewOutput.hidden=true;
   try{
    const result=await api.invoke<PreviewEvent>('engine_preview_release',{name,runId:version.run_id,input:request});showPreview(result);
-  }catch(error){previewStatus.textContent=String(error);}
+  }catch(error){showError(previewStatus,error);}
   finally{endOperation();await update();}
  });
  proposeButton.addEventListener('click',async()=>{
   const name=input.value.trim();if(!name||running)return;
-  beginOperation(name);const message=byId('plan-status');message.textContent='Analyzing project requirements with local AI…';
+  beginOperation(name);const message=byId('plan-status');uiText(message,'Analyzing project requirements with local AI…');
   const timer=window.setInterval(()=>void update(),1000);
   try{
    const plan=await api.invoke<ApplicationPlan>('engine_propose_plan',{name});
-   message.textContent='Plan '+plan.id+' · '+plan.status+(plan.profile?' · '+plan.profile:'');
-  }catch(error){message.textContent=String(error);}
+   bindText(message,()=>t('Plan {id} · {status}',{id:plan.id,status:t(plan.status)})+(plan.profile?' · '+plan.profile:''));
+  }catch(error){showError(message,error);}
   finally{window.clearInterval(timer);endOperation();await update();}
  });
- async function performBuild(name:string,command:string,args:Record<string,unknown>,label:string):Promise<void>{
-  beginOperation(name);status.textContent='Starting '+label+'…';
+ async function performBuild(name:string,command:string,args:Record<string,unknown>,label:()=>string):Promise<void>{
+  beginOperation(name);bindText(status,()=>t('Starting {label}…',{label:label()}));
   const timer=window.setInterval(()=>void update(),1000);
   try{const item=await api.invoke<EngineRun>(command,args);render([item]);}
-  catch(error){rawText(status,String(error));}
+  catch(error){showError(status,error);}
   finally{window.clearInterval(timer);endOperation();await update();}
  }
  async function runApproved(planId:number):Promise<void>{
   const name=input.value.trim();if(!name||running)return;
-  await performBuild(name,'engine_run_approved',{name,planId,approved:true},'approved plan '+planId);
+  await performBuild(name,'engine_run_approved',{name,planId,approved:true},()=>t('approved plan {id}',{id:planId}));
  }
  async function runProfile(profileId:string):Promise<void>{
   const name=input.value.trim();
@@ -1111,11 +1184,11 @@ if(native){
   if(profileId==='csv-report'){
    const column=reportColumn.value;const decimals=reportDecimals.valueAsNumber;
    if(!/^[A-Za-z][A-Za-z0-9_]{0,31}$/.test(column)||!Number.isInteger(decimals)||decimals<0||decimals>4){
-    status.textContent='Enter a CSV column starting with a letter and 0–4 decimal places.';return;
+    uiText(status,'Enter a CSV column starting with a letter and 0–4 decimal places.');return;
    }
    reportSpec={column,decimals};
   }
-  await performBuild(name,'engine_run',{name,profile:profileId,reportSpec},profileId);
+  await performBuild(name,'engine_run',{name,profile:profileId,reportSpec},()=>profileId);
  }
  interface ReceivedHandoff{directory:string;handoff_sha256:string;status:'intact'|'invalid';project?:string;run_id?:number;profile?:string;reason?:string}
  interface StoredSelection {fingerprint:string;archived:boolean}
@@ -1136,7 +1209,8 @@ if(native){
   baseline=selection;lastCompared=null;comparisonRevision++;comparisonResult.replaceChildren();comparisonStatus.textContent='';
   exportComparison.disabled=true;exportComparisonStatus.textContent='';
   clearBaseline.disabled=selection===null;
-  byId('comparison-baseline').textContent=selection?'Baseline · '+label+' · '+selection.fingerprint:'Choose a baseline handoff to compare.';
+  if(selection)uiText(byId('comparison-baseline'),'Baseline · {label} · {hash}',{label:label??'',hash:selection.fingerprint});
+  else uiText(byId('comparison-baseline'),'Choose a baseline handoff to compare.');
   for(const button of panel.querySelectorAll<HTMLButtonElement>('[data-handoff-compare]'))button.disabled=selection===null;
  }
  clearBaseline.addEventListener('click',()=>setBaseline(null));
@@ -1147,14 +1221,14 @@ if(native){
   const selectedCandidate=lastCompared;
   exportingComparison=true;
   exportComparison.disabled=true;
-  exportComparisonStatus.textContent='Exporting comparison report…';
+  uiText(exportComparisonStatus,'Exporting comparison report…');
   try{
    const result=await api.invoke<{directory:string;report_sha256:string;reused:boolean}>('engine_export_comparison_report',{baseline:selectedBaseline,candidate:selectedCandidate});
    if(revision!==comparisonRevision)return;
-   exportComparisonStatus.textContent=(result.reused?'Comparison report verified and reused · ':'Comparison report exported · ')+result.report_sha256+' · '+result.directory;
+   bindText(exportComparisonStatus,()=>t(result.reused?'Comparison report verified and reused':'Comparison report exported')+' · '+result.report_sha256+' · '+result.directory);
    void refreshComparisonReports();
   }catch(error){
-   if(revision===comparisonRevision)exportComparisonStatus.textContent=String(error);
+   if(revision===comparisonRevision)showError(exportComparisonStatus,error);
   }finally{
    exportingComparison=false;
    if(revision===comparisonRevision)exportComparison.disabled=!(baseline&&lastCompared);
@@ -1165,26 +1239,26 @@ if(native){
   if(!baseline)return;
   const revision=++comparisonRevision;
   lastCompared=null;exportComparison.disabled=true;exportComparisonStatus.textContent='';
-  comparisonResult.replaceChildren();comparisonStatus.textContent='Verifying both handoffs…';
+  comparisonResult.replaceChildren();uiText(comparisonStatus,'Verifying both handoffs…');
   try{
    const result=await api.invoke<{baseline:ComparisonVersion;candidate:ComparisonVersion;files:{label:string;same:boolean}[]}>('engine_compare_stored_handoffs',{baseline,candidate});
    if(revision!==comparisonRevision)return;
    for(const [label,side] of [['Baseline',result.baseline],['Candidate',result.candidate]] as const){
     const row=document.createElement('p');
     const details=side.details;
-    const qualification=side.qualification_tests===null?'Qualification count unavailable':'Qualification '+side.qualification_tests+' tests';
-    const gate=side.acceptance_status==='passed'?'Acceptance '+side.acceptance_passed+'/'+side.acceptance_total+' passed':side.acceptance_status==='not_configured'?'Acceptance not configured':'Acceptance summary unavailable';
-    row.textContent=label+' · '+details.project+' · run '+details.run_id+' · '+details.profile+' · '+qualification+' · '+gate;
+    const qualification=()=>side.qualification_tests===null?t('Qualification count unavailable'):t('Qualification {count} tests',{count:side.qualification_tests});
+    const gate=()=>side.acceptance_status==='passed'?t('Acceptance {passed}/{total} passed',{passed:side.acceptance_passed??'—',total:side.acceptance_total??'—'}):t(side.acceptance_status==='not_configured'?'Acceptance not configured':'Acceptance summary unavailable');
+    bindText(row,()=>[t(label),details.project,t('run {id}',{id:details.run_id}),details.profile,qualification(),gate()].join(' · '));
     comparisonResult.append(row);
    }
    const files=document.createElement('ul');
    for(const file of result.files){
-    const row=document.createElement('li');row.textContent=file.label+' · '+(file.same?'Identical':'Different');files.append(row);
+    const row=document.createElement('li');bindText(row,()=>file.label+' · '+t(file.same?'Identical':'Different'));files.append(row);
    }
    lastCompared=candidate;
    exportComparison.disabled=exportingComparison;
-   comparisonResult.append(files);comparisonStatus.textContent='Comparison complete';
-  }catch(error){if(revision===comparisonRevision)comparisonStatus.textContent=String(error);}
+   comparisonResult.append(files);uiText(comparisonStatus,'Comparison complete');
+  }catch(error){if(revision===comparisonRevision)showError(comparisonStatus,error);}
  }
  let receivedRevision=0;
  let showingArchived=false;
@@ -1194,12 +1268,12 @@ if(native){
   if(changingArchive)return;
   changingArchive=true;
   const feedback=byId('received-action-status');
-  feedback.textContent=archived?'Archiving handoff…':'Restoring handoff…';
+  uiText(feedback,archived?'Archiving handoff…':'Restoring handoff…');
   try{
    await api.invoke('engine_set_handoff_archived',{fingerprint,archived});
-   feedback.textContent=(archived?'Handoff archived · ':'Handoff restored · ')+fingerprint;
+   bindText(feedback,()=>t(archived?'Handoff archived':'Handoff restored')+' · '+fingerprint);
    await refreshReceived();
-  }catch(error){feedback.textContent=String(error);}
+  }catch(error){showError(feedback,error);}
   finally{changingArchive=false;}
  }
  async function refreshReceived():Promise<void>{
@@ -1208,7 +1282,7 @@ if(native){
   const list=byId('received-handoffs');
   const refresh=byId<HTMLButtonElement>('received-refresh');
   refresh.disabled=true;
-  feedback.textContent='Checking saved handoffs…';
+  uiText(feedback,'Checking saved handoffs…');
   try{
    const archived=showingArchived;
    const items=await api.invoke<ReceivedHandoff[]>('engine_list_received_handoffs',{archived});
@@ -1217,42 +1291,42 @@ if(native){
    for(const item of items){
     const row=document.createElement('article');
     const title=document.createElement('p');
-    title.textContent=item.status==='intact'?'Intact · '+item.project+' · run '+item.run_id+' · '+item.profile:'Invalid · '+item.handoff_sha256;
+    bindText(title,()=>item.status==='intact'?t('Intact')+' · '+item.project+' · '+t('run {id}',{id:item.run_id??'—'})+' · '+item.profile:t('Invalid')+' · '+item.handoff_sha256);
     const code=document.createElement('p');code.textContent=item.handoff_sha256;
     row.append(title,code);
     if(item.status==='invalid'){
-     const reason=document.createElement('p');reason.textContent=item.reason??'Integrity check failed';row.append(reason);
+     const reason=document.createElement('p');if(item.reason!=null)rawText(reason,item.reason);else uiText(reason,'Integrity check failed');row.append(reason);
     }else{
      const use=document.createElement('button');use.type='button';use.id='received-use-'+item.handoff_sha256;
-     use.textContent='Use stored details for run '+item.run_id;
+     uiText(use,'Use stored details for run {id}',{id:item.run_id??'—'});
      use.addEventListener('click',()=>{
       byId<HTMLInputElement>('handoff-directory').value=item.directory;
       byId<HTMLInputElement>('handoff-expected').value=item.handoff_sha256;
-      byId('handoff-verify-status').textContent='Stored SHA-256 loaded. Confirm it with the sender.';
+      uiText(byId('handoff-verify-status'),'Stored SHA-256 loaded. Confirm it with the sender.');
      });
      row.append(use);
      const selection={fingerprint:item.handoff_sha256,archived};
      const choose=document.createElement('button');choose.type='button';choose.id='comparison-base-'+item.handoff_sha256;
-     choose.textContent='Set baseline for run '+item.run_id;
+     uiText(choose,'Set baseline for run {id}',{id:item.run_id??'—'});
      choose.addEventListener('click',()=>setBaseline(selection,item.project+' · run '+item.run_id));
      const compare=document.createElement('button');compare.type='button';compare.id='comparison-run-'+item.handoff_sha256;
      compare.dataset.handoffCompare='';compare.disabled=baseline===null;
-     compare.textContent='Compare run '+item.run_id+' with baseline';
+     uiText(compare,'Compare run {id} with baseline',{id:item.run_id??'—'});
      compare.addEventListener('click',()=>void compareHandoff(selection));
      row.append(choose,compare);
     }
     const action=document.createElement('button');action.type='button';
     action.id='received-move-'+item.handoff_sha256;
-    action.textContent=archived?'Restore handoff':'Archive handoff';
+    uiText(action,archived?'Restore handoff':'Archive handoff');
     action.setAttribute('aria-label',action.textContent+' '+item.handoff_sha256);
     action.addEventListener('click',()=>void changeArchive(item.handoff_sha256,!archived));
     row.append(action);
     list.append(row);
    }
    const intact=items.filter(item=>item.status==='intact').length;
-   feedback.textContent=(archived?'Archived handoffs':'Received handoffs')+' · '+items.length+' total · '+intact+' intact · '+(items.length-intact)+' invalid';
+   bindText(feedback,()=>t('{title} · {total} total · {intact} intact · {invalid} invalid',{title:t(archived?'Archived handoffs':'Received handoffs'),total:items.length,intact,invalid:items.length-intact}));
   }catch(error){
-   if(revision===receivedRevision){list.replaceChildren();feedback.textContent=String(error);}
+   if(revision===receivedRevision){list.replaceChildren();showError(feedback,error);}
   }finally{if(revision===receivedRevision)refresh.disabled=false;}
  }
  interface SavedComparisonReport {
@@ -1268,17 +1342,17 @@ if(native){
  const reportsRefresh=byId<HTMLButtonElement>('comparison-reports-refresh');
  async function openComparisonReport(fingerprint:string):Promise<void>{
   reportView.hidden=true;reportView.textContent='';
-  reportsStatus.textContent='Verifying comparison report…';
+  uiText(reportsStatus,'Verifying comparison report…');
   try{
    const opened=await api.invoke<{report_sha256:string;report_text:string}>('engine_read_comparison_report',{fingerprint});
    reportView.textContent=opened.report_text;reportView.hidden=false;
-   reportsStatus.textContent='Viewing verified report · '+opened.report_sha256;
-  }catch(error){reportsStatus.textContent=String(error);}
+   bindText(reportsStatus,()=>t('Viewing verified report')+' · '+opened.report_sha256);
+  }catch(error){showError(reportsStatus,error);}
  }
  async function refreshComparisonReports():Promise<void>{
   const revision=++reportsRevision;
   reportsRefresh.disabled=true;
-  reportsStatus.textContent='Checking saved comparison reports…';
+  uiText(reportsStatus,'Checking saved comparison reports…');
   try{
    const items=await api.invoke<SavedComparisonReport[]>('engine_list_comparison_reports');
    if(revision!==reportsRevision)return;
@@ -1286,25 +1360,25 @@ if(native){
    for(const item of items){
     const row=document.createElement('article');
     const title=document.createElement('p');
-    title.textContent=item.status==='intact'
-     ?'Intact · '+item.baseline_project+' run '+item.baseline_run_id+' vs '+item.candidate_project+' run '+item.candidate_run_id+' · '+item.identical_count+'/'+item.file_count+' identical'
-     :'Invalid · '+item.report_sha256;
+    bindText(title,()=>item.status==='intact'
+     ? t('Intact')+' · '+item.baseline_project+' '+t('run {id}',{id:item.baseline_run_id??'—'})+' '+t('vs')+' '+item.candidate_project+' '+t('run {id}',{id:item.candidate_run_id??'—'})+' · '+t('{count}/{total} identical',{count:item.identical_count??'—',total:item.file_count??'—'})
+     : t('Invalid')+' · '+item.report_sha256);
     const code=document.createElement('p');code.textContent=item.report_sha256;
     row.append(title,code);
     if(item.status==='invalid'){
-     const reason=document.createElement('p');reason.textContent=item.reason??'Integrity check failed';row.append(reason);
+     const reason=document.createElement('p');if(item.reason!=null)rawText(reason,item.reason);else uiText(reason,'Integrity check failed');row.append(reason);
     }else{
      const view=document.createElement('button');view.type='button';view.id='comparison-view-'+item.report_sha256;
-     view.textContent='View report for run '+item.baseline_run_id+' vs run '+item.candidate_run_id;
+     uiText(view,'View report for run {baseline} vs run {candidate}',{baseline:item.baseline_run_id??'—',candidate:item.candidate_run_id??'—'});
      view.addEventListener('click',()=>void openComparisonReport(item.report_sha256));
      row.append(view);
     }
     reportsList.append(row);
    }
    const intact=items.filter(item=>item.status==='intact').length;
-   reportsStatus.textContent='Saved comparison reports · '+items.length+' total · '+intact+' intact · '+(items.length-intact)+' invalid';
+   bindText(reportsStatus,()=>t('{title} · {total} total · {intact} intact · {invalid} invalid',{title:t('Saved comparison reports'),total:items.length,intact,invalid:items.length-intact}));
   }catch(error){
-   if(revision===reportsRevision){reportsList.replaceChildren();reportsStatus.textContent=String(error);}
+   if(revision===reportsRevision){reportsList.replaceChildren();showError(reportsStatus,error);}
   }finally{if(revision===reportsRevision)reportsRefresh.disabled=false;}
  }
  reportsRefresh.addEventListener('click',()=>void refreshComparisonReports());
@@ -1312,7 +1386,7 @@ if(native){
  byId<HTMLButtonElement>('received-refresh').addEventListener('click',()=>void refreshReceived());
  archiveToggle.addEventListener('click',()=>{
   showingArchived=!showingArchived;
-  archiveToggle.textContent=showingArchived?'Show received handoffs':'Show archived handoffs';
+  uiText(archiveToggle,showingArchived?'Show received handoffs':'Show archived handoffs');
   byId('received-handoffs').replaceChildren();
   void refreshReceived();
  });
@@ -1327,15 +1401,15 @@ if(native){
   const saveRequested=event.submitter===save;
   const feedback=byId('handoff-verify-status');
   verify.disabled=true;save.disabled=true;
-  feedback.textContent=saveRequested?'Verifying and saving handoff…':'Verifying handoff…';
+  uiText(feedback,saveRequested?'Verifying and saving handoff…':'Verifying handoff…');
   try{
    const command=saveRequested?'engine_save_received_handoff':'engine_verify_handoff';
    const result=await api.invoke<{project:string;run_id:number;profile:string;handoff_sha256:string;directory?:string;reused?:boolean}>(command,{directory,expectedSha256});
-   const identity=result.project+' · run '+result.run_id+' · '+result.profile;
+   const identity=()=>result.project+' · '+t('run {id}',{id:result.run_id})+' · '+result.profile;
    const savedStatus=result.reused?'Handoff already saved':'Handoff saved';
-   feedback.textContent=result.directory?savedStatus+' · '+identity+' · '+result.directory:'Handoff verified · '+identity+' · '+result.handoff_sha256;
+   bindText(feedback,()=>[t(result.directory?savedStatus:'Handoff verified'),identity(),result.directory||result.handoff_sha256].join(' · '));
    if(saveRequested)await refreshReceived();
-  }catch(error){feedback.textContent=String(error);}
+  }catch(error){showError(feedback,error);}
   finally{verify.disabled=false;save.disabled=false;}
  });
  async function exportRun(runId:number):Promise<void>{
@@ -1345,10 +1419,10 @@ if(native){
   byId('handoff-export').hidden=true;
   try{
    const handoff=await api.invoke<{directory:string;reused:boolean;handoff_sha256:string}>('engine_export_release',{name,runId});
-   message.textContent=(handoff.reused?'Verified existing export for run ':'Exported run ')+runId+' · '+handoff.directory;
+   bindText(message,()=>t(handoff.reused?'Verified existing export for run {id}':'Exported run {id}',{id:runId})+' · '+handoff.directory);
    byId<HTMLInputElement>('handoff-export-code').value=handoff.handoff_sha256;
    byId('handoff-export').hidden=false;
-  }catch(error){message.textContent=String(error);}
+  }catch(error){showError(message,error);}
   finally{endOperation();await update();}
  }
  async function releaseAction(runId:number,action:'publish'|'activate'):Promise<void>{
@@ -1356,13 +1430,13 @@ if(native){
   if(!name||running)return;
   beginOperation(name);
   const message=byId('release-status');
-  message.textContent='Qualifying run '+runId+' and executing enabled acceptance cases in AppContainer…';
+  uiText(message,'Qualifying run {id} and executing enabled acceptance cases in AppContainer…',{id:runId});
   try{
    const event=await api.invoke<{status:string;active_run:number|null;evidence:{error?:string;reason?:string;acceptance_gate?:ReleaseGate}}>('engine_release',{name,runId,action});
-   message.textContent=action+' run '+runId+' · '+event.status+' · Active run '+(event.active_run??'none')+
+   bindText(message,()=>t(action)+' '+t('run {id}',{id:runId})+' · '+t(event.status)+' · '+t('Active run {id}',{id:event.active_run??t('none')})+
     (event.evidence.acceptance_gate?' · '+describeGate(event.evidence.acceptance_gate):'')+
-    (event.evidence.error?' · '+event.evidence.error:event.evidence.reason?' · '+event.evidence.reason:'');
-  }catch(error){message.textContent=String(error);}
+    (event.evidence.error?' · '+event.evidence.error:event.evidence.reason?' · '+event.evidence.reason:''));
+  }catch(error){showError(message,error);}
   finally{endOperation();await update();}
  }
 }

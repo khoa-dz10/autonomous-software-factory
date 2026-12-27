@@ -1,9 +1,9 @@
-# Bàn giao sau M36
+# Bàn giao M38
 
-Studio 0.31.0-alpha Windows x64 đã công bố. Acceptance cases có Browse suite history, picker Earlier/Later và refresh giữ result, IPC engine_suite_case_history metadata read-only cùng project/profile/run/hash/preview. Exact result M35, schema và gate giữ hợp đồng.
+M37 là bản công bố mới nhất theo hồ sơ cục bộ. Xem PUBLISHED_STATE.md và Milestones/ASF-M37-ACCEPTANCE.md.
 
-- Nguồn và tag 8b1a84c0e93ed32410440f4e44cd1c1312613000. [CI 52142904587](https://github.com/khoa-dz10/autonomous-software-factory/actions/runs/52142904587) đạt 2/2 job, Rust cục bộ và CI 72/0/7.
-- [GitHub Release asf-m36-v0.31.0](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m36-v0.31.0). NSIS chưa ký số, SHA-256 54178a45ff0ff5f84668b32b6bda635462a9f95be09b4c16b784a97994615627; payload chuẩn/QA/bản cài khớp byte. 12 lượt trên sáu workspace đạt; 9 lựa chọn/3 count M36, 5 chi tiết M35, 17 quan sát M34, 11 M33, tám cặp luồng M32 khớp SQLite. Bản hiện hữu và SQLite bảo toàn; QA đã gỡ.
-- Hai tài sản tải công khai khớp SHA-256. Testing/ASF-M36/release-qa và Releases/ASF-M36/ASF-0.31.0-alpha. Đọc Context/Milestones/ASF-M36-ACCEPTANCE.md và ASF-M36-CHECKPOINT.md.
+Studio 0.33.0-alpha đang phát triển trên nhánh asf-m38. Mã giao diện, bản dịch và kiểm thử chuyển ngôn ngữ ở frontend và scripts. Kịch bản Edge scripts/test-dynamic-locale.py dùng IPC giả lập trên dist sau npm test. Hồ sơ ở Testing/ASF-M38/frontend-qa và Testing/ASF-M38/release-qa.
 
-M37 chưa xác lập. Phiên sau chạy onboard. Giữ riêng năm thư mục M1 và nhật ký cục bộ có trước M36. Live cloud, bảy ca môi trường riêng, upgrade trực tiếp và ký số chưa kiểm định.
+Đọc phiên mới nhất trong Sessions để biết kết quả kiểm tra và việc tiếp theo. Bảo toàn các thư mục M1 và nhật ký tồn tại trước khi tiếp quản. M39 dự kiến xử lý tài liệu, bộ cài và tương tác AI.
+
+M38 đã đạt QA cục bộ với bản NSIS x64 chưa ký số. Xem Milestones/ASF-M38-LOCAL-QA.md. Bản lưu Releases/ASF-M38/ASF-0.33.0-alpha-local. Tiếp theo rà soát thay đổi cục bộ và xác minh CI trên commit được phép công bố trước nghiệm thu phát hành.

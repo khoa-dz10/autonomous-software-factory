@@ -1,0 +1,166 @@
+"""Run after npm run build, with Playwright and Edge installed."""
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+DIST = Path(__file__).resolve().parents[1] / "dist"
+MOCK = """
+window.calls = [];
+window.target = 'local';
+window.failure = '';
+window.online = false;
+window.__TAURI__ = {core:{invoke:async (command, args) => {
+  calls.push(command);
+  switch (command) {
+    case 'installation_status': return {source_self_test_available:true, workspace:'QA', version:'0.33.0'};
+    case 'engine_acceptance_history': return {cases:[],suites:[],revisions:[],latest_suite_results:[]};
+    case 'engine_release_history': return {versions:[{
+      run_id:9,profile:'csv-report',active:true,integrity:true,artifact:'Passed',
+      sha256:'123abc',approved_plan_id:5,report_spec:null
+    }],events:[]};
+    case 'engine_list_received_handoffs': return [
+      {status:'intact', project:'Passed {id}', run_id:17, profile:'csv-report', handoff_sha256:'abc'},
+      {status:'invalid', reason:'Passed', handoff_sha256:'bad'}
+    ];
+    case 'engine_list_comparison_reports': return [
+      {status:'intact', baseline_project:'Passed', baseline_run_id:17,
+       candidate_project:'Not recorded', candidate_run_id:24, identical_count:2, file_count:4,
+       report_sha256:'def'}
+    ];
+    case 'engine_read_comparison_report': return {report_text:'Passed',report_sha256:'def'};
+    case 'core_status': return {model_ready:true, engine_ready:true, skills_ready:true};
+    case 'cloud_budget_state': return {policy:null, history:[]};
+    case 'cloud_status': return {key_configured:online, network_enabled:online};
+    case 'route_task': return {recommended:target, reason:'Bounded task suitable for local model'};
+    case 'local_infer':
+      if (failure) throw failure;
+      return new Promise(resolve => {window.complete = resolve});
+    case 'cloud_preview': return {quote_id:7, reserved_micros:125000, model:'Passed'};
+    case 'cloud_send': throw Error('Unexpected send');
+    case 'workflow_history': throw 'Project not found';
+    case 'studio_self_test': return {result:'Running ASF tests...'};
+    default: return [];
+  }
+}}};
+"""
+
+
+def check(page):
+    def switch(language):
+        before = page.evaluate("calls.length")
+        page.select_option("#app-language", language)
+        expect(page.locator("html")).to_have_attribute("lang", language)
+        assert page.evaluate("calls.length") == before
+
+    run = page.locator("#ai-run")
+    output = page.locator("#ai-output")
+    prompt = "Passed {provider} $&\nĐầu vào của tôi"
+    page.fill("#ai-prompt", prompt)
+    run.click()
+    expect(output).to_have_text("Đang chạy mô hình cục bộ…")
+    switch("en")
+    expect(output).to_have_text("Running local model...")
+    page.evaluate("complete('Running local model...')")
+    expect(run).to_be_enabled()
+    switch("vi")
+    expect(output).to_have_text("Running local model...")
+    expect(page.locator("#ai-prompt")).to_have_value(prompt)
+
+    page.evaluate("window.failure = 'Local engine unavailable'")
+    run.click()
+    expect(output).to_have_text("Bộ xử lý cục bộ chưa sẵn sàng")
+    switch("en")
+    expect(output).to_have_text("Local engine unavailable")
+    page.evaluate("window.failure = 'worker: Passed {id} <raw>'")
+    run.click()
+    switch("vi")
+    expect(output).to_have_text("worker: Passed {id} <raw>")
+
+    page.click("#wf-load")
+    expect(page.locator("#wf-stage")).to_have_value("Không tìm thấy dự án")
+    page.click("#self-test-run")
+    result = page.locator("#self-test-result")
+    expect(result).to_have_value("Cần phê duyệt")
+    switch("en")
+    expect(page.locator("#wf-stage")).to_have_value("Project not found")
+    expect(result).to_have_value("Approval required")
+    page.check("#self-test-approve")
+    page.click("#self-test-run")
+    switch("vi")
+    assert '"Running ASF tests..."' in result.input_value()
+
+    page.fill("#engine-project", "LocaleQA")
+    page.click("#engine-refresh")
+    releases = page.locator("#release-versions")
+    expect(releases).to_contain_text("Lần chạy 9 · csv-report · Đang dùng · Đã xác minh SHA-256")
+    switch("en")
+    expect(releases).to_contain_text("Run 9 · csv-report · Active · SHA-256 verified")
+    expect(releases).to_contain_text("Approved plan 5")
+    expect(page.locator("#release-activate-9")).to_have_text("Activate run 9")
+    switch("vi")
+    expect(releases).to_contain_text("Passed")
+    expect(releases).to_contain_text("123abc")
+    expect(page.locator("#release-activate-9")).to_have_text("Kích hoạt lần chạy 9")
+
+    page.click("#received-refresh")
+    page.click("#comparison-reports-refresh")
+    received = page.locator("#received-handoffs")
+    reports = page.locator("#comparison-reports")
+    expect(received).to_contain_text("Passed {id} · lần chạy 17")
+    expect(reports).to_contain_text("2/4 tệp giống nhau")
+    switch("en")
+    expect(received).to_contain_text("Intact · Passed {id} · run 17")
+    expect(reports).to_contain_text("2/4 identical")
+    reports.get_by_role("button").first.click()
+    expect(page.locator("#comparison-report-view")).to_have_text("Passed")
+    switch("vi")
+    expect(page.locator("#comparison-report-view")).to_have_text("Passed")
+    expect(page.locator("#comparison-reports-status")).to_contain_text("Đang xem báo cáo đã xác minh")
+
+    page.evaluate("window.target = 'cloud'")
+    page.check("#cloud-approval")
+    page.check("#cloud-live")
+    run.click()
+    expect(output).to_contain_text("Chưa gửi dữ liệu.")
+    switch("en")
+    expect(output).to_contain_text("Cloud disabled or key missing; no data sent.")
+    expect(output).to_contain_text('"model": "Passed"')
+    page.evaluate("window.online = true")
+    page.check("#cloud-approval")
+    page.check("#cloud-live")
+    dialogs = []
+
+    def decline(dialog):
+        dialogs.append(dialog.message)
+        dialog.dismiss()
+
+    page.on("dialog", decline)
+    for language in ["vi", "en"]:
+        switch(language)
+        page.check("#cloud-approval")
+        page.check("#cloud-live")
+        run.click()
+        expect(run).to_be_enabled()
+        assert dialogs[-1].endswith("\n\n" + prompt)
+        assert "0.125000" in dialogs[-1]
+    assert dialogs[0].startswith("Gửi nguyên văn")
+    assert dialogs[1].startswith("Send this exact prompt")
+    assert "cloud_send" not in page.evaluate("calls")
+
+
+if __name__ == "__main__":
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch(channel="msedge", headless=True)
+        page = browser.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.add_init_script(MOCK)
+        page.route("http://localhost/**", lambda route: route.fulfill(
+            path=DIST / (route.request.url.rsplit("/", 1)[-1] or "index.html")
+        ))
+        page.set_default_timeout(5000)
+        page.goto("http://localhost/")
+        check(page)
+        assert not errors, errors
+        browser.close()
+        print("M38 Edge PASS: pending IPC, local output, known and raw errors, workflow, approval, JSON, blocked cloud and declined prompts")

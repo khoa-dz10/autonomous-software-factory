@@ -28,3 +28,5 @@ M35: engine_suite_case_details là IPC chỉ đọc với name/suiteId/caseId; S
 M36: engine_suite_case_history(name,caseId) đọc metadata mọi suite hợp lệ cùng case/project/profile/release run/hash và preview identity, order suite ID DESC. Dùng chung mapping summary M34. UI lazy Browse suite history trong panel M35, chọn bằng IPC engine_suite_case_details; chỉ giữ summary và kết quả đang hiển thị. Selection được cập nhật sau response identity phù hợp. Không đổi schema/gate.
 
 M37: frontend/i18n.ts quản lý locale vi/en, localStorage và cập nhật nhãn tĩnh/động tại DOM; bảo toàn giá trị và evidence thô. Không đổi IPC/schema.
+
+M38 — frontend/main.ts dùng bindText và bindValue để tính lại thông báo khi đổi ngôn ngữ. Các trường dữ liệu thô gọi rawText và rawValue để gỡ liên kết. Khi một thông báo mới thay thế dữ liệu thô, i18n.ts gắn lại dấu data-i18n-bound để trình cập nhật tìm thấy trường. Lỗi nhận diện theo toàn bộ thông điệp, giữ nguyên lỗi lạ. Phần xác nhận gửi đám mây chỉ định dạng nhà cung cấp, mô hình và USD, sau đó nối nguyên văn prompt.

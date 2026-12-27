@@ -26,3 +26,5 @@ M35: truy vấn chính xác suite/case đã hiển thị; status có thể tiế
 M36: chỉ liệt kê source có liên kết hợp lệ, bỏ preview sai phạm vi. History fetch riêng metadata; chọn result mới bằng exact suite. Lỗi truy vấn giữ pair và selection. Refresh history giữ suite đang xem, cập nhật actual khi metadata selected thay đổi. Đóng/mở trở lại latest của card.
 
 M37: mặc định vi, English tùy chọn; locale được lưu riêng theo WebView. Khóa tiếng Anh làm fallback; M38 mở rộng thông báo động/lỗi, M39 tài liệu, bộ cài và tương tác AI.
+
+M38 — Chỉ dịch lý do và lỗi có thông điệp đã biết ở vị trí trạng thái. Giữ bản gốc của JSON, bằng chứng, đầu ra mô hình, mã băm và tên do người dùng nhập. Đổi ngôn ngữ chỉ cập nhật các trường trên màn hình. Gọi lại IPC cần thao tác riêng của người dùng.
