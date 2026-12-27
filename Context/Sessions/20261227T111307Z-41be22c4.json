@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-27T11:13:07+00:00",
+  "branch": "asf-m31",
+  "head": "6575eeca4f87f317ab74a61d4705a4db340878eb",
+  "version": "0.26.0",
+  "summary": "M31 Studio 0.26.0-alpha đạt điều kiện phát hành Windows x64 trên mã 6575eec đã push lên asf-m31 và main. Vùng thay đổi từng luồng, ký tự ẩn, giao diện đầy đủ, CI và cài gỡ QA đã kiểm tra. Cập nhật biên bản, kiểm tra release và bàn giao. Công bố NSIS alpha chưa ký số với SHA256SUMS.txt theo quy trình M30.",
+  "next": "Đọc HANDOFF, checkpoint và acceptance M31. Đối chiếu GitHub Release asf-m31-v0.26.0 với release-manifest.json. M32 chưa xác định. Giữ riêng thư mục thử M1 và hai nhật ký cũ.",
+  "verification": "CI 52097799439 đạt hai job trên 6575eec, Rust cục bộ và hosted 72 đạt, 0 lỗi, 7 bỏ qua. npm test, Edge IPC giả lập 16 cặp và lỗi đạt. NSIS release, đối chiếu mã thực thi hai gói và bản cài QA trùng nhau. Hai script NSIS chỉ khác tên và định danh. 8 lần mở, 4 workspace, 8 cặp đầu ra đối chiếu SQLite đạt. Đã gỡ QA, bảo toàn thông tin và mã băm bản hiện có và SQLite gốc. Các chẩn đoán ngoài điều kiện chặn CI ghi trong biên bản.",
+  "tracked_diff_sha256": "e9cdde8da426bb81c0c1a984a5107d5279cef1fee886b5b962290f38781593e5"
+}

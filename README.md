@@ -4,7 +4,7 @@ ASF là ứng dụng Windows để tạo dự án phần mềm nhỏ, kiểm th�
 
 ## Cài đặt trên Windows
 
-Tải [bản thử nghiệm M30 cho Windows x64](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m30-v0.25.0) và kiểm tra SHA-256 theo SHA256SUMS.txt. Bộ cài 0.25.0-alpha chưa ký số. Cần có Microsoft Edge WebView2 Runtime và Python 3.12 trở lên.
+Tải [bản thử nghiệm M31 cho Windows x64](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m31-v0.26.0) và kiểm tra SHA-256 theo SHA256SUMS.txt. Bộ cài 0.26.0-alpha chưa ký số. Cần Microsoft Edge WebView2 Runtime và Python 3.12 trở lên.
 
 Để tự tạo bộ cài từ mã nguồn, hãy cài các công cụ sau.
 
