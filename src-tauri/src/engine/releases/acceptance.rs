@@ -428,6 +428,39 @@ pub fn run_suite(database: &Path, workspace: &Path, name: &str, run_id: i64) -> 
     suite_details(&connection,id)
 }
 
+/// Compare only a recorded ancestor, even if an unrelated case shares the same name and input.
+pub fn compare_case_revisions(
+    database: &Path, name: &str, case_id: i64, previous_case_id: i64,
+) -> Result<Value, String> {
+    let connection = Connection::open_with_flags(database, rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(error)?;
+    let project = project_name(&connection, name)?;
+    connection.query_row(
+        "WITH RECURSIVE parents(id) AS (
+            SELECT id FROM engine_acceptance_cases WHERE project=?1 AND id=?2
+            UNION ALL
+            SELECT p.id FROM parents
+            JOIN engine_case_revisions r ON r.case_id=parents.id
+            JOIN engine_acceptance_cases p ON p.id=r.previous_case_id
+            WHERE p.project=?1 AND p.id<parents.id
+         )
+         SELECT p.expected_stdout,c.expected_stdout,p.expected_stderr,c.expected_stderr
+         FROM parents
+         JOIN engine_acceptance_cases p ON p.id=parents.id
+         JOIN engine_acceptance_cases c ON c.id=?2
+         WHERE parents.id=?3 AND parents.id<>?2",
+        params![project, case_id, previous_case_id], |row| revision_differences(row, 0)
+    ).optional().map_err(error)?.ok_or("Select a previous case in this revision history".into())
+}
+
+fn revision_differences(row: &rusqlite::Row<'_>, offset: usize) -> rusqlite::Result<Value> {
+    let output = |index| row.get::<_, String>(offset + index);
+    Ok(json!({
+        "stdout":saved_difference(&output(0)?, &output(1)?),
+        "stderr":saved_difference(&output(2)?, &output(3)?)
+    }))
+}
+
 pub fn acceptance_history(database: &Path, workspace: &Path, name: &str) -> Result<Value, String> {
     let connection=db(database)?;
     if let Some(_guard)=lock(database)? { super::super::recover(&connection,workspace)?; }
@@ -447,14 +480,10 @@ pub fn acceptance_history(database: &Path, workspace: &Path, name: &str) -> Resu
          WHERE c.project=?1 ORDER BY r.case_id"
     ).map_err(error)?;
     let revisions=statement.query_map([&project],|row| {
-        let output = |index| row.get::<_, String>(index);
         Ok(json!({
             "case_id":row.get::<_,i64>(0)?, "previous_case_id":row.get::<_,i64>(1)?,
             "operation_id":row.get::<_,Option<i64>>(2)?, "matches_actual":row.get::<_,Option<bool>>(3)?,
-            "differences":{
-                "stdout":saved_difference(&output(4)?, &output(5)?),
-                "stderr":saved_difference(&output(6)?, &output(7)?)
-            }
+            "differences":revision_differences(row, 4)?
         }))
     }).map_err(error)?.collect::<Result<Vec<_>,_>>().map_err(error)?;
     Ok(json!({"cases":cases(&connection,&project)?,"suites":suites,"revisions":revisions}))

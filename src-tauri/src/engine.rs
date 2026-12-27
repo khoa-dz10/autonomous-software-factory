@@ -12,7 +12,7 @@ use std::{
 };
 mod releases;
 mod planner;
-pub use releases::{compare_stored_handoffs, export_comparison_report, list_comparison_reports, read_comparison_report, StoredHandoff, export_release, list_received_handoffs, save_received_handoff, set_handoff_archived, verify_handoff, release_case_details, release_history, release_run, preview_release, preview_history, PreviewInput, replace_case_expectations, CaseExpectations, save_case, set_case_enabled, run_suite, acceptance_history, CaseDraft};
+pub use releases::{compare_stored_handoffs, export_comparison_report, list_comparison_reports, read_comparison_report, StoredHandoff, export_release, list_received_handoffs, save_received_handoff, set_handoff_archived, verify_handoff, release_case_details, release_history, release_run, preview_release, preview_history, PreviewInput, compare_case_revisions, replace_case_expectations, CaseExpectations, save_case, set_case_enabled, run_suite, acceptance_history, CaseDraft};
 pub use planner::{plan_history,propose_plan,PlanRecord};
 
 #[derive(Clone, Copy)]
@@ -905,6 +905,39 @@ mod tests {
             {"case_id":b["id"],"previous_case_id":ids[1],"operation_id":op,"matches_actual":false,"differences":changes}
         ]));
         drop(connection);
+        fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn revision_comparison_follows_only_recorded_ancestors_in_the_selected_project() {
+        let (root, path) = test_workspace("asf-m29-compare");
+        super::super::create_at(&path, "Review".into(), "Calculator".into()).unwrap();
+        super::super::create_at(&path, "Other".into(), "Other project".into()).unwrap();
+        let run = run_with(&path, &root, "Review", Profile::Calculator, |_| Ok(GOOD.into())).unwrap();
+        let draft = || serde_json::from_value(json!({
+            "name":"Division","input":{"profile":"calculator","left":"81","operator":"/","right":"9"},
+            "expected_exit":0,"expected_stdout":"9.0","expected_stderr":""
+        })).unwrap();
+        let save = || save_case(&path,&root,"Review",run.id,draft()).unwrap()["id"].as_i64().unwrap();
+        let first = save();
+        let unrelated = save();
+        let change = |id, output:&str| {
+            let edit = serde_json::from_value(json!({
+                "expected_exit":0,"expected_stdout":output,"expected_stderr":""
+            })).unwrap();
+            replace_case_expectations(&path,&root,"Review",id,edit).unwrap()["id"].as_i64().unwrap()
+        };
+        let second = change(first, "9.1");
+        let third = change(second, "9.0");
+        let compare = |later, earlier| compare_case_revisions(&path, "Review", later, earlier);
+        assert_eq!(compare(third,first).unwrap(),json!({"stdout":null,"stderr":null}));
+        assert_eq!(compare(third,second).unwrap()["stdout"],json!({
+            "line":1,"column":3,"expected":"1","actual":"0"
+        }));
+        assert!(compare(third,unrelated).is_err());
+        assert!(compare(third,third).is_err());
+        assert!(compare(first,third).is_err());
+        assert!(compare_case_revisions(&path,"Other",third,first).is_err());
         fs::remove_dir_all(root).unwrap();
     }
 

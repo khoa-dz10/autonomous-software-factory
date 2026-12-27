@@ -289,39 +289,102 @@ if(native){
   details.id=key+'-details';details.hidden=true;
   button.setAttribute('aria-expanded','false');
   button.setAttribute('aria-controls',details.id);
-  button.addEventListener('click',()=>{
-   details.hidden=!details.hidden;
-   button.setAttribute('aria-expanded',String(!details.hidden));
-   button.textContent=(details.hidden?'Compare ':'Hide ')+caption;
-   if(details.hidden||details.hasChildNodes())return;
-
+  const name=input.value.trim();
+  const earlier=document.createElement('button');
+  const later=document.createElement('button');
+  const status=document.createElement('p');
+  const values=document.createElement('div');
+  const ancestors=[previous];
+  let position=0;
+  function renderPair(previous:AcceptanceCase,differences:CaseRevision['differences']):void{
+   values.replaceChildren();
    const heading=document.createElement('strong');
    heading.textContent='Previous case '+previous.id+' · Revised case '+revised.id;
-   details.append(heading);
+   values.append(heading);
    if(previous.expected_exit!==revised.expected_exit){
     const exit=document.createElement('pre');exit.id=key+'-exit';
     exit.setAttribute('aria-label','Expected exit code change');
     exit.textContent='Exit code · Before '+previous.expected_exit+' · After '+revised.expected_exit;
-    details.append(exit);
+    values.append(exit);
    }
    for(const stream of ['stdout','stderr'] as const){
-    const diff=revision.differences[stream];
+    const diff=differences[stream];
     if(!diff)continue;
     const label=stream==='stdout'?'Standard output':'Error output';
     const summary=document.createElement('pre');summary.id=key+'-'+stream+'-difference';
     summary.setAttribute('aria-label',label+' expectation change');
     summary.textContent=label+' · Line '+diff.line+', column '+diff.column+
      ' · Before '+describeCharacter(diff.expected)+' · After '+describeCharacter(diff.actual);
-    details.append(summary);
+    values.append(summary);
     for(const [side,item] of [['Before',previous],['After',revised]] as const){
      const title=document.createElement('p');title.textContent=side+' · Case '+item.id;
      const value=stream==='stdout'?item.expected_stdout:item.expected_stderr;
      const content=document.createElement('pre');content.id=key+'-'+side.toLowerCase()+'-'+stream;
      content.setAttribute('aria-label',side+' '+label.toLowerCase());
      content.textContent=value===''?'(empty)':value;
-     details.append(title,content);
+     values.append(title,content);
     }
    }
+   if(previous.expected_exit===revised.expected_exit&&!differences.stdout&&!differences.stderr){
+    const equal=document.createElement('p');equal.id=key+'-equal';
+    equal.textContent='Both cases have the same expectations.';
+    values.append(equal);
+   }
+  }
+  function refreshNavigation():void{
+   const older=ancestors[position+1];
+   const newer=ancestors[position-1];
+   earlier.hidden=!older;later.hidden=!newer;
+   earlier.textContent=older?'Earlier · Case '+older.id:'';
+   later.textContent=newer?'Later · Case '+newer.id:'';
+  }
+  async function selectAncestor(index:number):Promise<void>{
+   const selected=ancestors[index];
+   if(!selected||earlier.disabled||!details.isConnected)return;
+   earlier.disabled=true;later.disabled=true;
+   status.textContent='Loading comparison…';
+   try{
+    const differences=index===0?revision.differences:
+     await api.invoke<CaseRevision['differences']>('engine_compare_case_revisions',
+      {name,caseId:revised.id,previousCaseId:selected.id});
+    if(!details.isConnected||input.value.trim()!==name)return;
+    position=index;
+    renderPair(selected,differences);
+    refreshNavigation();
+    status.textContent='';
+   }catch(error){
+    status.textContent=String(error);
+   }finally{
+    earlier.disabled=false;later.disabled=false;
+   }
+  }
+  button.addEventListener('click',()=>{
+   details.hidden=!details.hidden;
+   button.setAttribute('aria-expanded',String(!details.hidden));
+   button.textContent=(details.hidden?'Compare ':'Hide ')+caption;
+   if(details.hidden||details.hasChildNodes())return;
+
+   // Follow only explicit, strictly older parents in the loaded project.
+   let parent=previous;
+   while(true){
+    const link=acceptance.revisions.find(entry=>entry.case_id===parent.id);
+    if(!link||link.previous_case_id>=parent.id)break;
+    const ancestor=acceptance.cases.find(entry=>entry.id===link.previous_case_id);
+    if(!ancestor)break;
+    ancestors.push(ancestor);
+    parent=ancestor;
+   }
+   if(ancestors.length>1){
+    earlier.type='button';earlier.id=key+'-earlier';
+    later.type='button';later.id=key+'-later';
+    earlier.addEventListener('click',()=>void selectAncestor(position+1));
+    later.addEventListener('click',()=>void selectAncestor(position-1));
+    status.setAttribute('role','status');
+    details.append(earlier,later,status);
+    refreshNavigation();
+   }
+   details.append(values);
+   renderPair(previous,revision.differences);
   });
   container.append(button,details);
   return container;
