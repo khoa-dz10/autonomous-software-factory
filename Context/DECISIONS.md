@@ -18,3 +18,5 @@ M32: tọa độ bắt đầu từ 1, kết thúc loại trừ; một LF tăng d
 M32: Windows có thể trả lỗi 5, 32 hoặc 33 khi lease đang được đọc. Tiếp tục dùng atomic replace; giới hạn retry ở 500 ms và chỉ áp dụng lỗi Win32 tương ứng. Ghi nhận lỗi hết giới hạn và dọn tệp tạm.
 
 M33: truy vấn tên dùng NFC, lowercase và contains; số hoặc #số là ID chính xác. Trạng thái và profile kết hợp AND. Chỉ ẩn row theo bộ lọc, giữ dữ liệu revision và draft trong phiên. Profile options chỉ lấy từ AcceptanceHistory hiện tại.
+
+M34: dùng suite ID lớn nhất trong toàn bộ lịch sử để chọn kết quả đã ghi, kể cả Pending/Skipped/Interrupted; không suy diễn từ trạng thái suite chung hoặc ca tổ tiên. UI ghi rõ Latest suite result và No suite result recorded. Group status/profile/result kết hợp AND.

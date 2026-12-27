@@ -373,7 +373,9 @@ fn suite_details(connection: &Connection, id: i64) -> Result<Value, String> {
         |r|Ok((r.get(0)?,r.get(1)?,r.get(2)?,r.get(3)?,r.get(4)?))).map_err(error)?;
     let mut statement=connection.prepare(
         "SELECT r.case_id,c.name,r.preview_id,r.status,r.reason,p.evidence
-         FROM engine_acceptance_results r JOIN engine_acceptance_cases c ON c.id=r.case_id
+         FROM engine_acceptance_results r
+         JOIN engine_acceptance_suites s ON s.id=r.suite_id
+         JOIN engine_acceptance_cases c ON c.id=r.case_id AND c.project=s.project AND c.profile=s.profile
          LEFT JOIN engine_previews p ON p.id=r.preview_id WHERE r.suite_id=?1 ORDER BY r.case_id"
     ).map_err(error)?;
     let rows=statement.query_map([id],|r|Ok((r.get::<_,i64>(0)?,r.get::<_,String>(1)?,r.get::<_,Option<i64>>(2)?,
@@ -461,9 +463,39 @@ fn revision_differences(row: &rusqlite::Row<'_>, offset: usize) -> rusqlite::Res
     }))
 }
 
+// A case can be absent from the ten suites shown in the history panel. Select its
+// latest recorded suite result across the full project and matching profile.
+fn latest_suite_results(connection: &Connection, project: &str) -> Result<Vec<Value>, String> {
+    let mut statement = connection.prepare(
+        "SELECT case_id,suite_id,run_id,status,reason,preview_id
+         FROM (
+             SELECT r.case_id,r.suite_id,s.run_id,r.status,r.reason,r.preview_id,
+                    ROW_NUMBER() OVER (PARTITION BY r.case_id ORDER BY s.id DESC) AS position
+             FROM engine_acceptance_suites s
+             JOIN engine_acceptance_results r ON r.suite_id=s.id
+             JOIN engine_acceptance_cases c ON c.id=r.case_id AND c.project=s.project AND c.profile=s.profile
+             WHERE s.project=?1
+         )
+         WHERE position=1 ORDER BY case_id"
+    ).map_err(error)?;
+    let rows = statement.query_map([project], |row| {
+        Ok(json!({
+            "case_id":row.get::<_,i64>(0)?,
+            "suite_id":row.get::<_,i64>(1)?,
+            "run_id":row.get::<_,i64>(2)?,
+            "status":row.get::<_,String>(3)?,
+            "reason":row.get::<_,Option<String>>(4)?,
+            "preview_id":row.get::<_,Option<i64>>(5)?
+        }))
+    }).map_err(error)?;
+    rows.collect::<Result<Vec<_>,_>>().map_err(error)
+}
+
 pub fn acceptance_history(database: &Path, workspace: &Path, name: &str) -> Result<Value, String> {
     let connection=db(database)?;
     if let Some(_guard)=lock(database)? { super::super::recover(&connection,workspace)?; }
+    // Use one SQLite read snapshot for case, revision and suite evidence.
+    let connection=connection.unchecked_transaction().map_err(error)?;
     let project=project_name(&connection,name)?;
     let ids={
         let mut statement=connection.prepare("SELECT id FROM engine_acceptance_suites WHERE project=?1 ORDER BY id DESC LIMIT 10").map_err(error)?;
@@ -486,7 +518,15 @@ pub fn acceptance_history(database: &Path, workspace: &Path, name: &str) -> Resu
             "differences":revision_differences(row, 4)?
         }))
     }).map_err(error)?.collect::<Result<Vec<_>,_>>().map_err(error)?;
-    Ok(json!({"cases":cases(&connection,&project)?,"suites":suites,"revisions":revisions}))
+    drop(statement);
+    let history=json!({
+        "cases":cases(&connection,&project)?,
+        "suites":suites,
+        "revisions":revisions,
+        "latest_suite_results":latest_suite_results(&connection,&project)?
+    });
+    connection.commit().map_err(error)?;
+    Ok(history)
 }
 
 

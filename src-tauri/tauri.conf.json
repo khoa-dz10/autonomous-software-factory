@@ -1,6 +1,6 @@
 {
     "productName":  "Autonomous Software Factory",
-    "version":  "0.28.0",
+    "version":  "0.29.0",
     "identifier":  "local.appdevelopment.studio",
     "build":  {
                   "frontendDist":  "../dist",

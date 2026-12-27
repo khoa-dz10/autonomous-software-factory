@@ -20,3 +20,5 @@ M32: thêm tọa độ bắt đầu và kết thúc loại trừ theo Unicode sc
 M32 xử lý thay thế lease trong asf_sandbox.py khi Windows tạm từ chối do chia sẻ tệp. Ghi và fsync tệp tạm như trước, thử lại os.replace tối đa 10 lần cách 50 ms, lỗi kéo dài vẫn phát sinh. Không thay quyền AppContainer, kiểm tra đường dẫn, dấu hiệu PID hay điều kiện resume.
 
 M33: UI chỉ lọc các row Acceptance cases đã render từ acceptance_history của dự án hiện tại. Danh sách nguồn và revision giữ đầy đủ; DOM hidden bảo toàn nội dung đối chiếu khi lọc. Bộ lọc reset khi input dự án đổi, giữ khi refresh hợp lệ. Không đổi IPC, schema, suite hay release gate.
+
+M34: engine_acceptance_history bổ sung latest_suite_results (case_id, suite_id, run_id, status, reason, preview_id). SQL lấy một hàng mới nhất theo suite ID cho mỗi case, cùng project/profile, trong read transaction chung với cases, revisions và 10 suite gần nhất. Suite details cũng kiểm tra quan hệ case-project/profile. Frontend ánh xạ theo case ID và lọc DOM bằng status; không đổi SQLite schema hay release gate.

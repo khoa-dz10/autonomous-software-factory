@@ -1122,12 +1122,20 @@ mod tests {
         connection.execute("INSERT INTO engine_acceptance_results(suite_id,case_id,preview_id,status) VALUES(?1,?2,?3,'pending')",
             params![interrupted,success["id"].as_i64().unwrap(),preview]).unwrap();
         let guard=lock(&path).unwrap().unwrap();
-        assert_eq!(acceptance_history(&path,&root,"Tests").unwrap()["suites"][0]["status"],"running");
+        let running_history=acceptance_history(&path,&root,"Tests").unwrap();
+        assert_eq!(running_history["suites"][0]["status"],"running");
+        assert!(running_history["latest_suite_results"].as_array().unwrap().iter().any(|result|
+            result["case_id"]==success["id"] && result["suite_id"]==interrupted && result["status"]=="pending"));
         assert!(run_suite(&path,&root,"Tests",updated.id).is_err());
         drop(guard);
         let history=acceptance_history(&path,&root,"Tests").unwrap();
         assert_eq!(history["suites"][0]["status"],"interrupted");
         assert_eq!(history["suites"][0]["results"][0]["status"],"interrupted");
+        let latest=history["latest_suite_results"].as_array().unwrap();
+        assert!(latest.iter().any(|result| result["case_id"]==success["id"] && result["suite_id"]==interrupted
+            && result["status"]=="interrupted" && result["preview_id"]==preview));
+        assert!(latest.iter().any(|result| result["case_id"]==mismatch_id && result["suite_id"]==second["id"]
+            && result["status"]=="failed" && result["reason"]=="Mismatch: stdout"));
         assert_eq!(preview_history(&path,&root,"Tests").unwrap()[0]["status"],"interrupted");
         assert_eq!(history["cases"][2]["enabled"],false);
         assert_eq!(history["cases"][0]["origin_run_id"],original.id);
@@ -1144,7 +1152,42 @@ mod tests {
         for n in 0..8{save_case(&path,&root,"Tests",updated.id,make(&format!("Bound {n}"),input.clone(),0,"9.0","")).unwrap();}
         assert!(save_case(&path,&root,"Tests",updated.id,make("Too many",input,0,"9.0","")).is_err());
         assert!(set_case_enabled(&path,&root,"Tests",mismatch_id,true).is_err());
-        assert!(acceptance_history(&path,&root,"Other").unwrap()["cases"].as_array().unwrap().is_empty());
+        // Synthetic, valid saved suite rows make the archived case's last result older
+        // than the ten-suite display window without running eleven sandboxes.
+        let mut newest=0;
+        for _ in 0..11 {
+            connection.execute("INSERT INTO engine_acceptance_suites(project,run_id,profile,sha256,status) VALUES('Tests',?1,'calculator',?2,'passed')",
+                params![updated.id,sha]).unwrap();
+            let suite_id=connection.last_insert_rowid();
+            newest=suite_id;
+            connection.execute("INSERT INTO engine_acceptance_results(suite_id,case_id,status) VALUES(?1,?2,'passed')",
+                params![suite_id,success["id"].as_i64().unwrap()]).unwrap();
+        }
+        // The results schema permits inconsistent relationships, so explicitly exclude
+        // rows whose project or profile does not match the case.
+        for (project,profile) in [("Other","calculator"),("Tests","text")] {
+            connection.execute("INSERT INTO engine_acceptance_suites(project,run_id,profile,sha256,status) VALUES(?1,?2,?3,?4,'passed')",
+                params![project,updated.id,profile,sha]).unwrap();
+            let suite_id=connection.last_insert_rowid();
+            connection.execute("INSERT INTO engine_acceptance_results(suite_id,case_id,status) VALUES(?1,?2,'passed')",
+                params![suite_id,mismatch_id]).unwrap();
+        }
+        let history=acceptance_history(&path,&root,"Tests").unwrap();
+        assert_eq!(history["suites"].as_array().unwrap().len(),10);
+        assert!(!history["suites"].as_array().unwrap().iter().any(|suite| suite["id"]==second["id"]));
+        let latest=history["latest_suite_results"].as_array().unwrap();
+        assert_eq!(latest.len(),3);
+        assert!(latest.iter().any(|result| result["case_id"]==success["id"] && result["status"]=="passed"
+            && result["suite_id"]==newest && result["run_id"]==updated.id));
+        assert!(latest.iter().any(|result| result["case_id"]==error_id && result["status"]=="skipped"
+            && result["suite_id"]==tampered["id"] && result["preview_id"].is_null()));
+        assert!(latest.iter().any(|result| result["case_id"]==mismatch_id && result["status"]=="failed"
+            && result["suite_id"]==second["id"]));
+        let other=acceptance_history(&path,&root,"Other").unwrap();
+        assert!(other["cases"].as_array().unwrap().is_empty());
+        assert!(other["latest_suite_results"].as_array().unwrap().is_empty());
+        assert!(other["suites"][0]["results"].as_array().unwrap().is_empty());
+        assert!(history["suites"][0]["results"].as_array().unwrap().is_empty());
         println!("M11_SUITES={}",json!([first,second,third,tampered]));
         drop(connection);
         fs::remove_dir_all(root).unwrap();
