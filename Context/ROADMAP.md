@@ -22,4 +22,4 @@ M34: Studio 0.29.0, kết quả suite mới nhất cho từng ca và bộ lọc 
 
 M35: Studio 0.30.0, mở trực tiếp chi tiết kết quả suite của ca. QA cục bộ, CI và bộ cài Windows đạt; công bố tag asf-m35-v0.30.0. Xem Milestones/ASF-M35-ACCEPTANCE.md.
 
-M36 đang phát triển: Studio 0.31.0, lịch sử suite theo ca và điều hướng kết quả. Xem Milestones/ASF-M36-PLAN.md.
+M36: Studio 0.31.0, lịch sử suite theo ca và điều hướng kết quả. QA cục bộ, CI và bộ cài Windows đạt; công bố tag asf-m36-v0.31.0. M37 chưa xác lập. Xem Milestones/ASF-M36-ACCEPTANCE.md.
