@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-27T06:02:30+00:00",
+  "branch": "asf-m29",
+  "head": "a25f78bd515de97ed1c84485ee9154ed9ff59e8c",
+  "version": "0.24.0",
+  "summary": "Published the M28 baseline and portable ASF context to GitHub main, including M28 tag. Cloned main from GitHub without local workspace evidence and verified onboarding.",
+  "next": "Continue existing uncommitted M29 development on original workspace. New machines can clone main and use onboard; transfer M29 work separately if needed.",
+  "verification": "Remote main a25f78b and M28 tag matched local refs; direct GitHub clean clone passed 78-document onboarding and verify; all nine M29 source hashes preserved.",
+  "tracked_diff_sha256": "16a5a2b1249eec699c95357a601256d4de105e42df78a25c3714f7513c64ab27"
+}
