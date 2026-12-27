@@ -8,3 +8,5 @@
 - Tiếp quản dự án dựa trên file, Git và bằng chứng thay vì phụ thuộc bộ nhớ tài khoản. Trạng thái tự sinh và ghi chú phiên phát triển là hai nguồn bổ sung.
 
 - M29: SQLite bundled được nâng để xử lý RUSTSEC-2026-0459; giữ các phép chuyển u64 có kiểm tra lỗi của ledger qua feature fallible_uint. CI và test runtime là bằng chứng, không đổi schema để nâng thư viện.
+
+M30: giữ cố định ca đang xem và chỉ liệt kê các liên kết tiền nhiệm giảm dần. Dùng chung vị trí cho danh sách, Earlier và Later để cặp hiển thị và lựa chọn luôn khớp sau khi xử lý. Chỉ hiện danh sách khi có ít nhất hai lựa chọn.

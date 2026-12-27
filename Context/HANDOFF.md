@@ -1,2 +1,7 @@
-# Bàn giao sau M29
-Studio 0.24.0-alpha đã hoàn thành M29. Source commit cf7e1c104584e4af45e1d3ba5ad8e04b796f78e7; CI commit b3720aa48a572662ae9b15782d3877e05a94c892, GitHub Actions run 52071263368 thành công. Kiểm thử mặc định 72 đạt, 0 lỗi, 7 ignored trên máy và CI; QA bốn workspace trên bộ cài riêng, restart, project isolation, SHA-256 SQLite giữ nguyên. RUSTSEC-2026-0459 đã xử lý bằng rusqlite 0.41.1 / libsqlite3-sys 0.39.1; audit Rust và NPM đạt. Tag asf-m29-v0.24.0, release cục bộ F:/AppDevelopment/Releases/ASF-M29/ASF-0.24.0-alpha. Đọc Context/Milestones/ASF-M29-CHECKPOINT.md và ACCEPTANCE.md. Bước tiếp theo cần xác định phạm vi M30; không có nhiệm vụ M30 đã lập trong hồ sơ hiện có.
+# Bàn giao sau M30
+
+Studio 0.25.0 đã đạt tiêu chí phát triển cục bộ trên Windows. Từ Acceptance cases mở Compare expectations của ca có nhiều tiền nhiệm. Dùng Compare case … with để chọn trực tiếp ca cũ. Earlier và Later tiếp tục từ lựa chọn đó. Khi tải lỗi, giao diện khôi phục lựa chọn trước.
+
+Đọc Context/Milestones/ASF-M30-PLAN.md và Context/Milestones/ASF-M30-ACCEPTANCE.md. Frontend và build desktop đạt, Rust 72/0/7. Bốn workspace qua hai lần mở, kết quả khớp SQLite và SHA-256 giữ nguyên. Edge mô phỏng riêng lỗi IPC. Log tại Testing/ASF-M30.
+
+Nhánh asf-m30 dựa trên 27a2e21. Thay đổi M30 đang ở working tree. Giữ riêng năm thư mục thử nghiệm M1 và nhật ký các phiên khi rà soát diff. M29 vẫn là bản công bố gần nhất. Nếu chuẩn bị phát hành M30, kiểm tra lại đúng commit trên CI và kiểm thử bộ cài riêng theo skill release. M31 chưa có phạm vi.

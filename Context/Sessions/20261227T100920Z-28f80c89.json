@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-27T10:09:20+00:00",
+  "branch": "asf-m30",
+  "head": "27a2e21df2c8d9088dd6a5fd23e86b1e1e2ab3e9",
+  "version": "0.25.0",
+  "summary": "M30 Studio 0.25.0 trên asf-m30 từ 27a2e21. Chọn thẳng ca tiền nhiệm trong Acceptance cases, đồng bộ Earlier/Later, khôi phục sau lỗi và bỏ phản hồi cũ khi đổi dự án. Đạt nghiệm thu phát triển Windows cục bộ. Cập nhật plan, acceptance, checkpoint, kiến trúc, chức năng, quyết định và bàn giao.",
+  "next": "Đọc checkpoint M30, kiểm tra working tree chưa commit và tách riêng 5 thư mục M1. M29 là bản công bố hiện tại. Khi phát hành M30 cần CI và thử bộ cài riêng. M31 chưa xác lập.",
+  "verification": "npm.cmd test, cargo build và git diff --check đạt. Rust locked 72 đạt, 0 lỗi, 7 bỏ qua. Windows UI Automation 4 workspace x 2 lần khởi động, đối chiếu SQLite, SHA-256, integrity và FK đạt. Edge IPC mô phỏng lỗi, retry và đổi dự án đạt. Log Testing/ASF-M30. Chưa chạy CI từ xa hoặc bộ cài M30.",
+  "tracked_diff_sha256": "9ded1475de8d01c2f026cd1456868f63751ce1ad8ec7da3c0f2cb361aad493d0"
+}

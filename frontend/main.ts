@@ -294,6 +294,7 @@ if(native){
   const later=document.createElement('button');
   const status=document.createElement('p');
   const values=document.createElement('div');
+  const picker=document.createElement('select');
   const ancestors=[previous];
   let position=0;
   function renderPair(previous:AcceptanceCase,differences:CaseRevision['differences']):void{
@@ -332,6 +333,7 @@ if(native){
    }
   }
   function refreshNavigation():void{
+   picker.selectedIndex=position;
    const older=ancestors[position+1];
    const newer=ancestors[position-1];
    earlier.hidden=!older;later.hidden=!newer;
@@ -340,8 +342,8 @@ if(native){
   }
   async function selectAncestor(index:number):Promise<void>{
    const selected=ancestors[index];
-   if(!selected||earlier.disabled||!details.isConnected)return;
-   earlier.disabled=true;later.disabled=true;
+   if(!selected||picker.disabled||!details.isConnected)return;
+   picker.disabled=earlier.disabled=later.disabled=true;
    status.textContent='Loading comparison…';
    try{
     const differences=index===0?revision.differences:
@@ -350,12 +352,13 @@ if(native){
     if(!details.isConnected||input.value.trim()!==name)return;
     position=index;
     renderPair(selected,differences);
-    refreshNavigation();
     status.textContent='';
    }catch(error){
     status.textContent=String(error);
    }finally{
-    earlier.disabled=false;later.disabled=false;
+    // Commit the selection only when the matching pair has rendered.
+    refreshNavigation();
+    picker.disabled=earlier.disabled=later.disabled=false;
    }
   }
   button.addEventListener('click',()=>{
@@ -375,12 +378,23 @@ if(native){
     parent=ancestor;
    }
    if(ancestors.length>1){
+    const label=document.createElement('label');
+    label.textContent='Compare case '+revised.id+' with ';
+    picker.id=key+'-ancestor';
+    for(const ancestor of ancestors){
+     picker.add(new Option('Case '+ancestor.id,String(ancestor.id)));
+    }
+    picker.addEventListener('change',()=>void selectAncestor(picker.selectedIndex));
+    label.append(picker);
     earlier.type='button';earlier.id=key+'-earlier';
     later.type='button';later.id=key+'-later';
     earlier.addEventListener('click',()=>void selectAncestor(position+1));
     later.addEventListener('click',()=>void selectAncestor(position-1));
     status.setAttribute('role','status');
-    details.append(earlier,later,status);
+    const navigation=document.createElement('div');
+    navigation.className='case-navigation';
+    navigation.append(label,earlier,later);
+    details.append(navigation,status);
     refreshNavigation();
    }
    details.append(values);

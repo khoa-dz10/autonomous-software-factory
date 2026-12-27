@@ -10,4 +10,5 @@
 | QA | Build/qualification, preview, reusable cases, suites, release gate, giá trị thực tế/kỳ vọng, Unicode mismatch, revision history |
 | Release | Publish/activate/rollback, manifest, SHA-256, bàn giao, nhận/lưu trữ/khôi phục, so sánh và báo cáo |
 | M29 | So sánh ca hiện tại với nhiều tổ tiên, điều hướng Earlier/Later, nguồn phát hành và ca trùng kỳ vọng; nghiệm thu cục bộ và CI đạt |
+| M30 | Chọn trực tiếp ca tiền nhiệm trong Acceptance cases, đồng bộ Earlier/Later và khôi phục lựa chọn khi truy vấn lỗi |
 Phạm vi chưa chứng minh: sinh ứng dụng tùy ý, web/desktop phức tạp, cloud live và production. Cập nhật theo mã nguồn và bằng chứng khi chức năng thay đổi.

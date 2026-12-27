@@ -10,3 +10,5 @@
 - NSIS current-user; Python 3.12+, WebView2, llama.cpp và GGUF là các phụ thuộc vận hành. Dữ liệu model và QA không cần đưa vào Git.
 
 M29 đã nâng bundled SQLite lên phiên bản vá RUSTSEC-2026-0459 bằng rusqlite 0.41.1 / libsqlite3-sys 0.39.1; bật fallible_uint để giữ hợp đồng ledger u64. Runtime được kiểm tra là >=3.54.0, không đổi schema do thay thư viện.
+
+M30 dùng danh sách ca và revision của dự án đang mở trong frontend/main.ts. Khi chọn ca liền trước, giao diện dùng khác biệt đã tải. Với ca xa hơn, engine_compare_case_revisions xác thực chuỗi bằng truy vấn SQLite chỉ đọc. Vị trí hiển thị chỉ cập nhật sau khi có kết quả hợp lệ. API, schema và quy tắc phát hành giữ hợp đồng M29.
