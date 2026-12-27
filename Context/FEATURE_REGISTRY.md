@@ -9,5 +9,5 @@
 | Knowledge | Bài học sửa lỗi, theo profile/module/precision |
 | QA | Build/qualification, preview, reusable cases, suites, release gate, giá trị thực tế/kỳ vọng, Unicode mismatch, revision history |
 | Release | Publish/activate/rollback, manifest, SHA-256, bàn giao, nhận/lưu trữ/khôi phục, so sánh và báo cáo |
-| Đang phát triển | M29 đối chiếu ca hiện tại với nhiều tổ tiên; nghiệm thu chưa xác nhận |
+| M29 | So sánh ca hiện tại với nhiều tổ tiên, điều hướng Earlier/Later, nguồn phát hành và ca trùng kỳ vọng; nghiệm thu cục bộ đạt, CI đang chờ |
 Phạm vi chưa chứng minh: sinh ứng dụng tùy ý, web/desktop phức tạp, cloud live và production. Cập nhật theo mã nguồn và bằng chứng khi chức năng thay đổi.

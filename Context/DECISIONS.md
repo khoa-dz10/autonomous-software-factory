@@ -6,3 +6,5 @@
 - Gói bàn giao xác minh SHA-256 dựa trên mã tham chiếu từ nguồn tin cậy.
 - M29 dùng liên kết revision có ghi nhận, không suy đoán lịch sử cũ; giữ bên After cố định.
 - Tiếp quản dự án dựa trên file, Git và bằng chứng thay vì phụ thuộc bộ nhớ tài khoản. Trạng thái tự sinh và ghi chú phiên phát triển là hai nguồn bổ sung.
+
+- M29: SQLite bundled được nâng để xử lý RUSTSEC-2026-0459; giữ các phép chuyển u64 có kiểm tra lỗi của ledger qua feature fallible_uint. CI và test runtime là bằng chứng, không đổi schema để nâng thư viện.

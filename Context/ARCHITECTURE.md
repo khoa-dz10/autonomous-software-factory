@@ -8,3 +8,5 @@
 - engine/releases.rs: kiểm định, publish/activate, active head, preview và lịch sử; releases/acceptance.rs: case, suite, gate, revision; releases/handoff.rs: xuất, nhận, SHA-256, archive, so sánh và báo cáo.
 - SQLite lưu projects, workflow events/drafts, self-test, engine runs/plans/lessons, releases/operations/heads/previews, acceptance cases/suites/results/revisions, cloud policy/quote/reservation. Dữ liệu runtime nằm ở workspace, độc lập bản cài.
 - NSIS current-user; Python 3.12+, WebView2, llama.cpp và GGUF là các phụ thuộc vận hành. Dữ liệu model và QA không cần đưa vào Git.
+
+M29 đã nâng bundled SQLite lên phiên bản vá RUSTSEC-2026-0459 bằng rusqlite 0.41.1 / libsqlite3-sys 0.39.1; bật fallible_uint để giữ hợp đồng ledger u64. Runtime được kiểm tra là >=3.54.0, không đổi schema do thay thư viện.

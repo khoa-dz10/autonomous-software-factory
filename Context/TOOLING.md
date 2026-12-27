@@ -25,3 +25,6 @@ Run actionlint .github/workflows/asf-ci.yml, npm test, cargo test --locked --man
 - Local independent M28 checkout: npm test and Rust default tests passed (70/0/7; 314.30 s test execution); Playwright Edge and pytest installed-skill smoke passed; Cargo Deny license inventory completed; Actionlint passed.
 - All six skill files passed the skill validator and matched both local installations. A direct GitHub clone verified the complete skill set, workflow syntax and portable context with a clean working tree. GitHub and Superpowers account plugins were confirmed connected. Source hashes of all nine pre-existing modified M29 files matched throughout.
 - This record concerns the accepted M28 source baseline and new tooling. It does not establish M29 acceptance, a signed release or live model/cloud/installed desktop QA.
+
+## M29 local verification
+Dependency remedy for RUSTSEC-2026-0459: rusqlite 0.41.1 and libsqlite3-sys 0.39.1, fallible_uint restored. Local cargo audit and cargo deny advisories pass; npm audit zero vulnerabilities. Default test 72/0/7; installed M29 UI QA four fixtures pass and preserve SQLite bytes. GitHub CI not yet verified.
