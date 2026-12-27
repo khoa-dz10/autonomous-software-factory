@@ -131,7 +131,7 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: |
-          python -m bandit -r scripts -f txt 2>&1 | Tee-Object ci-results/bandit.log
+          python -X utf8 -m bandit -r scripts -f txt 2>&1 | Tee-Object ci-results/bandit.log
           exit $LASTEXITCODE
       - name: Save audit evidence
         if: always()
