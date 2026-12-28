@@ -47,7 +47,9 @@ window.__TAURI__ = {core:{invoke:async (command, args) => {
     case 'core_status': return {model_ready:true, engine_ready:true, skills_ready:true};
     case 'cloud_budget_state': return {policy:null, history:[]};
     case 'cloud_status': return {key_configured:online, network_enabled:online};
-    case 'route_task': return {recommended:target, reason:'Bounded task suitable for local model'};
+    case 'route_task':
+      if (window.routeFailure) throw window.routeFailure;
+      return {recommended:target, reason:'Bounded task suitable for local model'};
     case 'local_infer':
       if (failure) throw failure;
       return new Promise(resolve => {window.complete = resolve});
@@ -77,6 +79,7 @@ class DynamicLocaleTest(unittest.TestCase):
         page.goto("http://localhost/")
         self.check(page)
         self.check_workflow_language(page)
+        self.check_task_preview(page)
         self.assertEqual(errors, [])
 
     def check(self, page):
@@ -241,6 +244,125 @@ class DynamicLocaleTest(unittest.TestCase):
         expect(page.locator("#ai-run")).to_be_enabled()
         sent = page.evaluate("requests.filter(r => r.command === 'cloud_preview').at(-1).args.prompt")
         self.assertEqual(sent, draft.input_value() + "\n\nHãy trả lời bằng tiếng Việt.")
+
+
+    def check_task_preview(self, page):
+        page.reload()
+        page.select_option("#app-language", "en")
+        preview = page.locator("#ai-preview")
+        panel = page.locator("#ai-preview-panel")
+        prompt = page.locator("#ai-preview-prompt")
+        status = page.locator("#ai-preview-status")
+        route = page.locator("#ai-preview-route")
+        draft = page.locator("#ai-prompt")
+        run = page.locator("#ai-run")
+        expect(preview).to_be_enabled()
+        preview.click()
+        expect(status).to_have_text("Enter a prompt to preview.")
+        raw = "  <tag> $& {task} 🧾\nĐầu vào  "
+        draft.fill(raw)
+        page.select_option("#ai-reply-language", "en")
+        start = page.evaluate("calls.length")
+        preview.click()
+        expected = raw.strip() + "\n\nPlease respond in English."
+        expect(prompt).to_have_value(expected)
+        expect(prompt).to_have_attribute("readonly", "")
+        expect(route).to_contain_text(f"{len(expected.encode('utf-8'))} UTF-8 bytes · local")
+        expect(status).to_have_text("Task preview ready. No request sent.")
+        self.assertEqual(page.evaluate(f"calls.slice({start})"), ["route_task"])
+        run.click()
+        expect(page.locator("#ai-output")).to_have_text("Running local model...")
+        expect(prompt).to_have_value(expected)
+        self.assertEqual(page.evaluate("requests.filter(r => r.command === 'local_infer').at(-1).args.prompt"), expected)
+        page.evaluate("complete('literal {task}')")
+        expect(run).to_be_enabled()
+        draft.fill("Changed")
+        expect(panel).to_be_hidden()
+        expect(prompt).to_have_value("")
+        page.evaluate("window.routeFailure = 'Invalid complexity'")
+        preview.click()
+        expect(status).to_have_text("Invalid complexity")
+        expect(preview).to_be_enabled()
+        page.evaluate("window.routeFailure = ''")
+        preview.click()
+        expect(prompt).to_have_value("Changed\n\nPlease respond in English.")
+        page.select_option("#app-language", "vi")
+        expect(panel).to_be_hidden()
+        expect(status).to_contain_text("Tác vụ đã thay đổi")
+        page.fill("#wf-project", "Demo")
+        page.click("#wf-load")
+        page.click("#wf-prepare")
+        expect(draft).to_have_value(re.compile("^Làm rõ"))
+        draft.fill("Giữ {task} 🧾")
+        page.select_option("#ai-reply-language", "vi")
+        page.evaluate("window.target = 'cloud'")
+        start = page.evaluate("calls.length")
+        preview.click()
+        expect(panel).to_be_visible()
+        raw = prompt.input_value()
+        self.assertTrue(raw.startswith("Hướng dẫn quy trình: Làm rõ"))
+        self.assertIn('"goal":"Passed {task}"', raw)
+        self.assertTrue(raw.endswith("Giữ {task} 🧾\n\nHãy trả lời bằng tiếng Việt."))
+        self.assertEqual(page.evaluate(f"calls.slice({start})"), ["workflow_guidance", "route_task"])
+        expect(route).to_contain_text(str(len(raw.encode("utf-8"))))
+        page.check("#ai-complexity")
+        expect(panel).to_be_hidden()
+        page.evaluate("window.deferGuidance = true; window.finishGuide = undefined")
+        preview.click()
+        page.wait_for_function("typeof finishGuide === 'function'")
+        draft.fill("New draft")
+        page.evaluate("finishGuide()")
+        expect(preview).to_be_enabled()
+        expect(panel).to_be_hidden()
+        expect(status).to_contain_text("Tác vụ đã thay đổi")
+        page.evaluate("window.deferGuidance = false")
+        preview.click()
+        expect(panel).to_be_visible()
+        page.click("#ai-clear")
+        expect(panel).to_be_hidden()
+        # Capture all routing and cloud choices before any asynchronous guidance.
+        page.select_option("#app-language", "en")
+        page.select_option("#cloud-provider", "openai")
+        page.fill("#cloud-model", "original/model")
+        page.check("#cloud-approval")
+        page.check("#cloud-live")
+        page.evaluate("window.online = true; window.deferGuidance = true; window.finishGuide = undefined")
+        dialogs = []
+
+        def decline(dialog):
+            dialogs.append(dialog.message)
+            dialog.dismiss()
+
+        page.on("dialog", decline)
+        run.click()
+        page.wait_for_function("typeof finishGuide === 'function'")
+        page.uncheck("#ai-complexity")
+        page.fill("#cloud-model", "new/model")
+        page.select_option("#cloud-provider", "openrouter")
+        draft.fill("Future draft")
+        page.evaluate("finishGuide()")
+        expect(run).to_be_enabled()
+        latest = page.evaluate("requests.filter(r => r.command === 'cloud_preview').at(-1).args")
+        self.assertEqual(latest["model"], "original/model")
+        self.assertEqual(latest["provider"], "openai")
+        self.assertTrue(latest["prompt"].endswith("New draft\n\nHãy trả lời bằng tiếng Việt."))
+        self.assertEqual(prompt.input_value(), latest["prompt"])
+        expect(status).to_have_text("Routed task snapshot. Draft has changed.")
+        self.assertEqual(page.evaluate("requests.filter(r => r.command === 'route_task').at(-1).args.complexity"), "complex")
+        self.assertTrue(dialogs[-1].endswith(latest["prompt"]))
+        self.assertIn("original/model", dialogs[-1])
+        # Checking consent after the start cannot turn an unapproved run into a quote.
+        page.evaluate("window.finishGuide = undefined")
+        before = page.evaluate("calls.filter(c => c === 'cloud_preview').length")
+        run.click()
+        page.wait_for_function("typeof finishGuide === 'function'")
+        page.check("#cloud-approval")
+        page.check("#cloud-live")
+        page.evaluate("finishGuide()")
+        expect(run).to_be_enabled()
+        self.assertEqual(page.evaluate("calls.filter(c => c === 'cloud_preview').length"), before)
+        self.assertNotIn("cloud_send", page.evaluate("calls"))
+        page.remove_listener("dialog", decline)
 
 
 if __name__ == "__main__":

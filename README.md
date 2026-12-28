@@ -47,7 +47,8 @@ Sau khi build thành công, chạy tệp `*-setup.exe` trong thư mục `src-tau
 1. Trong **AI cục bộ**, chọn **Quy trình** hoặc dùng **Chuẩn bị tác vụ AI** sau khi tải quy trình của dự án. Studio thêm hướng dẫn của bước đã chọn trước lời nhắc. **Xem skill gốc** mở nội dung gốc của kỹ năng.
 2. Kiểm tra dự án được chọn. Chọn **Xóa lựa chọn** để bỏ thông tin dự án khỏi lời nhắc. Khi bạn đổi ngôn ngữ, gợi ý của Studio được dịch cho đến khi bạn tự sửa. Studio giữ nguyên phần bạn đã nhập.
 3. Ở **Ngôn ngữ trả lời**, giữ **Theo lời nhắc** hoặc chọn **Tiếng Việt** hay **English**. Hai lựa chọn cụ thể thêm một câu yêu cầu vào cuối lời nhắc. Mô hình quyết định cách trả lời. Studio hiển thị nguyên văn phản hồi.
-4. Chọn **Chạy tác vụ**. Studio đề xuất đám mây cho tác vụ phức tạp, lời nhắc trên 3.000 byte UTF-8 hoặc bước thiết kế, lập kế hoạch, rà soát và xác minh. Để xem chi phí dự kiến, cấu hình ngân sách rồi chọn **Tạo báo giá ngoại tuyến**. Để yêu cầu gửi, bạn cần chọn thêm **Gửi yêu cầu API sau khi xác nhận** và đồng ý trong hộp thoại có nội dung đầy đủ. Chọn **Hủy** để dừng ở báo giá.
+4. Từ mã nguồn M40 (0.35.0-alpha), chọn **Xem trước tác vụ AI** để kiểm tra lời nhắc tổng hợp, số byte UTF-8 và tuyến đề xuất. Nếu thay đổi tác vụ, hãy xem trước lại. Bản xem trước chỉ đọc dữ liệu định tuyến.
+5. Chọn **Chạy tác vụ**. Studio đề xuất đám mây cho tác vụ phức tạp, lời nhắc trên 3.000 byte UTF-8 hoặc bước thiết kế, lập kế hoạch, rà soát và xác minh. Để xem chi phí dự kiến, cấu hình ngân sách rồi chọn **Tạo báo giá ngoại tuyến**. Để yêu cầu gửi, bạn cần chọn thêm **Gửi yêu cầu API sau khi xác nhận** và đồng ý trong hộp thoại có nội dung đầy đủ. Chọn **Hủy** để dừng ở báo giá.
 
 **Thử tại máy.** Chọn quy trình **Chung**, bỏ đánh dấu **Tác vụ phức tạp** và nhập `Nêu hai cách kiểm tra phép chia cho 0.` Chọn **English** làm ngôn ngữ trả lời. Xem tuyến đề xuất và đầu ra. Mô hình cục bộ cần các tệp riêng trong workspace:
 
