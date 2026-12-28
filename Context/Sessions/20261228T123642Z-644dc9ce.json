@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-28T12:36:42+00:00",
+  "branch": "asf-m43",
+  "head": "a15bcc3e79791b3c54847e0c47a60c3f707de47d",
+  "version": "0.38.0",
+  "summary": "M43 cài/gỡ QA, hồi quy, model và hạch toán đạt; phát hành 0.38.0-alpha và kiểm tra tải công khai.",
+  "next": "M44 phân trang lịch sử hạch toán cloud.",
+  "verification": "Rust 75/0/7, CI 2/2, 12 lượt sáu fixture, lịch sử hạch toán trên binary đã cài, model Việt/Anh, quote offline và SQLite trước/sau đạt. SHA256 tải công khai PASS.",
+  "tracked_diff_sha256": "973556a890b60fc345ead825f80eb9379c3dfa30bad94b68d01523107d93232e"
+}

@@ -126,5 +126,7 @@ Các bản sao có thể đọc trên mọi máy ở Context/Milestones. Bản g
 - Context/Milestones/ASF-M42-CHECKPOINT.md
 - Context/Milestones/ASF-M42-LOCAL-QA.md
 - Context/Milestones/ASF-M42-PLAN.md
+- Context/Milestones/ASF-M43-ACCEPTANCE.md
+- Context/Milestones/ASF-M43-CHECKPOINT.md
 - Context/Milestones/ASF-M43-LOCAL-QA.md
 - Context/Milestones/ASF-M43-PLAN.md
