@@ -36,4 +36,4 @@ M41: Studio 0.36.0-alpha, ước tính chi phí theo chính sách workspace trư
 
 M42: Studio 0.37.0-alpha, dự tính số lượt AI theo ngân sách token/USD. QA cục bộ, Windows, CI và bộ cài đạt; công bố asf-m42-v0.37.0. Xem Milestones/ASF-M42-ACCEPTANCE.md.
 
-M43: Studio 0.38.0-alpha, xem chi tiết và làm mới lịch sử hạch toán cloud. Đang triển khai kiểm thử cục bộ. Xem Milestones/ASF-M43-PLAN.md.
+M43: Studio 0.38.0-alpha, xem chi tiết và làm mới lịch sử hạch toán cloud. Đã triển khai và QA cục bộ đạt, đang chờ CI và nghiệm thu đầy đủ bộ cài. Xem Milestones/ASF-M43-LOCAL-QA.md.

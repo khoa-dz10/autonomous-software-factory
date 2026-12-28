@@ -6,4 +6,5 @@ Trong **Ước tính chi phí cloud**, Studio hiển thị số lượt có th�
 
 M42 hoàn thành. Xem ASF-M42-ACCEPTANCE.md và ASF-M42-LOCAL-QA.md. Các phần chưa nghiệm thu gồm API cloud thực tế và nâng cấp tại chỗ.
 
-M43 (0.38.0-alpha) đang triển khai xem chi tiết hạch toán cloud; npm test, hai ca locale và sáu kịch bản Edge đạt. Rust, build Windows và QA native cần hoàn tất trước nghiệm thu. Xem ASF-M43-PLAN.md.
+
+M43 0.38.0-alpha đã triển khai trên nhánh asf-m43 `b834ce1a2fbb2b642e880af113f68a5ff908fbcd`. npm test, Edge, Rust 75/0/7, kiểm tra phụ thuộc, Windows native trên ledger cũ và build NSIS đạt. Bản cài local chưa ký số, chưa công bố. [CI M43](https://github.com/khoa-dz10/autonomous-software-factory/actions/runs/52292282197) đang chạy; cần nghiệm thu installer đầy đủ. Xem ASF-M43-LOCAL-QA.md. M42 là bản công khai hiện hành.

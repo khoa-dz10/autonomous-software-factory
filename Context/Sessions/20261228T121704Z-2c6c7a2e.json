@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-28T12:17:04+00:00",
+  "branch": "asf-m43",
+  "head": "b834ce1a2fbb2b642e880af113f68a5ff908fbcd",
+  "version": "0.38.0",
+  "summary": "M42 đã phát hành; M43 đã triển khai, push, build bộ cài local và native QA.",
+  "next": "Theo dõi CI 52292282197 và nghiệm thu đầy đủ bộ cài M43 trước phát hành.",
+  "verification": "M43 npm và tám kịch bản Edge đạt, Rust 75/0/7, npm audit 0, Cargo Audit đạt với cảnh báo field-offset, Windows native chi tiết hạch toán VI/EN và SQLite SHA256 khớp. Bộ cài local chưa ký số. CI đang chạy.",
+  "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}
