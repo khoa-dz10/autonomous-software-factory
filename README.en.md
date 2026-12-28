@@ -40,6 +40,8 @@ Starting with M39 (0.34.0-alpha), select **Tiếng Việt** or **English** in se
 6. Starting with M42, under **Plan similar runs**, enter 1 to 100000 runs to see total cost, the limiting budget and any shortfall. Capacity includes the current task at the same prompt, model, saved rates and output limit. Editing the count recalculates locally. **Run task** runs once.
 7. Select **Run task**. The router recommends cloud for complex tasks, prompts over 3,000 UTF-8 bytes, or design, planning, review and verification. Set a budget policy and select **Create offline quote** to inspect costs. To send, select **Request live API after confirmation**, then check the provider, model, reservation and full prompt in the dialog. Cancel to stop at the quote.
 
+**Cloud accounting details (M43).** Select a recent accounting record to inspect reserved and accounted amounts, reported token usage, and provider-reported cost when available. Select **Refresh cloud accounting** to reload records.
+
 For a local example, select **General**, clear **Complex task**, enter `List two tests for division by zero.` and select **Tiếng Việt** as the reply language. Review the route and output. Local inference requires these separately supplied workspace files:
 
 - `Models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf`

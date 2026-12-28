@@ -52,6 +52,8 @@ Sau khi build thành công, chạy tệp `*-setup.exe` trong thư mục `src-tau
 6. Từ M42, trong **Dự tính nhiều lượt chạy**, nhập số lượt từ 1 đến 100000 để xem tổng chi phí, giới hạn token hoặc USD và phần còn thiếu. Số lượt tối đa bao gồm lượt đang xem. Dự tính dùng cùng lời nhắc, mô hình, đơn giá đã lưu và giới hạn đầu ra. Thay đổi số lượt chỉ tính lại trên máy. **Chạy tác vụ** vẫn chạy một lượt.
 7. Chọn **Chạy tác vụ**. Studio đề xuất đám mây cho tác vụ phức tạp, lời nhắc trên 3.000 byte UTF-8 hoặc bước thiết kế, lập kế hoạch, rà soát và xác minh. Để xem chi phí dự kiến, cấu hình ngân sách rồi chọn **Tạo báo giá ngoại tuyến**. Để yêu cầu gửi, bạn cần chọn thêm **Gửi yêu cầu API sau khi xác nhận** và đồng ý trong hộp thoại có nội dung đầy đủ. Chọn **Hủy** để dừng ở báo giá.
 
+**Chi tiết hạch toán cloud (M43).** Chọn một khoản trong lịch sử hạch toán gần đây để xem tạm giữ, hạch toán, token báo cáo và chi phí nhà cung cấp nếu đã ghi nhận. Chọn **Làm mới hạch toán cloud** để tải lại số liệu.
+
 **Thử tại máy.** Chọn quy trình **Chung**, bỏ đánh dấu **Tác vụ phức tạp** và nhập `Nêu hai cách kiểm tra phép chia cho 0.` Chọn **English** làm ngôn ngữ trả lời. Xem tuyến đề xuất và đầu ra. Mô hình cục bộ cần các tệp riêng trong workspace:
 
 - `Models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf`

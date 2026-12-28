@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-28T12:08:17+00:00",
+  "branch": "asf-m43",
+  "head": "d78205b66c161daa8759783da616c50176815c58",
+  "version": "0.38.0",
+  "summary": "M43 triển khai xem chi tiết lịch sử hạch toán, làm mới và giữ lựa chọn, Việt/Anh.",
+  "next": "Xác minh Rust, bản dựng Windows và QA native; CI trước nghiệm thu/phát hành.",
+  "verification": "npm test, hai ca dynamic locale và sáu kịch bản Edge đạt. Rust và build NSIS đang chạy.",
+  "tracked_diff_sha256": "be846e5f140fff16067197bad1b29421cfeb7ba994612c718354b0a5fd2858ab"
+}

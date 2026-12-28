@@ -5,3 +5,5 @@ Studio 0.37.0-alpha Windows x64. [GitHub Release asf-m42-v0.37.0](https://github
 Trong **Ước tính chi phí cloud**, Studio hiển thị số lượt có thể chi trả, số lượt thêm và giới hạn token/USD. Dự tính 1–100000 lượt cho cùng prompt, mô hình, giá và giới hạn đầu ra. Chạy tác vụ vẫn thực hiện một lượt và kiểm tra lại ngân sách.
 
 M42 hoàn thành. Xem ASF-M42-ACCEPTANCE.md và ASF-M42-LOCAL-QA.md. Các phần chưa nghiệm thu gồm API cloud thực tế và nâng cấp tại chỗ.
+
+M43 (0.38.0-alpha) đang triển khai xem chi tiết hạch toán cloud; npm test, hai ca locale và sáu kịch bản Edge đạt. Rust, build Windows và QA native cần hoàn tất trước nghiệm thu. Xem ASF-M43-PLAN.md.

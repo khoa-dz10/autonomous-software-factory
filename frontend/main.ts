@@ -95,15 +95,21 @@ interface CloudPolicy {
  id:number;provider:string;model:string;token_cap:number;usd_cap_micros:number;
  input_rate_micros:number;output_rate_micros:number;
 }
+interface CloudAccountingRecord {
+ quote_id:number;provider:string;model:string;status:string;
+ reserved_tokens:number;reserved_micros:number;accounted_tokens:number;accounted_micros:number;
+ prompt_tokens:number|null;completion_tokens:number|null;total_tokens:number|null;
+ reported_cost_micros:number|null;created_at:string;
+}
 interface CloudBudgetState {
  policy:CloudPolicy|null;used_tokens:number;used_micros:number;
- history:{quote_id:number;provider:string;model:string;status:string;accounted_tokens:number;accounted_micros:number}[];
+ history:CloudAccountingRecord[];
 }
 interface CloudQuote {quote_id:number;reserved_tokens:number;reserved_micros:number;after_micros:number}
 if(native){
  const api=native;
  const section=document.createElement('section');
- section.innerHTML='<h2><span data-i18n="Local AI">Local AI</span></h2><p id="core-state" role="status"><span data-i18n="Checking engine...">Checking engine...</span></p><p><span data-i18n="Project:">Project:</span> <input id="ai-context-name" aria-label="Selected project" data-i18n-aria-label="Selected project" value="None" readonly> <button id="ai-clear" type="button"><span data-i18n="Clear">Clear</span></button></p><pre id="ai-context" hidden></pre><label for="ai-phase"><span data-i18n="Workflow">Workflow</span></label><select id="ai-phase"><option value="" data-i18n="General">General</option></select><button id="skill-view" type="button"><span data-i18n="View original skill">View original skill</span></button><textarea id="skill-source" aria-label="Original skill source" data-i18n-aria-label="Original skill source" rows="12" readonly hidden></textarea><label for="ai-complexity"><span data-i18n="Complexity">Complexity</span></label><input id="ai-complexity" type="checkbox" aria-label="Complex task" data-i18n-aria-label="Complex task"> <span data-i18n="Complex task">Complex task</span><p id="ai-route" role="status"></p><fieldset><legend><span data-i18n="Cloud budget">Cloud budget</span></legend><label for="cloud-provider"><span data-i18n="Provider">Provider</span></label><select id="cloud-provider"><option value="openai" data-i18n="OpenAI">OpenAI</option><option value="openrouter" data-i18n="OpenRouter">OpenRouter</option></select><p id="cloud-status" role="status"><span data-i18n="Checking configuration...">Checking configuration...</span></p><label for="cloud-model"><span data-i18n="Model identifier">Model identifier</span></label><input id="cloud-model" placeholder="provider/model" data-i18n-placeholder="provider/model" maxlength="128"><label for="cloud-cap"><span data-i18n="Workspace token cap">Workspace token cap</span></label><input id="cloud-cap" type="number" min="512" max="100000" value="10000"><label for="cloud-usd-cap"><span data-i18n="Workspace USD cap">Workspace USD cap</span></label><input id="cloud-usd-cap" inputmode="decimal" value="0.10"><label for="cloud-input-rate"><span data-i18n="Input USD per million tokens">Input USD per million tokens</span></label><input id="cloud-input-rate" inputmode="decimal"><label for="cloud-output-rate"><span data-i18n="Output USD per million tokens">Output USD per million tokens</span></label><input id="cloud-output-rate" inputmode="decimal"><p><span data-i18n="Use verified model rates. Reservations are local estimates and provider billing may differ.">Use verified model rates. Reservations are local estimates and provider billing may differ.</span></p><button id="cloud-save-budget" type="button"><span data-i18n="Save budget policy">Save budget policy</span></button><p id="cloud-policy-result" role="status"></p><p id="cloud-budget-status" role="status"></p><pre id="cloud-history" aria-label="Cloud accounting history" data-i18n-aria-label="Cloud accounting history"></pre><label><input id="cloud-approval" type="checkbox"> <span data-i18n="Create offline quote">Create offline quote</span></label><label><input id="cloud-live" type="checkbox"> <span data-i18n="Request live API after confirmation">Request live API after confirmation</span></label></fieldset><details id="ai-help"><summary><span data-i18n="How Studio prepares a task">How Studio prepares a task</span></summary><p><span data-i18n="Choose a workflow to add its instructions. Review the prompt and selected project before running.">Choose a workflow to add its instructions. Review the prompt and selected project before running.</span></p><p><span data-i18n="Preview the prepared prompt, UTF-8 bytes and recommended route before running.">Preview the prepared prompt, UTF-8 bytes and recommended route before running.</span></p><p><span data-i18n="Clear the current project to omit its metadata.">Clear the current project to omit its metadata.</span></p><p><span data-i18n="The reply language adds a request to the prompt. The model decides how to respond.">The reply language adds a request to the prompt. The model decides how to respond.</span></p><p><span data-i18n="Review the full prompt in the confirmation dialog before sending it to a provider. Cancel to keep the quote offline.">Review the full prompt in the confirmation dialog before sending it to a provider. Cancel to keep the quote offline.</span></p></details><label for="ai-prompt"><span data-i18n="Prompt">Prompt</span></label><textarea id="ai-prompt" rows="5" maxlength="8000"></textarea><label for="ai-reply-language"><span data-i18n="Reply language">Reply language</span></label><select id="ai-reply-language"><option value="" data-i18n="Follow the prompt">Follow the prompt</option><option value="vi">Tiếng Việt</option><option value="en">English</option></select><button id="ai-preview" type="button" disabled><span data-i18n="Preview AI task">Preview AI task</span></button> <button id="ai-estimate" type="button" disabled><span data-i18n="Estimate cloud cost">Estimate cloud cost</span></button> <div id="ai-preview-panel" hidden><label for="ai-preview-prompt"><span data-i18n="Prepared prompt">Prepared prompt</span></label><textarea id="ai-preview-prompt" rows="8" readonly></textarea><p id="ai-preview-route" role="status"></p></div><p id="ai-preview-status" role="status"></p><p id="ai-estimate-status" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></p><fieldset id="ai-plan-budget" hidden><legend data-i18n="Plan similar runs">Plan similar runs</legend><p id="ai-capacity"></p><label for="ai-run-count" data-i18n="Planned runs (1–100000)">Planned runs (1–100000)</label><input id="ai-run-count" type="number" min="1" max="100000" step="1" value="1" aria-describedby="ai-plan-result"><p id="ai-plan-result" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></p><small data-i18n="Assumes the same prompt, model, rates and output limit. Planning does not reserve funds or start tasks.">Assumes the same prompt, model, rates and output limit. Planning does not reserve funds or start tasks.</small></fieldset><button id="ai-run" type="button" disabled><span data-i18n="Run task">Run task</span></button> <button id="ai-cancel" type="button" disabled><span data-i18n="Cancel">Cancel</span></button><pre id="ai-output" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
+ section.innerHTML='<h2><span data-i18n="Local AI">Local AI</span></h2><p id="core-state" role="status"><span data-i18n="Checking engine...">Checking engine...</span></p><p><span data-i18n="Project:">Project:</span> <input id="ai-context-name" aria-label="Selected project" data-i18n-aria-label="Selected project" value="None" readonly> <button id="ai-clear" type="button"><span data-i18n="Clear">Clear</span></button></p><pre id="ai-context" hidden></pre><label for="ai-phase"><span data-i18n="Workflow">Workflow</span></label><select id="ai-phase"><option value="" data-i18n="General">General</option></select><button id="skill-view" type="button"><span data-i18n="View original skill">View original skill</span></button><textarea id="skill-source" aria-label="Original skill source" data-i18n-aria-label="Original skill source" rows="12" readonly hidden></textarea><label for="ai-complexity"><span data-i18n="Complexity">Complexity</span></label><input id="ai-complexity" type="checkbox" aria-label="Complex task" data-i18n-aria-label="Complex task"> <span data-i18n="Complex task">Complex task</span><p id="ai-route" role="status"></p><fieldset><legend><span data-i18n="Cloud budget">Cloud budget</span></legend><label for="cloud-provider"><span data-i18n="Provider">Provider</span></label><select id="cloud-provider"><option value="openai" data-i18n="OpenAI">OpenAI</option><option value="openrouter" data-i18n="OpenRouter">OpenRouter</option></select><p id="cloud-status" role="status"><span data-i18n="Checking configuration...">Checking configuration...</span></p><label for="cloud-model"><span data-i18n="Model identifier">Model identifier</span></label><input id="cloud-model" placeholder="provider/model" data-i18n-placeholder="provider/model" maxlength="128"><label for="cloud-cap"><span data-i18n="Workspace token cap">Workspace token cap</span></label><input id="cloud-cap" type="number" min="512" max="100000" value="10000"><label for="cloud-usd-cap"><span data-i18n="Workspace USD cap">Workspace USD cap</span></label><input id="cloud-usd-cap" inputmode="decimal" value="0.10"><label for="cloud-input-rate"><span data-i18n="Input USD per million tokens">Input USD per million tokens</span></label><input id="cloud-input-rate" inputmode="decimal"><label for="cloud-output-rate"><span data-i18n="Output USD per million tokens">Output USD per million tokens</span></label><input id="cloud-output-rate" inputmode="decimal"><p><span data-i18n="Use verified model rates. Reservations are local estimates and provider billing may differ.">Use verified model rates. Reservations are local estimates and provider billing may differ.</span></p><button id="cloud-save-budget" type="button"><span data-i18n="Save budget policy">Save budget policy</span></button><p id="cloud-policy-result" role="status"></p><p id="cloud-budget-status" role="status"></p><h3 data-i18n="Cloud accounting history">Cloud accounting history</h3><button id="cloud-refresh-history" type="button"><span data-i18n="Refresh cloud accounting">Refresh cloud accounting</span></button><p id="cloud-history-status" role="status"></p><pre id="cloud-history" aria-label="Cloud accounting history" data-i18n-aria-label="Cloud accounting history" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><div id="cloud-history-details" hidden><label for="cloud-history-select" data-i18n="Accounting details">Accounting details</label><select id="cloud-history-select"><option value="" data-i18n="Select an accounting record">Select an accounting record</option></select><pre id="cloud-history-record" aria-label="Accounting details" data-i18n-aria-label="Accounting details" style="white-space:pre-wrap;overflow-wrap:anywhere" hidden></pre></div><label><input id="cloud-approval" type="checkbox"> <span data-i18n="Create offline quote">Create offline quote</span></label><label><input id="cloud-live" type="checkbox"> <span data-i18n="Request live API after confirmation">Request live API after confirmation</span></label></fieldset><details id="ai-help"><summary><span data-i18n="How Studio prepares a task">How Studio prepares a task</span></summary><p><span data-i18n="Choose a workflow to add its instructions. Review the prompt and selected project before running.">Choose a workflow to add its instructions. Review the prompt and selected project before running.</span></p><p><span data-i18n="Preview the prepared prompt, UTF-8 bytes and recommended route before running.">Preview the prepared prompt, UTF-8 bytes and recommended route before running.</span></p><p><span data-i18n="Clear the current project to omit its metadata.">Clear the current project to omit its metadata.</span></p><p><span data-i18n="The reply language adds a request to the prompt. The model decides how to respond.">The reply language adds a request to the prompt. The model decides how to respond.</span></p><p><span data-i18n="Review the full prompt in the confirmation dialog before sending it to a provider. Cancel to keep the quote offline.">Review the full prompt in the confirmation dialog before sending it to a provider. Cancel to keep the quote offline.</span></p></details><label for="ai-prompt"><span data-i18n="Prompt">Prompt</span></label><textarea id="ai-prompt" rows="5" maxlength="8000"></textarea><label for="ai-reply-language"><span data-i18n="Reply language">Reply language</span></label><select id="ai-reply-language"><option value="" data-i18n="Follow the prompt">Follow the prompt</option><option value="vi">Tiếng Việt</option><option value="en">English</option></select><button id="ai-preview" type="button" disabled><span data-i18n="Preview AI task">Preview AI task</span></button> <button id="ai-estimate" type="button" disabled><span data-i18n="Estimate cloud cost">Estimate cloud cost</span></button> <div id="ai-preview-panel" hidden><label for="ai-preview-prompt"><span data-i18n="Prepared prompt">Prepared prompt</span></label><textarea id="ai-preview-prompt" rows="8" readonly></textarea><p id="ai-preview-route" role="status"></p></div><p id="ai-preview-status" role="status"></p><p id="ai-estimate-status" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></p><fieldset id="ai-plan-budget" hidden><legend data-i18n="Plan similar runs">Plan similar runs</legend><p id="ai-capacity"></p><label for="ai-run-count" data-i18n="Planned runs (1–100000)">Planned runs (1–100000)</label><input id="ai-run-count" type="number" min="1" max="100000" step="1" value="1" aria-describedby="ai-plan-result"><p id="ai-plan-result" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></p><small data-i18n="Assumes the same prompt, model, rates and output limit. Planning does not reserve funds or start tasks.">Assumes the same prompt, model, rates and output limit. Planning does not reserve funds or start tasks.</small></fieldset><button id="ai-run" type="button" disabled><span data-i18n="Run task">Run task</span></button> <button id="ai-cancel" type="button" disabled><span data-i18n="Cancel">Cancel</span></button><pre id="ai-output" role="status" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre>';
  byId('projects').after(section);
  const field=(id:string)=>byId<HTMLInputElement>(id);
  const promptField=byId<HTMLTextAreaElement>('ai-prompt');
@@ -263,9 +269,58 @@ if(native){
    bindText(byId('cloud-status'),()=>t('API key: {key} | Network: {network}',{key:t(status.key_configured?'configured':'missing'),network:t(status.network_enabled?'enabled':'disabled')}));
   }catch(e){showError(byId('cloud-status'),e);}
  }
+ const historyRefresh=byId<HTMLButtonElement>('cloud-refresh-history');
+ const historySelect=byId<HTMLSelectElement>('cloud-history-select');
+ const historyStatus=byId('cloud-history-status');
+ const historyRecord=byId('cloud-history-record');
+ const historyDetails=byId('cloud-history-details');
+ let accountingRecords:CloudAccountingRecord[]=[];
+ let budgetRevision=0;
+ function showAccountingRecord():void {
+  const row=accountingRecords.find(item=>String(item.quote_id)===historySelect.value);
+  historyRecord.hidden=!row;
+  if(!row){rawText(historyRecord,'');return;}
+  bindText(historyRecord,()=>{
+   const recordedTokens=(value:number|null)=>value==null?t('Not recorded'):String(value);
+   return [
+    t('Quote {id} · {model} · {status}',{id:row.quote_id,model:row.provider+'/'+row.model,status:t(row.status)}),
+    t('Created at (UTC): {time}',{time:row.created_at}),
+    t('Reserved: {tokens} tokens · USD {amount}',{tokens:row.reserved_tokens,amount:usd(row.reserved_micros)}),
+    t('Accounted: {tokens} tokens · USD {amount}',{tokens:row.accounted_tokens,amount:usd(row.accounted_micros)}),
+    t('Reported tokens · Input {input} · Output {output} · Total {total}',{input:recordedTokens(row.prompt_tokens),output:recordedTokens(row.completion_tokens),total:recordedTokens(row.total_tokens)}),
+    t('Provider-reported cost: {amount}',{amount:row.reported_cost_micros==null?t('Not recorded'):
+     Number.isSafeInteger(row.reported_cost_micros)?'USD '+usd(row.reported_cost_micros):t('Outside exact display range')})
+   ].join('\n');
+  });
+ }
+ function showAccountingHistory(records:CloudAccountingRecord[]):void {
+  const selected=historySelect.value;
+  accountingRecords=records;
+  historySelect.length=1;
+  for(const row of records){
+   const option=document.createElement('option');
+   option.value=String(row.quote_id);
+   option.textContent=`#${row.quote_id} · ${row.provider}/${row.model}`;
+   historySelect.append(option);
+  }
+  historySelect.value=records.some(row=>String(row.quote_id)===selected)?selected:'';
+  historyDetails.hidden=records.length===0;
+  bindText(byId('cloud-history'),()=>records.map(row=>
+   t('Quote {id} · {model} · {status} · USD {amount} · {tokens} tokens',{
+    id:row.quote_id,model:row.provider+'/'+row.model,status:t(row.status),
+    amount:usd(row.accounted_micros),tokens:row.accounted_tokens
+   })).join('\n'));
+  showAccountingRecord();
+ }
+ historySelect.addEventListener('change',showAccountingRecord);
+ historyRefresh.addEventListener('click',()=>void readBudget());
  async function readBudget(hydrate=false):Promise<void>{
+  const revision=++budgetRevision;
+  historyRefresh.disabled=true;
+  uiText(historyStatus,'Loading cloud accounting…');
   try{
    const state=await api.invoke<CloudBudgetState>('cloud_budget_state');
+   if(revision!==budgetRevision)return;
    const policy=state.policy;
    if(hydrate&&policy){
     if(provider.value!==policy.provider||model.value!==policy.model)invalidatePreview();
@@ -279,12 +334,16 @@ if(native){
        cap:usd(policy.usd_cap_micros),tokens:state.used_tokens,limit:policy.token_cap
       })
     : t('Configure a workspace budget before creating a quote'));
-   bindText(byId('cloud-history'),()=>state.history.map(row=>
-    t('Quote {id} · {model} · {status} · USD {amount} · {tokens} tokens',{
-     id:row.quote_id,model:row.provider+'/'+row.model,status:t(row.status),
-     amount:usd(row.accounted_micros),tokens:row.accounted_tokens
-    })).join('\n'));
-  }catch(e){showError(byId('cloud-budget-status'),e);}
+   showAccountingHistory(state.history);
+   uiText(historyStatus,state.history.length?'Recent accounting records: {count} (up to 20)':'No accounting records yet.',{count:state.history.length});
+  }catch(e){
+   if(revision!==budgetRevision)return;
+   showAccountingHistory([]);
+   showError(byId('cloud-budget-status'),e);
+   showError(historyStatus,e);
+  }finally{
+   if(revision===budgetRevision)historyRefresh.disabled=false;
+  }
  }
  provider.addEventListener('change',()=>void refreshCloud());
  void readBudget(true).then(refreshCloud);

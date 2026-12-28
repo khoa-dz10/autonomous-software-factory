@@ -36,3 +36,5 @@ M40: Nội dung preview được hiển thị nguyên văn qua textarea readonly
 M41: Ước tính đọc chính sách đã lưu và số dư tại thời điểm kiểm tra, dùng cùng quy tắc làm tròn như báo giá. Báo giá ngoại tuyến và đặt chỗ vẫn cần thao tác riêng. Giao diện loại bỏ kết quả khi đầu vào liên quan đổi hoặc chính sách được lưu, kể cả phản hồi về muộn.
 
 M42: số lượt gồm lượt đang xem, dùng cùng prompt, mô hình, đơn giá và giới hạn đầu ra. Dự tính UI không đặt chỗ hay gửi API.
+
+M43: chi tiết hạch toán giữ provider/model thô, hiển thị null riêng với 0. Chi phí nhà cung cấp vượt số nguyên an toàn hiển thị trạng thái giới hạn. Chọn và đổi locale không gọi IPC.

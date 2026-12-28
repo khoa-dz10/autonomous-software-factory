@@ -38,3 +38,5 @@ M40: frontend/main.ts dùng một TaskInput và prepareTask chung giữa xem tr�
 M41: frontend/main.ts dùng chung prepareTask của M40. Khi chọn Ước tính và tuyến cloud, IPC cloud_estimate chuyển provider/model và prompt sang cloud_budget::estimate. Hàm mở SQLite chỉ đọc và đọc chính sách cùng tổng chi trong một giao dịch, dùng lại limits và check_budget. Kết quả gồm chi phí và số dư dự kiến theo micro-USD. Schema giữ nguyên.
 
 M42: cloud_estimate trả số lượt đủ ngân sách từ snapshot M41; chia nguyên từng giới hạn, chọn nhỏ hơn. Frontend dự tính 1–100000 lượt từ dữ liệu trả về. Không đổi schema.
+
+M43: frontend tận dụng cloud_budget_state để chọn một trong tối đa 20 bản ghi hạch toán; dùng các trường đã có và dịch nhãn. Revision của readBudget tránh phản hồi cũ ghi đè snapshot mới.

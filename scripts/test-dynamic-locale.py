@@ -45,7 +45,12 @@ window.__TAURI__ = {core:{invoke:async (command, args) => {
     ];
     case 'engine_read_comparison_report': return {report_text:'Passed',report_sha256:'def'};
     case 'core_status': return {model_ready:true, engine_ready:true, skills_ready:true};
-    case 'cloud_budget_state': return {policy:null, history:[]};
+    case 'cloud_budget_state': {
+      if (window.budgetFailure) throw window.budgetFailure;
+      const state=window.budgetFixture ?? {policy:null, history:[]};
+      if(window.deferBudget) return new Promise(resolve => {window.finishBudget=()=>resolve(state)});
+      return state;
+    }
     case 'cloud_status': return {key_configured:online, network_enabled:online};
     case 'route_task':
       if (window.routeFailure) throw window.routeFailure;
@@ -92,6 +97,90 @@ class DynamicLocaleTest(unittest.TestCase):
         self.check_workflow_language(page)
         self.check_task_preview(page)
         self.check_cloud_estimate(page)
+        self.assertEqual(errors, [])
+
+    def test_cloud_accounting_details(self):
+        playwright = self.enterContext(sync_playwright())
+        browser = playwright.chromium.launch(channel="msedge", headless=True)
+        self.addCleanup(browser.close)
+        page = browser.new_page()
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.add_init_script(MOCK)
+        page.route("http://localhost/**", lambda route: route.fulfill(
+            path=DIST / (route.request.url.rsplit("/", 1)[-1] or "index.html")
+        ))
+        page.goto("http://localhost/")
+        page.select_option("#app-language", "en")
+        status = page.locator("#cloud-history-status")
+        panel = page.locator("#cloud-history-details")
+        select = page.locator("#cloud-history-select")
+        record = page.locator("#cloud-history-record")
+        refresh = page.locator("#cloud-refresh-history")
+        expect(status).to_have_text("No accounting records yet.")
+        expect(panel).to_be_hidden()
+        rows = [
+            dict(quote_id=4, provider="openai", model="a/<raw>", status="succeeded",
+                 reserved_tokens=643, reserved_micros=1155, accounted_tokens=17,
+                 accounted_micros=0, prompt_tokens=17, completion_tokens=0,
+                 total_tokens=17, reported_cost_micros=0, created_at="2026-12-28 12:00:00"),
+            dict(quote_id=2, provider="openrouter", model="b", status="usage_unknown",
+                 reserved_tokens=645, reserved_micros=1157, accounted_tokens=645,
+                 accounted_micros=1157, prompt_tokens=None, completion_tokens=None,
+                 total_tokens=None, reported_cost_micros=None, created_at="2026-12-28 11:50:00"),
+        ]
+        page.evaluate("rows => window.budgetFixture={policy:null, history:rows}", rows)
+        refresh.click()
+        expect(status).to_have_text("Recent accounting records: 2 (up to 20)")
+        expect(panel).to_be_visible()
+        expect(record).to_be_hidden()
+        start = page.evaluate("calls.length")
+        select.select_option("4")
+        expect(record).to_contain_text("openai/a/<raw> · succeeded")
+        expect(record).to_contain_text("Reserved: 643 tokens · USD 0.001155")
+        expect(record).to_contain_text("Accounted: 17 tokens · USD 0.000000")
+        expect(record).to_contain_text("Input 17 · Output 0 · Total 17")
+        expect(record).to_contain_text("Provider-reported cost: USD 0.000000")
+        select.select_option("2")
+        expect(record).to_contain_text("Provider-reported cost: Not recorded")
+        expect(record).to_contain_text("Created at (UTC): 2026-12-28 11:50:00")
+        page.select_option("#app-language", "vi")
+        expect(record).to_contain_text("chưa rõ mức sử dụng")
+        expect(record).to_contain_text("Chi phí nhà cung cấp báo cáo: Chưa ghi nhận")
+        expect(select).to_have_value("2")
+        self.assertEqual(page.evaluate("calls.length"), start)
+        page.select_option("#app-language", "en")
+        refresh.click()
+        expect(refresh).to_be_enabled()
+        expect(select).to_have_value("2")
+        page.evaluate("window.deferBudget=true")
+        refresh.click()
+        page.wait_for_function("typeof finishBudget==='function'")
+        page.evaluate("rows => {window.budgetFixture={policy:null, history:rows};window.deferBudget=false}", rows[:1])
+        page.fill("#cloud-model", "a")
+        page.fill("#cloud-input-rate", "1")
+        page.fill("#cloud-output-rate", "2")
+        page.click("#cloud-save-budget")
+        expect(status).to_have_text("Recent accounting records: 1 (up to 20)")
+        expect(select).to_have_value("")
+        page.evaluate("finishBudget()")
+        expect(status).to_have_text("Recent accounting records: 1 (up to 20)")
+        expect(record).to_be_hidden()
+        page.evaluate("window.budgetFailure='Project not found'")
+        refresh.click()
+        expect(status).to_contain_text("Project not found")
+        expect(panel).to_be_hidden()
+        page.evaluate("window.budgetFailure=''")
+        refresh.click()
+        expect(status).to_have_text("Recent accounting records: 1 (up to 20)")
+        select.select_option("4")
+        expect(record).to_contain_text("Provider-reported cost: USD 0.000000")
+        page.evaluate("window.budgetFixture.history[0].reported_cost_micros=Number.MAX_SAFE_INTEGER+1")
+        refresh.click()
+        expect(record).to_contain_text("Provider-reported cost: Outside exact display range")
+        self.assertNotIn("cloud_preview", page.evaluate("calls"))
+        self.assertNotIn("cloud_send", page.evaluate("calls"))
+        self.assertNotIn("local_infer", page.evaluate("calls"))
         self.assertEqual(errors, [])
 
     def check(self, page):
