@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-28T01:50:13+00:00",
+  "branch": "asf-m39",
+  "head": "01bde39de8c6a56bb151ccf6c356662be241f38c",
+  "version": "0.34.0",
+  "summary": "Tiếp quản M39, đối chiếu nguồn, QA và bộ cài, commit/push 01bde39, mở CI 52204762342.",
+  "next": "Kiểm tra CI Windows, thu thập bằng chứng, phát hành M39 và chốt nghiệm thu.",
+  "verification": "npm test, Edge M39, npm audit và Cargo Audit đạt; sáu workspace và bộ cài QA khớp hồ sơ; CI security đạt, Windows đang chạy.",
+  "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

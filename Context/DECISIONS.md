@@ -28,3 +28,5 @@ M36: chỉ liệt kê source có liên kết hợp lệ, bỏ preview sai phạm
 M37: mặc định vi, English tùy chọn; locale được lưu riêng theo WebView. Khóa tiếng Anh làm fallback; M38 mở rộng thông báo động/lỗi, M39 tài liệu, bộ cài và tương tác AI.
 
 M38 — Chỉ dịch lý do và lỗi có thông điệp đã biết ở vị trí trạng thái. Giữ bản gốc của JSON, bằng chứng, đầu ra mô hình, mã băm và tên do người dùng nhập. Đổi ngôn ngữ chỉ cập nhật các trường trên màn hình. Gọi lại IPC cần thao tác riêng của người dùng.
+
+M39: Nhãn bước dùng bản dịch, định danh và skill gốc giữ nguyên. Gợi ý chỉ dịch đến khi người dùng sửa; lựa chọn ngôn ngữ trả lời độc lập giao diện. Khi chạy, chốt ngôn ngữ và nội dung theo lần gọi; xác nhận dùng nguyên prompt đã tính byte UTF-8.

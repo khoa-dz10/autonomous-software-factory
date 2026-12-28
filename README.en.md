@@ -6,22 +6,22 @@ Studio is a Windows desktop app for creating small command-line tools, running a
 
 ## Install on Windows x64
 
-The latest published alpha is M38. Save the installer and checksum file in one folder.
+The latest published alpha is M39. Save the installer and checksum file in one folder.
 
-- [ASF Studio 0.33.0-alpha · M38](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m38-v0.33.0)
-- [ASF-0.33.0-M38-setup.exe](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m38-v0.33.0/ASF-0.33.0-M38-setup.exe)
-- [SHA256SUMS.txt](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m38-v0.33.0/SHA256SUMS.txt)
+- [ASF Studio 0.34.0-alpha · M39](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m39-v0.34.0)
+- [ASF-0.34.0-M39-setup.exe](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m39-v0.34.0/ASF-0.34.0-M39-setup.exe)
+- [SHA256SUMS.txt](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m39-v0.34.0/SHA256SUMS.txt)
 
 In that folder, run:
 
 ```powershell
-Get-FileHash .\ASF-0.33.0-M38-setup.exe -Algorithm SHA256
+Get-FileHash .\ASF-0.34.0-M39-setup.exe -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
 Compare all 64 digits before opening the installer. This unsigned alpha installs for the current Windows user. Install Microsoft Edge WebView2 Runtime and Python 3.12 or later.
 
-In the M39 source build (0.34.0-alpha), select **Tiếng Việt** or **English** in setup. The uninstaller uses the saved installer language. Studio starts in Vietnamese on first use. At the top of the window, set **Ngôn ngữ** to **English**. Studio remembers this preference independently.
+In M39 (0.34.0-alpha), select **Tiếng Việt** or **English** in setup. The uninstaller uses the saved installer language. Studio starts in Vietnamese on first use. At the top of the window, set **Ngôn ngữ** to **English**. Studio remembers this preference independently.
 
 ## Create and check a project
 

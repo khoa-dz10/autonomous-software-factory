@@ -6,22 +6,22 @@ Studio giúp bạn tạo công cụ dòng lệnh cho Windows, chạy các ca ki�
 
 ## Cài đặt trên Windows x64
 
-Bản công khai gần nhất là M38. Tải bộ cài và tệp SHA-256 vào cùng thư mục.
+Bản công khai gần nhất là M39. Tải bộ cài và tệp SHA-256 vào cùng thư mục.
 
-- [ASF Studio 0.33.0-alpha · M38](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m38-v0.33.0)
-- [ASF-0.33.0-M38-setup.exe](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m38-v0.33.0/ASF-0.33.0-M38-setup.exe)
-- [SHA256SUMS.txt](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m38-v0.33.0/SHA256SUMS.txt)
+- [ASF Studio 0.34.0-alpha · M39](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m39-v0.34.0)
+- [ASF-0.34.0-M39-setup.exe](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m39-v0.34.0/ASF-0.34.0-M39-setup.exe)
+- [SHA256SUMS.txt](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m39-v0.34.0/SHA256SUMS.txt)
 
 Trong PowerShell tại thư mục đó, chạy:
 
 ```powershell
-Get-FileHash .\ASF-0.33.0-M38-setup.exe -Algorithm SHA256
+Get-FileHash .\ASF-0.34.0-M39-setup.exe -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
 Đối chiếu đủ 64 ký tự. Khi khớp, mở bộ cài và cài cho tài khoản Windows hiện tại. Bộ cài alpha chưa ký số. Máy cần Microsoft Edge WebView2 Runtime và Python 3.12 trở lên.
 
-Từ mã nguồn M39 (0.34.0-alpha), bộ cài cho chọn **Tiếng Việt** hoặc **English**. Trình gỡ cài đặt dùng lại lựa chọn này. Trong Studio, chọn **Ngôn ngữ** ở đầu cửa sổ. Studio mặc định dùng tiếng Việt khi mở lần đầu và ghi nhớ lựa chọn riêng sau khi mở lại.
+Trong M39 (0.34.0-alpha), bộ cài cho chọn **Tiếng Việt** hoặc **English**. Trình gỡ cài đặt dùng lại lựa chọn này. Trong Studio, chọn **Ngôn ngữ** ở đầu cửa sổ. Studio mặc định dùng tiếng Việt khi mở lần đầu và ghi nhớ lựa chọn riêng sau khi mở lại.
 
 ### Tự tạo bộ cài
 

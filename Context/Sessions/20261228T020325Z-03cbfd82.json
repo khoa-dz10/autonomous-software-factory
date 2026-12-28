@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-28T02:03:25+00:00",
+  "branch": "asf-m39",
+  "head": "01bde39de8c6a56bb151ccf6c356662be241f38c",
+  "version": "0.34.0",
+  "summary": "Hoàn thành M39 Studio 0.34.0-alpha, phát hành GitHub Release 500237611, xác minh tải xuống hai tài sản, cập nhật README, hồ sơ nghiệm thu và manifest.",
+  "next": "Mốc tiếp theo chưa được xác lập; đánh giá các giới hạn còn lại và lập kế hoạch phát triển mới.",
+  "verification": "CI 52204762342 đạt 2/2, 2 artifact qua digest; Rust 72/0/7, Edge M32–M39, AI cục bộ VI/EN, NSIS 2 ngôn ngữ và 6 SQLite đạt; npm audit 0, Cargo Audit/Deny đạt, unsigned.",
+  "tracked_diff_sha256": "5dbe42e144afcdff9f27d0b5cebcc99c573a2bf5c48d8058b96abbf2cd1b15b5"
+}

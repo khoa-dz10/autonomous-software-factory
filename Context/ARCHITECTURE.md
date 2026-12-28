@@ -30,3 +30,5 @@ M36: engine_suite_case_history(name,caseId) đọc metadata mọi suite hợp l�
 M37: frontend/i18n.ts quản lý locale vi/en, localStorage và cập nhật nhãn tĩnh/động tại DOM; bảo toàn giá trị và evidence thô. Không đổi IPC/schema.
 
 M38 — frontend/main.ts dùng bindText và bindValue để tính lại thông báo khi đổi ngôn ngữ. Các trường dữ liệu thô gọi rawText và rawValue để gỡ liên kết. Khi một thông báo mới thay thế dữ liệu thô, i18n.ts gắn lại dấu data-i18n-bound để trình cập nhật tìm thấy trường. Lỗi nhận diện theo toàn bộ thông điệp, giữ nguyên lỗi lạ. Phần xác nhận gửi đám mây chỉ định dạng nhà cung cấp, mô hình và USD, sau đó nối nguyên văn prompt.
+
+M39: frontend/i18n.ts giữ ngôn ngữ trong hàm dịch được chốt lúc bắt đầu tác vụ. Gợi ý workflow dùng bindValue, gỡ liên kết khi người dùng nhập. Ngôn ngữ trả lời là tham số UI được nối vào prompt trước khi route_task và cloud_preview. Bộ cài NSIS dùng Vietnamese/English với tệp dịch tùy chỉnh. IPC và SQLite không đổi.
