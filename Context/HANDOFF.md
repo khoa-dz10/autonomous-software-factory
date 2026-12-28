@@ -1,7 +1,7 @@
-# M41 — Checkpoint
+# M42 — Checkpoint
 
-Studio 0.36.0-alpha Windows x64. [GitHub Release asf-m41-v0.36.0](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m41-v0.36.0). Nguồn và tag `dbe0f984718de9188be0f974ae404c9c13b1086e`. [CI 52209888107](https://github.com/khoa-dz10/autonomous-software-factory/actions/runs/52209888107) đạt 2/2 job. Bộ cài NSIS chưa ký số. SHA-256 `90bb981ea0d6e00f6199d1cdf3bc6d78125a293eae685572e3ef60cc22037e82`. Đã tải lại bộ cài và SHA256SUMS.txt qua hai đường dẫn công khai và kiểm tra mã băm.
+Studio 0.37.0-alpha Windows x64. [GitHub Release asf-m42-v0.37.0](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m42-v0.37.0). Nguồn và tag `165d291ce92c82b9d06c8c6d77089c378accf1bc`. [CI 52286573694](https://github.com/khoa-dz10/autonomous-software-factory/actions/runs/52286573694) đạt 2/2 job. Bộ cài NSIS chưa ký số. SHA-256 `d546255b1188e502d985c4cce01d4dad5535e1249ed88d5ea6eb4a9c986ce00f`. Đã tải lại bộ cài và SHA256SUMS.txt qua hai đường dẫn công khai và đối chiếu mã băm.
 
-Chọn **Ước tính chi phí cloud** sau khi nhập lời nhắc để xem tổng token dự kiến, chi phí USD và số dư dự kiến theo chính sách đã lưu cho đúng nhà cung cấp và mô hình. Khi sửa tác vụ hoặc lưu chính sách, Studio xóa kết quả cũ. Tuyến cục bộ có thông báo riêng. Ước tính chỉ đọc SQLite. Khi chạy, Studio kiểm tra lại ngân sách và yêu cầu xác nhận trước khi gửi.
+Trong **Ước tính chi phí cloud**, Studio hiển thị số lượt có thể chi trả, số lượt thêm và giới hạn token/USD. Dự tính 1–100000 lượt cho cùng prompt, mô hình, giá và giới hạn đầu ra. Chạy tác vụ vẫn thực hiện một lượt và kiểm tra lại ngân sách.
 
-Xem ASF-M41-ACCEPTANCE.md và ASF-M41-LOCAL-QA.md. M41 đã hoàn thành. Phạm vi M42 chưa xác lập. Những phần chưa nghiệm thu gồm API cloud thực tế và nâng cấp tại chỗ.
+M42 hoàn thành. Xem ASF-M42-ACCEPTANCE.md và ASF-M42-LOCAL-QA.md. Các phần chưa nghiệm thu gồm API cloud thực tế và nâng cấp tại chỗ.

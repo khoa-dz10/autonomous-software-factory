@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-28T11:44:22+00:00",
+  "branch": "asf-m42",
+  "head": "165d291ce92c82b9d06c8c6d77089c378accf1bc",
+  "version": "0.37.0",
+  "summary": "Lập kế hoạch, triển khai dự tính số lượt và chi phí cloud M42, push mã nguồn 165d291.",
+  "next": "Xác minh Rust, NSIS, QA desktop, model cục bộ, CI 52286573694 và các điều kiện phát hành.",
+  "verification": "npm test, bảy kịch bản Edge, hai ca Rust mới, layout rộng/hẹp, npm audit, Cargo Audit/Deny và lease đạt. Bộ Rust đầy đủ và CI Windows đang chạy.",
+  "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

@@ -1,5 +1,5 @@
 # Danh mục chức năng
-| Nhóm | Chức năng đã nghiệm thu theo tài liệu đến M41 |
+| Nhóm | Chức năng đã nghiệm thu theo tài liệu đến M42 |
 |---|---|
 | Quản lý | Tạo dự án, workflow, lịch sử, bản nháp, workspace độc lập |
 | AI | Local inference, cancellation, routing, cloud preview/consent, ngân sách bền vững; live cloud chưa nghiệm thu |
@@ -22,4 +22,5 @@
 | M39 | Bộ cài Việt/Anh, tài liệu song ngữ, gợi ý và yêu cầu ngôn ngữ trả lời AI. QA, local model, CI và bộ cài đạt, công bố 0.34.0-alpha. |
 | M40 | Xem trước prompt tổng hợp, số byte UTF-8 và tuyến AI, snapshot lượt chạy, kiểm tra quyền cloud. QA, CI, model local và bộ cài đạt, công bố 0.35.0-alpha. |
 | M41 | Ước tính chi phí cloud và ngân sách còn lại trước báo giá, đọc SQLite, đối chiếu trên Windows đạt. Công bố 0.36.0-alpha. |
+| M42 | Dự tính số lượt AI, giới hạn token/USD và chi phí 1–100000 lượt. QA, CI và phát hành 0.37.0-alpha đạt. |
 Phạm vi chưa chứng minh: sinh ứng dụng tùy ý, web/desktop phức tạp, cloud live và production. Cập nhật theo mã nguồn và bằng chứng khi chức năng thay đổi.

@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-28T12:01:31+00:00",
+  "branch": "asf-m42",
+  "head": "165d291ce92c82b9d06c8c6d77089c378accf1bc",
+  "version": "0.37.0",
+  "summary": "Hoàn tất M42 QA và phát hành 0.37.0-alpha, xác minh hash tải công khai.",
+  "next": "Triển khai M43 xem chi tiết lịch sử hạch toán cloud.",
+  "verification": "Rust 75/0/7, AI cục bộ 6/6, ledger giả lập 1/1, CI 2/2, NSIS và desktop 12 lượt, model VI/EN, dự tính và quote ngoại tuyến PASS; public SHA-256 PASS.",
+  "tracked_diff_sha256": "4d3af013dff88f3eb4f41fbc7037b650683e66861a2153403c30398ed3742559"
+}

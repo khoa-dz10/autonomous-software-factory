@@ -6,16 +6,16 @@ Studio is a Windows desktop app for creating small command-line tools, running a
 
 ## Install on Windows x64
 
-The latest published alpha is M41. Save the installer and checksum file in one folder.
+The latest published alpha is M42. Save the installer and checksum file in one folder.
 
-- [ASF Studio 0.36.0-alpha · M41](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m41-v0.36.0)
-- [ASF-0.36.0-M41-setup.exe](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m41-v0.36.0/ASF-0.36.0-M41-setup.exe)
-- [SHA256SUMS.txt](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m41-v0.36.0/SHA256SUMS.txt)
+- [ASF Studio 0.37.0-alpha · M42](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m42-v0.37.0)
+- [ASF-0.37.0-M42-setup.exe](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m42-v0.37.0/ASF-0.37.0-M42-setup.exe)
+- [SHA256SUMS.txt](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m42-v0.37.0/SHA256SUMS.txt)
 
 In that folder, run:
 
 ```powershell
-Get-FileHash .\ASF-0.36.0-M41-setup.exe -Algorithm SHA256
+Get-FileHash .\ASF-0.37.0-M42-setup.exe -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
