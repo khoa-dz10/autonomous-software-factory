@@ -58,7 +58,8 @@ window.__TAURI__ = {core:{invoke:async (command, args) => {
       const input = new TextEncoder().encode(args.prompt).length + 128;
       const result = {policy_id:3, provider:args.provider, model:args.model, input_byte_based_estimate:input,
         output_limit:512, estimated_tokens:input+512, estimated_micros:input+1024,
-        remaining_tokens:10000-input-512, remaining_micros:100000-input-1024};
+        remaining_tokens:10000-input-512, remaining_micros:100000-input-1024,
+        affordable_runs:15,additional_runs:14,limiting_budget:'tokens',...window.capacityFixture};
       if (window.deferEstimate) return new Promise(resolve => {window.finishEstimate = () => resolve(result)});
       return result;
     }
@@ -387,13 +388,28 @@ class DynamicLocaleTest(unittest.TestCase):
         expect(button).to_be_enabled()
         start = page.evaluate("calls.length")
         button.click()
+        panel = page.locator("#ai-plan-budget")
+        capacity = page.locator("#ai-capacity")
+        runs = page.locator("#ai-run-count")
+        result = page.locator("#ai-plan-result")
         expect(status).to_have_text("Local route. No cloud cost estimated.")
+        expect(panel).to_be_hidden()
         self.assertEqual(page.evaluate(f"calls.slice({start})"), ["route_task"])
         page.evaluate("window.target='cloud'")
         start = page.evaluate("calls.length")
         button.click()
         expect(status).to_contain_text("No quote or request created.")
-        count = len("CSV 🧾".encode("utf-8")) + 128
+        count = len("CSV 🧾".encode()) + 128
+        expect(capacity).to_have_text("Estimated runs including this one: 15 · Additional runs: 14 · Limited by: Token budget")
+        expect(result).to_contain_text("Within budget")
+        runs.fill("15")
+        expect(result).to_contain_text(f"Remaining tokens {10000-15*(count+512)}")
+        runs.fill("16")
+        expect(result).to_contain_text(f"Short by {16*(count+512)-10000} tokens and USD 0.000000")
+        for value in ("0", "2.5", "", "100001", "-1"):
+            runs.fill(value)
+            expect(result).to_have_text("Enter a whole number from 1 to 100000.")
+        runs.fill("2")
         expect(status).to_contain_text(f"Input estimate {count} · Output limit 512 · Total {count+512} tokens")
         expect(status).to_contain_text(f"Estimated USD {(count+1024)/1000000:.6f}")
         self.assertEqual(page.evaluate(f"calls.slice({start})"), ["route_task", "cloud_estimate"])
@@ -403,7 +419,19 @@ class DynamicLocaleTest(unittest.TestCase):
         expect(status).to_have_text("")
         button.click()
         expect(status).to_contain_text("Chưa tạo báo giá hay yêu cầu")
+        expect(capacity).to_contain_text("Có thể chạy thêm: 14")
+        page.evaluate("window.capacityFixture={remaining_micros:0,affordable_runs:1,additional_runs:0,limiting_budget:'usd'}")
+        button.click()
+        expect(capacity).to_contain_text("Giới hạn bởi: Ngân sách USD")
+        expect(result).to_contain_text(f"Thiếu 0 token và {(count+1024)/1000000:.6f} USD")
+        page.evaluate("window.capacityFixture.remaining_tokens=0;window.capacityFixture.limiting_budget='both'")
+        button.click()
+        expect(capacity).to_contain_text("Cả hai ngân sách")
+        runs.fill("1")
+        expect(result).to_contain_text("Đủ ngân sách · Token còn lại 0 · USD còn lại 0.000000")
         page.fill("#cloud-model", "different/model")
+        expect(panel).to_be_hidden()
+        expect(result).to_have_text("")
         expect(status).to_have_text("")
         page.evaluate("window.estimateFailure='Save a budget policy for this exact provider/model'")
         button.click()
@@ -425,6 +453,7 @@ class DynamicLocaleTest(unittest.TestCase):
         page.click("#cloud-save-budget")
         expect(status).to_have_text("")
         expect(button).to_be_enabled()
+        expect(panel).to_be_hidden()
         self.assertNotIn("cloud_preview", page.evaluate("calls"))
         self.assertNotIn("cloud_send", page.evaluate("calls"))
         self.assertNotIn("local_infer", page.evaluate("calls"))

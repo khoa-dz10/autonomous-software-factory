@@ -184,10 +184,23 @@ pub fn estimate(path:&Path,provider:&str,model:&str,prompt:&str)->Result<Value,S
     // Passing true only enables the pure calculation; no quote, claim or transport is called.
     let (input,output,tokens,micros)=limits(provider,model,prompt,true,&p)?;
     let (after_tokens,after_micros)=check_budget(&tx,&p,tokens,micros)?;
+    let remaining_tokens = p.token_cap - after_tokens;
+    let remaining_micros = p.usd_cap_micros - after_micros;
+    // Each identical run uses one rounded quote. Positive rates and limits are
+    // enforced by configuration; fail closed for malformed legacy policies.
+    let token_runs = remaining_tokens.checked_div(tokens).ok_or("Invalid token estimate")?;
+    let usd_runs = remaining_micros.checked_div(micros).ok_or("Invalid cost estimate")?;
+    let additional_runs = token_runs.min(usd_runs);
+    let limiting_budget = match token_runs.cmp(&usd_runs) {
+        std::cmp::Ordering::Less => "tokens",
+        std::cmp::Ordering::Greater => "usd",
+        std::cmp::Ordering::Equal => "both",
+    };
     Ok(json!({"policy_id":p.id,"provider":provider,"model":model,
         "input_byte_based_estimate":input,"output_limit":output,"estimated_tokens":tokens,"estimated_micros":micros,
         "after_tokens":after_tokens,"after_micros":after_micros,"token_cap":p.token_cap,"usd_cap_micros":p.usd_cap_micros,
-        "remaining_tokens":p.token_cap-after_tokens,"remaining_micros":p.usd_cap_micros-after_micros}))
+        "remaining_tokens":remaining_tokens,"remaining_micros":remaining_micros,
+        "affordable_runs":additional_runs+1,"additional_runs":additional_runs,"limiting_budget":limiting_budget}))
 }
 
 pub fn quote(path:&Path,provider:&str,model:&str,prompt:&str,approved:bool)->Result<Value,String>{
@@ -389,6 +402,10 @@ mod tests{
         assert_eq!(ticket["reserved_micros"],projected["estimated_micros"]);
         let reservation=claim(&path,ticket["quote_id"].as_i64().unwrap(),"openai","test",prompt,true).unwrap();
         let used=estimate(&path,"openai","test",prompt).unwrap();
+        assert_eq!(projected["affordable_runs"],2);
+        assert_eq!(projected["limiting_budget"],"both");
+        assert_eq!(used["affordable_runs"],1);
+        assert_eq!(used["additional_runs"],0);
         assert_eq!(used["after_tokens"],reservation.reserved_tokens*2);
         assert_eq!(used["after_micros"],reservation.reserved_micros*2);
         assert_eq!(used["remaining_tokens"],1500-reservation.reserved_tokens*2);
@@ -396,6 +413,57 @@ mod tests{
         assert!(estimate(&path,"openai","test",&"x".repeat(300)).unwrap_err().contains("budget exceeded"));
         std::fs::remove_dir_all(root).unwrap();
     }
+    #[test]
+    fn capacity_uses_whole_runs_and_rounds_each_component_per_quote(){
+        let (root,path)=fixture();
+        // "CSV" needs 131 input + 512 output tokens. Each component rounds to one micro-USD.
+        for (cap,usd,runs,bound) in [
+            (643,"0.10",1,"tokens"),
+            (1285,"0.10",1,"tokens"),
+            (1286,"0.10",2,"tokens"),
+            (10000,"0.000005",2,"usd"),
+            (1286,"0.000004",2,"both"),
+            (643,"0.000002",1,"both"),
+        ]{
+            let current=configure(&path,Config{provider:"openai".into(),model:"demo".into(),token_cap:cap,
+                usd_cap:usd.into(),input_rate:"0.000001".into(),output_rate:"0.000001".into(),approved:true}).unwrap();
+            let before=std::fs::read(&path).unwrap();
+            let result=estimate(&path,"openai","demo","CSV").unwrap();
+            assert_eq!(result["policy_id"],current.id);
+            assert_eq!(result["estimated_micros"],2);
+            assert_eq!(result["affordable_runs"],runs);
+            assert_eq!(result["additional_runs"],runs-1);
+            assert_eq!(result["limiting_budget"],bound);
+            assert_eq!(std::fs::read(&path).unwrap(),before);
+        }
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn capacity_rechecks_ledger_and_rejects_unaffordable_runs(){
+        let (root,path)=fixture();
+        let save=|cap,usd:&str|configure(&path,Config{provider:"openai".into(),model:"test".into(),token_cap:cap,
+            usd_cap:usd.into(),input_rate:"1".into(),output_rate:"2".into(),approved:true}).unwrap();
+        save(10000,"0.002310");
+        let read=||estimate(&path,"openai","test","CSV");
+        let ticket=quote(&path,"openai","test","CSV",true).unwrap();
+        assert_eq!(read().unwrap()["affordable_runs"],2);
+        let reservation=claim(&path,ticket["quote_id"].as_i64().unwrap(),"openai","test","CSV",true).unwrap();
+        assert_eq!(read().unwrap()["affordable_runs"],1);
+        save(10000,"0.002309");
+        let before=std::fs::read(&path).unwrap();
+        assert_eq!(read().unwrap_err(),"Workspace USD budget exceeded");
+        assert_eq!(std::fs::read(&path).unwrap(),before);
+        save(1285,"1");
+        assert_eq!(read().unwrap_err(),"Workspace token budget exceeded");
+        save(10000,"1");
+        assert_eq!(read().unwrap()["affordable_runs"],14);
+        // A higher reported usage must decrease the next estimate; settlement never releases the minimum.
+        settle(&path,&reservation,Some(&json!({"usage":{"prompt_tokens":1000,"completion_tokens":1,"total_tokens":1001}})),true).unwrap();
+        assert_eq!(read().unwrap()["affordable_runs"],13);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
     #[test]
     fn expired_quote_and_missing_usage_remain_conservative(){
         let (root,path)=fixture();
