@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-28T02:13:59+00:00",
+  "branch": "asf-m40",
+  "head": "851ebe99e108cae920dffe161f491052a7bafe41",
+  "version": "0.35.0",
+  "summary": "Lập kế hoạch và triển khai M40 xem trước tác vụ AI, push nguồn 851ebe9, mở CI 52207206848.",
+  "next": "Hoàn tất Rust, build NSIS, QA fixture Windows, kiểm tra model local, CI và phát hành.",
+  "verification": "npm test và Edge M32–M40 đạt; kiểm tra layout, npm audit, Cargo Audit/Deny và lease retry đạt; CI security đạt, Windows đang chạy.",
+  "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

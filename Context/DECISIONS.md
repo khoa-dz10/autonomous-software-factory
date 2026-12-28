@@ -30,3 +30,5 @@ M37: mặc định vi, English tùy chọn; locale được lưu riêng theo Web
 M38 — Chỉ dịch lý do và lỗi có thông điệp đã biết ở vị trí trạng thái. Giữ bản gốc của JSON, bằng chứng, đầu ra mô hình, mã băm và tên do người dùng nhập. Đổi ngôn ngữ chỉ cập nhật các trường trên màn hình. Gọi lại IPC cần thao tác riêng của người dùng.
 
 M39: Nhãn bước dùng bản dịch, định danh và skill gốc giữ nguyên. Gợi ý chỉ dịch đến khi người dùng sửa; lựa chọn ngôn ngữ trả lời độc lập giao diện. Khi chạy, chốt ngôn ngữ và nội dung theo lần gọi; xác nhận dùng nguyên prompt đã tính byte UTF-8.
+
+M40: Nội dung preview được hiển thị nguyên văn qua textarea readonly; số byte tính trên UTF-8 của toàn prompt. Người dùng có thể chạy trực tiếp, không cần bắt buộc preview. Khi chỉnh đầu vào, preview cũ bị loại. Run giữ snapshot riêng, xác nhận cloud theo payload thực tế; quyền được chọn sau thời điểm bắt đầu không mở rộng lượt chạy.

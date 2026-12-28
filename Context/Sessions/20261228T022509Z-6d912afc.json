@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-28T02:25:09+00:00",
+  "branch": "asf-m40",
+  "head": "851ebe99e108cae920dffe161f491052a7bafe41",
+  "version": "0.35.0",
+  "summary": "Hoàn thành M40 Studio 0.35.0-alpha, xem trước tác vụ AI và snapshot, phát hành GitHub Release 500254569; xác minh hai tài sản công khai và cập nhật README/manifest/nghiệm thu.",
+  "next": "M40 hoàn thành; lựa chọn phạm vi milestone tiếp theo từ các giới hạn đã ghi.",
+  "verification": "CI 52207206848 đạt 2/2 và hai artifact; Rust 72/0/7 local/CI; Edge M32–M40; NSIS hai ngôn ngữ, 12 lượt mở trên 6 workspace, native preview 2 lượt, model local VI/EN; npm audit 0 và Cargo Audit/Deny/lease đạt; unsigned.",
+  "tracked_diff_sha256": "6535e093a949c68b43c5b0678e3f11c42de62a28f7418f73523bb2d9b486f540"
+}

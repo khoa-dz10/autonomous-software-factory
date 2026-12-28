@@ -1,5 +1,5 @@
 # Danh mục chức năng
-| Nhóm | Chức năng đã nghiệm thu theo tài liệu đến M39 |
+| Nhóm | Chức năng đã nghiệm thu theo tài liệu đến M40 |
 |---|---|
 | Quản lý | Tạo dự án, workflow, lịch sử, bản nháp, workspace độc lập |
 | AI | Local inference, cancellation, routing, cloud preview/consent, ngân sách bền vững; live cloud chưa nghiệm thu |
@@ -20,4 +20,5 @@
 | M37 | Tiếng Việt mặc định, English tùy chọn, chuyển tức thời và ghi nhớ lựa chọn. QA, CI và bộ cài đạt. |
 | M38 | Thông báo động và lỗi Việt/Anh. QA, CI và bộ cài đạt, đã công bố 0.33.0-alpha. |
 | M39 | Bộ cài Việt/Anh, tài liệu song ngữ, gợi ý và yêu cầu ngôn ngữ trả lời AI. QA, local model, CI và bộ cài đạt, công bố 0.34.0-alpha. |
+| M40 | Xem trước prompt tổng hợp, số byte UTF-8 và tuyến AI, snapshot lượt chạy, kiểm tra quyền cloud. QA, CI, model local và bộ cài đạt, công bố 0.35.0-alpha. |
 Phạm vi chưa chứng minh: sinh ứng dụng tùy ý, web/desktop phức tạp, cloud live và production. Cập nhật theo mã nguồn và bằng chứng khi chức năng thay đổi.
