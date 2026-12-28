@@ -431,6 +431,27 @@ const vietnamese: Record<string, string> = {
   'Activate run {id}': 'Kích hoạt lần chạy {id}',
   'Publish run {id}': 'Phát hành lần chạy {id}',
   'Approved plan {id}': 'Kế hoạch đã duyệt {id}',
+  'Clarify requirements and constraints. Compare approaches. Request design approval before implementation.': 'Làm rõ yêu cầu và ràng buộc. So sánh các phương án. Xin phê duyệt thiết kế trước khi triển khai.',
+  'Break approved design into small tasks with files, tests and acceptance criteria.': 'Chia thiết kế đã duyệt thành các việc nhỏ. Nêu rõ tệp cần sửa, cách kiểm thử và tiêu chí nghiệm thu.',
+  'Follow the approved plan in small steps. Report blockers and verify each step.': 'Thực hiện từng bước nhỏ theo kế hoạch đã duyệt. Báo cáo vướng mắc và kiểm tra kết quả sau mỗi bước.',
+  'Define failing tests first, implement minimal changes, then refactor and rerun tests.': 'Viết kiểm thử để tái hiện lỗi trước, sửa ở mức tối thiểu, sau đó cải tiến mã và chạy lại kiểm thử.',
+  'Reproduce the failure, gather evidence, identify root cause, test one hypothesis at a time.': 'Tái hiện lỗi, thu thập bằng chứng, xác định nguyên nhân gốc và thử từng giả thuyết một.',
+  'Review correctness, security, regressions and missing tests. Prioritize findings.': 'Kiểm tra tính đúng đắn, bảo mật, lỗi hồi quy và các ca kiểm thử còn thiếu. Xếp phát hiện theo mức độ ưu tiên.',
+  'Run fresh verification. Report actual evidence and unresolved failures. Do not claim unverified completion.': 'Chạy lại các bước xác minh. Báo cáo bằng chứng thực tế và lỗi còn tồn tại. Chỉ xác nhận hoàn thành khi đã kiểm chứng.',
+  'Debug': 'Gỡ lỗi',
+  'Reply language': 'Ngôn ngữ trả lời',
+  'Follow the prompt': 'Theo lời nhắc',
+  'How Studio prepares a task': 'Studio chuẩn bị tác vụ như thế nào?',
+  'Choose a workflow to add its instructions. Review the prompt and selected project before running.': 'Chọn quy trình để thêm hướng dẫn. Hãy kiểm tra lời nhắc và dự án đã chọn trước khi chạy.',
+  'The reply language adds a request to the prompt. The model decides how to respond.': 'Khi bạn chọn ngôn ngữ trả lời, Studio sẽ thêm yêu cầu đó vào lời nhắc. Mô hình quyết định cách trả lời.',
+  'Review the full prompt in the confirmation dialog before sending it to a provider. Cancel to keep the quote offline.': 'Đọc toàn bộ lời nhắc trong hộp xác nhận trước khi gửi cho nhà cung cấp. Chọn Hủy để giữ báo giá ngoại tuyến.',
+  'Workflow guidance: {guidance}': 'Hướng dẫn quy trình: {guidance}',
+  'Project metadata (reference only): {context}': 'Thông tin dự án (chỉ để tham khảo): {context}',
+  'Task: {task}': 'Tác vụ: {task}',
+  'Workflow already complete': 'Quy trình đã hoàn tất',
+  'Unknown workflow phase': 'Bước quy trình không xác định',
+  'Invalid complexity': 'Độ phức tạp không hợp lệ',
+  'Clear the current project to omit its metadata.': 'Bỏ chọn dự án để loại thông tin dự án khỏi lời nhắc.',
 };
 
 let locale: Locale = 'vi';
@@ -442,7 +463,17 @@ try {
 }
 
 type Parameters = Record<string, string | number>;
+// Capture one language for a request even if the UI switches during an IPC call.
+export function tForCurrentLanguage() {
+  const selected = locale;
+  return (key: string, parameters: Parameters = {}) => translate(selected,key,parameters);
+}
+
 export function t(key: string, parameters: Parameters = {}): string {
+  return translate(locale,key,parameters);
+}
+
+function translate(locale: Locale, key: string, parameters: Parameters): string {
   const template = locale === 'vi' && Object.hasOwn(vietnamese, key) ? vietnamese[key] : key;
   return template.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (match, name: string) =>
     Object.hasOwn(parameters, name) ? String(parameters[name]) : match
@@ -489,6 +520,9 @@ function unbind(element: HTMLElement, property: string): void {
 }
 export function rawText(element: HTMLElement, value: string): void {
   unbind(element,'text');element.textContent=value;
+}
+export function unbindValue(element: HTMLInputElement | HTMLTextAreaElement): void {
+  unbind(element,'value');
 }
 export function rawValue(element: HTMLInputElement | HTMLTextAreaElement, value: string): void {
   unbind(element,'value');element.value=value;

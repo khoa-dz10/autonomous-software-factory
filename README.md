@@ -1,10 +1,29 @@
+[Tiếng Việt](README.md) · [English](README.en.md)
+
 # Autonomous Software Factory (ASF)
 
-ASF là ứng dụng Windows để tạo dự án phần mềm nhỏ, kiểm thử kết quả và quản lý bản phát hành. Ứng dụng Studio cung cấp sẵn các mẫu như máy tính dòng lệnh, bộ đổi đơn vị nhiệt độ, tiện ích xử lý văn bản và báo cáo CSV.
+Studio giúp bạn tạo công cụ dòng lệnh cho Windows, chạy các ca kiểm thử và đóng gói bản đã nghiệm thu. Bạn có thể bắt đầu với máy tính, bộ đổi nhiệt độ, xử lý văn bản hoặc báo cáo CSV.
 
-## Cài đặt trên Windows
+## Cài đặt trên Windows x64
 
-Tải [bản thử nghiệm M31 cho Windows x64](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m31-v0.26.0) và kiểm tra SHA-256 theo SHA256SUMS.txt. Bộ cài 0.26.0-alpha chưa ký số. Cần Microsoft Edge WebView2 Runtime và Python 3.12 trở lên.
+Bản công khai gần nhất là M38. Tải bộ cài và tệp SHA-256 vào cùng thư mục.
+
+- [ASF Studio 0.33.0-alpha · M38](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m38-v0.33.0)
+- [ASF-0.33.0-M38-setup.exe](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m38-v0.33.0/ASF-0.33.0-M38-setup.exe)
+- [SHA256SUMS.txt](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m38-v0.33.0/SHA256SUMS.txt)
+
+Trong PowerShell tại thư mục đó, chạy:
+
+```powershell
+Get-FileHash .\ASF-0.33.0-M38-setup.exe -Algorithm SHA256
+Get-Content .\SHA256SUMS.txt
+```
+
+Đối chiếu đủ 64 ký tự. Khi khớp, mở bộ cài và cài cho tài khoản Windows hiện tại. Bộ cài alpha chưa ký số. Máy cần Microsoft Edge WebView2 Runtime và Python 3.12 trở lên.
+
+Từ mã nguồn M39 (0.34.0-alpha), bộ cài cho chọn **Tiếng Việt** hoặc **English**. Trình gỡ cài đặt dùng lại lựa chọn này. Trong Studio, chọn **Ngôn ngữ** ở đầu cửa sổ. Studio mặc định dùng tiếng Việt khi mở lần đầu và ghi nhớ lựa chọn riêng sau khi mở lại.
+
+### Tự tạo bộ cài
 
 Để tự tạo bộ cài từ mã nguồn, hãy cài các công cụ sau.
 
@@ -22,6 +41,18 @@ npx.cmd tauri build --bundles nsis
 ```
 
 Sau khi build thành công, chạy tệp `*-setup.exe` trong thư mục `src-tauri/target/release/bundle/nsis/`. Bộ cài cài ứng dụng cho tài khoản Windows hiện tại. Mở **Autonomous Software Factory** từ menu Start.
+
+## Dùng AI theo ngôn ngữ bạn chọn
+
+1. Trong **AI cục bộ**, chọn **Quy trình** hoặc dùng **Chuẩn bị tác vụ AI** sau khi tải quy trình của dự án. Studio thêm hướng dẫn của bước đã chọn trước lời nhắc. **Xem skill gốc** mở nội dung gốc của kỹ năng.
+2. Kiểm tra dự án được chọn. Chọn **Xóa lựa chọn** để bỏ thông tin dự án khỏi lời nhắc. Khi bạn đổi ngôn ngữ, gợi ý của Studio được dịch cho đến khi bạn tự sửa. Studio giữ nguyên phần bạn đã nhập.
+3. Ở **Ngôn ngữ trả lời**, giữ **Theo lời nhắc** hoặc chọn **Tiếng Việt** hay **English**. Hai lựa chọn cụ thể thêm một câu yêu cầu vào cuối lời nhắc. Mô hình quyết định cách trả lời. Studio hiển thị nguyên văn phản hồi.
+4. Chọn **Chạy tác vụ**. Studio đề xuất đám mây cho tác vụ phức tạp, lời nhắc trên 3.000 byte UTF-8 hoặc bước thiết kế, lập kế hoạch, rà soát và xác minh. Để xem chi phí dự kiến, cấu hình ngân sách rồi chọn **Tạo báo giá ngoại tuyến**. Để yêu cầu gửi, bạn cần chọn thêm **Gửi yêu cầu API sau khi xác nhận** và đồng ý trong hộp thoại có nội dung đầy đủ. Chọn **Hủy** để dừng ở báo giá.
+
+**Thử tại máy.** Chọn quy trình **Chung**, bỏ đánh dấu **Tác vụ phức tạp** và nhập `Nêu hai cách kiểm tra phép chia cho 0.` Chọn **English** làm ngôn ngữ trả lời. Xem tuyến đề xuất và đầu ra. Mô hình cục bộ cần các tệp riêng trong workspace:
+
+- `Models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf`
+- `Tools/llama.cpp/llama-cli.exe`
 
 ## Bắt đầu sử dụng
 

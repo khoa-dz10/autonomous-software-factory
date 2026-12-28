@@ -1,0 +1,58 @@
+[Tiếng Việt](README.md) · [English](README.en.md)
+
+# Autonomous Software Factory (ASF)
+
+Studio is a Windows desktop app for creating small command-line tools, running acceptance cases and packaging verified releases. Built-in profiles cover a calculator, temperature conversion, text processing and CSV reports.
+
+## Install on Windows x64
+
+The latest published alpha is M38. Save the installer and checksum file in one folder.
+
+- [ASF Studio 0.33.0-alpha · M38](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m38-v0.33.0)
+- [ASF-0.33.0-M38-setup.exe](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m38-v0.33.0/ASF-0.33.0-M38-setup.exe)
+- [SHA256SUMS.txt](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m38-v0.33.0/SHA256SUMS.txt)
+
+In that folder, run:
+
+```powershell
+Get-FileHash .\ASF-0.33.0-M38-setup.exe -Algorithm SHA256
+Get-Content .\SHA256SUMS.txt
+```
+
+Compare all 64 digits before opening the installer. This unsigned alpha installs for the current Windows user. Install Microsoft Edge WebView2 Runtime and Python 3.12 or later.
+
+In the M39 source build (0.34.0-alpha), select **Tiếng Việt** or **English** in setup. The uninstaller uses the saved installer language. Studio starts in Vietnamese on first use. At the top of the window, set **Ngôn ngữ** to **English**. Studio remembers this preference independently.
+
+## Create and check a project
+
+1. Enter a project name and goal, then choose **Create scaffold**. Start with a calculator that accepts two numbers and an operation.
+2. Open the project, choose a profile and review the generated plan. Run the tests, inspect evidence and approve each workflow stage when it meets the requirements.
+3. In **Acceptance cases**, record representative inputs and expected exit codes, standard output and error output. Run the suite and inspect failures. When revising a case, compare the old and new expectations before saving.
+4. In **Published versions**, export the run and share its SHA-256 separately. Use **Verify a received handoff** to check a received package. Choose one stored handoff as the baseline to compare files and export a report.
+
+## Choose how AI responds
+
+1. Under **Local AI**, choose a **Workflow**, or load a project workflow and select **Prepare AI task**. The selected phase contributes guidance to the prompt. **View original skill** shows the original text.
+2. Review the selected project. Select **Clear** to omit project metadata. Switching interface languages translates the suggested prompt until you edit it. Text you enter stays as written.
+3. Leave **Reply language** on **Follow the prompt** to use your own instructions, or choose **Tiếng Việt** or **English** to append a reply request. The model may respond in another language. Studio preserves the exact output.
+4. Select **Run task**. The router recommends cloud for complex tasks, prompts over 3,000 UTF-8 bytes, or design, planning, review and verification. Set a budget policy and select **Create offline quote** to inspect costs. To send, select **Request live API after confirmation**, then check the provider, model, reservation and full prompt in the dialog. Cancel to stop at the quote.
+
+For a local example, select **General**, clear **Complex task**, enter `List two tests for division by zero.` and select **Tiếng Việt** as the reply language. Review the route and output. Local inference requires these separately supplied workspace files:
+
+- `Models/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf`
+- `Tools/llama.cpp/llama-cli.exe`
+
+## Build and test from source
+
+Install Git, Node.js with npm, Rust MSVC and Visual Studio Build Tools with **Desktop development with C++**. In PowerShell:
+
+```powershell
+git clone https://github.com/khoa-dz10/autonomous-software-factory.git
+cd autonomous-software-factory
+npm.cmd ci
+npm.cmd test
+cargo test --locked --manifest-path src-tauri/Cargo.toml -j 1 -- --test-threads=1
+npx.cmd tauri build --bundles nsis
+```
+
+The current-user installer is in `src-tauri/target/release/bundle/nsis/`. Native sandbox tests require Windows. Use `STUDIO_WORKSPACE_ROOT` to select a dedicated workspace before launching Studio.

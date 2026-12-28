@@ -1,6 +1,6 @@
 {
     "productName":  "Autonomous Software Factory",
-    "version":  "0.33.0",
+    "version":  "0.34.0",
     "identifier":  "local.appdevelopment.studio",
     "build":  {
                   "frontendDist":  "../dist",
@@ -27,7 +27,12 @@
         "windows": {
             "allowDowngrades": true,
             "webviewInstallMode": {"type": "skip"},
-            "nsis": {"installMode": "currentUser"}
+            "nsis": {
+                "installMode": "currentUser",
+                "languages": ["Vietnamese", "English"],
+                "displayLanguageSelector": true,
+                "customLanguageFiles": {"Vietnamese": "installer/Vietnamese.nsh"}
+            }
         }
     }
 }

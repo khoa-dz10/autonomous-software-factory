@@ -50,8 +50,20 @@ selector.value='en';
 selector.listeners.change();
 assert.equal(raw.textContent,'Language');
 assert.equal(field.value,'Language');
+// Translation bindings on a workflow suggestion end at the first user edit.
+const snapshot=m.tForCurrentLanguage();
+const typed='Passed {task} $& 🧾';
+m.bindValue(field,()=>m.t('Design'));
+m.unbindValue(field);
+selector.value='vi';
+selector.listeners.change();
+assert.equal(field.value,'Design');
+assert.equal(snapshot('Task: {task}',{task:typed}),'Task: '+typed);
+assert.equal(m.t('Task: {task}',{task:typed}),'Tác vụ: '+typed);
+assert.equal(m.t('Unknown {literal} $&'),'Unknown {literal} $&');
+
 globalThis.localStorage={getItem(){throw Error('blocked')},setItem(){throw Error('blocked')}};
 const restricted=await load();restricted.initializeLanguage();
 assert.equal(selector.value,'vi');selector.value='en';selector.listeners.change();
 assert.equal(restricted.t('Create scaffold'),'Create scaffold');
-console.log('M37 locale defaults, persistence, live rendering, raw evidence, fallback and restricted storage PASS');
+console.log('M39 locale defaults, live labels, user edits, stable prompt language, raw output and storage PASS');

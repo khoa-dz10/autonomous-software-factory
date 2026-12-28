@@ -1,4 +1,5 @@
 """Run after npm run build, with Playwright and Edge installed."""
+import re
 import unittest
 from pathlib import Path
 
@@ -7,11 +8,25 @@ from playwright.sync_api import expect, sync_playwright
 DIST = Path(__file__).resolve().parents[1] / "dist"
 MOCK = """
 window.calls = [];
+window.requests = [];
+window.stages = ['design','plan','implement','test','debug','review','verify'].map(
+    phase => ({phase,skill:'skill-'+phase,available:phase!=='review'}));
+window.guide = 'Clarify requirements and constraints. Compare approaches. Request design approval before implementation.';
 window.target = 'local';
 window.failure = '';
 window.online = false;
 window.__TAURI__ = {core:{invoke:async (command, args) => {
   calls.push(command);
+  requests.push({command, args});
+  if (command === 'workflow_skills') return stages;
+  if (command === 'workflow_history' && args.name === 'Demo') return {project:'Demo',stage:0,events:[]};
+  if (command === 'workflow_task') return {phase:'design',guidance:guide,route:{recommended:'cloud'}};
+  if (command === 'project_context') return {name:'Demo',goal:'Passed {task}',stage:0,stages:['Design']};
+  if (command === 'workflow_guidance') {
+    if (window.deferGuidance) return new Promise(resolve => {window.finishGuide = () => resolve(guide)});
+    return guide;
+  }
+  if (command === 'workflow_source') return 'Passed {task}';
   switch (command) {
     case 'installation_status': return {source_self_test_available:true, workspace:'QA', version:'0.33.0'};
     case 'engine_acceptance_history': return {cases:[],suites:[],revisions:[],latest_suite_results:[]};
@@ -61,6 +76,7 @@ class DynamicLocaleTest(unittest.TestCase):
         page.set_default_timeout(5000)
         page.goto("http://localhost/")
         self.check(page)
+        self.check_workflow_language(page)
         self.assertEqual(errors, [])
 
     def check(self, page):
@@ -163,7 +179,68 @@ class DynamicLocaleTest(unittest.TestCase):
             self.assertIn("0.125000", dialogs[-1])
         self.assertTrue(dialogs[0].startswith("Gửi nguyên văn"))
         self.assertTrue(dialogs[1].startswith("Send this exact prompt"))
+        page.remove_listener("dialog", decline)
         self.assertNotIn("cloud_send", page.evaluate("calls"))
+
+
+    def check_workflow_language(self, page):
+        page.reload()
+        page.select_option("#app-language", "vi")
+        phase = page.locator("#ai-phase")
+        draft = page.locator("#ai-prompt")
+        answer = page.locator("#ai-reply-language")
+        page.fill("#wf-project", "Demo")
+        page.click("#wf-load")
+        page.click("#wf-prepare")
+        expect(phase).to_have_value("design")
+        expect(phase.locator("option:checked")).to_have_text("Thiết kế")
+        expect(phase.locator("option[value=review]")).to_be_disabled()
+        expect(draft).to_have_value(re.compile("^Làm rõ"))
+        expect(page.locator("#wf-task-status")).to_contain_text("Thiết kế")
+        expect(page.locator("#ai-help summary")).to_contain_text("Studio")
+        expect(answer).to_have_value("")
+        before = page.evaluate("calls.length")
+        page.select_option("#app-language", "en")
+        expect(draft).to_have_value(page.evaluate("guide"))
+        expect(phase.locator("option:checked")).to_have_text("Design")
+        self.assertEqual(page.evaluate("calls.length"), before)
+        draft.fill("Passed {task} & $& 🧾")
+        answer.select_option("en")
+        page.select_option("#app-language", "vi")
+        expect(draft).to_have_value("Passed {task} & $& 🧾")
+        expect(answer).to_have_value("en")
+        page.evaluate("window.target = 'cloud'; window.deferGuidance = true; window.online = true")
+        page.check("#cloud-approval")
+        page.check("#cloud-live")
+        dialogs = []
+
+        def cancel(dialog):
+            dialogs.append(dialog.message)
+            dialog.dismiss()
+
+        page.on("dialog", cancel)
+        page.click("#ai-run")
+        page.wait_for_function("typeof finishGuide === 'function'")
+        page.select_option("#app-language", "en")
+        page.evaluate("finishGuide()")
+        expect(page.locator("#ai-run")).to_be_enabled()
+        payload = page.evaluate("requests.filter(r => r.command === 'cloud_preview').at(-1).args.prompt")
+        self.assertTrue(payload.startswith("Hướng dẫn quy trình: Làm rõ"))
+        self.assertIn('"goal":"Passed {task}"', payload)
+        self.assertTrue(payload.endswith("Passed {task} & $& 🧾\n\nPlease respond in English."))
+        self.assertTrue(dialogs[-1].endswith(payload))
+        self.assertEqual(page.evaluate("requests.filter(r => r.command === 'route_task').at(-1).args.bytes"),
+                         len(payload.encode("utf-8")))
+        page.remove_listener("dialog", cancel)
+        self.assertNotIn("cloud_send", page.evaluate("calls"))
+        page.select_option("#ai-phase", "")
+        page.click("#ai-clear")
+        page.select_option("#ai-reply-language", "vi")
+        page.check("#cloud-approval")
+        page.click("#ai-run")
+        expect(page.locator("#ai-run")).to_be_enabled()
+        sent = page.evaluate("requests.filter(r => r.command === 'cloud_preview').at(-1).args.prompt")
+        self.assertEqual(sent, draft.input_value() + "\n\nHãy trả lời bằng tiếng Việt.")
 
 
 if __name__ == "__main__":
