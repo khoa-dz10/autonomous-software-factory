@@ -118,3 +118,7 @@ Các bản sao có thể đọc trên mọi máy ở Context/Milestones. Bản g
 - Context/Milestones/ASF-M40-CHECKPOINT.md
 - Context/Milestones/ASF-M40-LOCAL-QA.md
 - Context/Milestones/ASF-M40-PLAN.md
+- Context/Milestones/ASF-M41-ACCEPTANCE.md
+- Context/Milestones/ASF-M41-CHECKPOINT.md
+- Context/Milestones/ASF-M41-LOCAL-QA.md
+- Context/Milestones/ASF-M41-PLAN.md

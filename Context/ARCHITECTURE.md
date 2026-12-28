@@ -34,3 +34,5 @@ M38 — frontend/main.ts dùng bindText và bindValue để tính lại thông b
 M39: frontend/i18n.ts giữ ngôn ngữ trong hàm dịch được chốt lúc bắt đầu tác vụ. Gợi ý workflow dùng bindValue, gỡ liên kết khi người dùng nhập. Ngôn ngữ trả lời là tham số UI được nối vào prompt trước khi route_task và cloud_preview. Bộ cài NSIS dùng Vietnamese/English với tệp dịch tùy chỉnh. IPC và SQLite không đổi.
 
 M40: frontend/main.ts dùng một TaskInput và prepareTask chung giữa xem trước và chạy. Preview gọi workflow_guidance (nếu chọn phase) và route_task; không ghi SQLite hoặc yêu cầu mô hình. Revision và đối chiếu input loại dữ liệu xem trước stale; MutationObserver theo dõi metadata. Run chốt snapshot prompt, complexity, provider/model và quyền ban đầu, kiểm tra lại quyền hiện tại trước quote/send. IPC và schema không đổi.
+
+M41: frontend/main.ts dùng chung prepareTask của M40. Khi chọn Ước tính và tuyến cloud, IPC cloud_estimate chuyển provider/model và prompt sang cloud_budget::estimate. Hàm mở SQLite chỉ đọc và đọc chính sách cùng tổng chi trong một giao dịch, dùng lại limits và check_budget. Kết quả gồm chi phí và số dư dự kiến theo micro-USD. Schema giữ nguyên.

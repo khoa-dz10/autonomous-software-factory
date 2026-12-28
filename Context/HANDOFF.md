@@ -1,7 +1,7 @@
-# M40 — Checkpoint
+# M41 — Checkpoint
 
-Studio 0.35.0-alpha Windows x64. [GitHub Release asf-m40-v0.35.0](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m40-v0.35.0). Commit nguồn và tag `851ebe99e108cae920dffe161f491052a7bafe41`. [CI 52207206848](https://github.com/khoa-dz10/autonomous-software-factory/actions/runs/52207206848) đạt 2/2 job. NSIS chưa ký số, SHA-256 `14fd10884c812c883f0015f78a56789d6de501c24dd7bc3db5ae9ec1df3bc7c4`. Đã tải lại hai tệp công khai và xác minh SHA-256.
+Studio 0.36.0-alpha Windows x64. [GitHub Release asf-m41-v0.36.0](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m41-v0.36.0). Nguồn và tag `dbe0f984718de9188be0f974ae404c9c13b1086e`. [CI 52209888107](https://github.com/khoa-dz10/autonomous-software-factory/actions/runs/52209888107) đạt 2/2 job. Bộ cài NSIS chưa ký số. SHA-256 `90bb981ea0d6e00f6199d1cdf3bc6d78125a293eae685572e3ef60cc22037e82`. Đã tải lại bộ cài và SHA256SUMS.txt qua hai đường dẫn công khai và kiểm tra mã băm.
 
-Xem trước tác vụ AI bằng tiếng Việt hoặc tiếng Anh, hiển thị prompt nguyên văn, số byte UTF-8, tuyến đề xuất và lý do. Xem trước chỉ đọc định tuyến. Khi sửa đầu vào, bản xem trước cũ bị loại. Run task dùng chung cách tổng hợp prompt, chốt độ phức tạp, nhà cung cấp, model và quyền ban đầu trước khi chờ IPC; xác nhận cloud hiển thị đầy đủ prompt thực tế.
+Chọn **Ước tính chi phí cloud** sau khi nhập lời nhắc để xem tổng token dự kiến, chi phí USD và số dư dự kiến theo chính sách đã lưu cho đúng nhà cung cấp và mô hình. Khi sửa tác vụ hoặc lưu chính sách, Studio xóa kết quả cũ. Tuyến cục bộ có thông báo riêng. Ước tính chỉ đọc SQLite. Khi chạy, Studio kiểm tra lại ngân sách và yêu cầu xác nhận trước khi gửi.
 
-Xem ASF-M40-ACCEPTANCE.md. M40 đã hoàn thành. Mốc tiếp theo chưa có kế hoạch được xác lập. Các giới hạn còn lại gồm live cloud, nâng cấp tại chỗ và mở rộng profile sinh ứng dụng.
+Xem ASF-M41-ACCEPTANCE.md và ASF-M41-LOCAL-QA.md. M41 đã hoàn thành. Phạm vi M42 chưa xác lập. Những phần chưa nghiệm thu gồm API cloud thực tế và nâng cấp tại chỗ.

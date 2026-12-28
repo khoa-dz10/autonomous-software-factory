@@ -32,3 +32,5 @@ M38 — Chỉ dịch lý do và lỗi có thông điệp đã biết ở vị tr
 M39: Nhãn bước dùng bản dịch, định danh và skill gốc giữ nguyên. Gợi ý chỉ dịch đến khi người dùng sửa; lựa chọn ngôn ngữ trả lời độc lập giao diện. Khi chạy, chốt ngôn ngữ và nội dung theo lần gọi; xác nhận dùng nguyên prompt đã tính byte UTF-8.
 
 M40: Nội dung preview được hiển thị nguyên văn qua textarea readonly; số byte tính trên UTF-8 của toàn prompt. Người dùng có thể chạy trực tiếp, không cần bắt buộc preview. Khi chỉnh đầu vào, preview cũ bị loại. Run giữ snapshot riêng, xác nhận cloud theo payload thực tế; quyền được chọn sau thời điểm bắt đầu không mở rộng lượt chạy.
+
+M41: Ước tính đọc chính sách đã lưu và số dư tại thời điểm kiểm tra, dùng cùng quy tắc làm tròn như báo giá. Báo giá ngoại tuyến và đặt chỗ vẫn cần thao tác riêng. Giao diện loại bỏ kết quả khi đầu vào liên quan đổi hoặc chính sách được lưu, kể cả phản hồi về muộn.

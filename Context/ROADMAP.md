@@ -31,3 +31,5 @@ M38: Studio 0.33.0-alpha, thông báo động và lỗi song ngữ. Đã công b
 M39: Studio 0.34.0-alpha, tài liệu, bộ cài và tương tác AI tiếng Việt/English. CI, native QA, local model và công bố tag asf-m39-v0.34.0 đạt. Xem Milestones/ASF-M39-ACCEPTANCE.md.
 
 M40: Studio 0.35.0-alpha, xem trước prompt tổng hợp và định tuyến, chốt snapshot lượt chạy AI. Native QA, local model, CI và công bố tag asf-m40-v0.35.0 đạt. Xem Milestones/ASF-M40-ACCEPTANCE.md.
+
+M41: Studio 0.36.0-alpha, ước tính chi phí theo chính sách workspace trước báo giá. Native QA, đối chiếu SQLite, CI và phát hành asf-m41-v0.36.0 đạt. Xem Milestones/ASF-M41-ACCEPTANCE.md.

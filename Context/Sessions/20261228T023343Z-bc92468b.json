@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-28T02:33:43+00:00",
+  "branch": "asf-m41",
+  "head": "dbe0f984718de9188be0f974ae404c9c13b1086e",
+  "version": "0.36.0",
+  "summary": "Lập kế hoạch và triển khai M41 ước tính chi phí cloud chỉ đọc, push nguồn dbe0f98, CI 52209888107.",
+  "next": "Hoàn tất Rust, NSIS và QA native gồm estimate/quote, xác minh CI, phát hành và cập nhật hồ sơ.",
+  "verification": "npm test, Edge M32–M41, layout, audit, lease retry đạt; CI bảo mật đạt, Windows đang chạy.",
+  "tracked_diff_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+}

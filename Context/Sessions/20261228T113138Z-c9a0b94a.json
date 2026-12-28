@@ -1,0 +1,10 @@
+{
+  "utc": "2026-12-28T11:31:38+00:00",
+  "branch": "asf-m41",
+  "head": "dbe0f984718de9188be0f974ae404c9c13b1086e",
+  "version": "0.36.0",
+  "summary": "Hoàn tất M41 0.36.0-alpha, phát hành GitHub Release 500770611, tải lại và xác minh hai tệp công khai.",
+  "next": "M41 đã nghiệm thu. Chưa chốt phạm vi M42.",
+  "verification": "CI 52209888107 đạt cả 2 job và digest hai artifact. Rust 73 đạt, 0 lỗi, 7 bỏ qua. Edge, NSIS VI/EN, 6 workspace, AI cục bộ VI/EN đạt. Ước tính 643 token, 1155 micro-USD khớp báo giá offline và bảo toàn SQLite. Chưa ký số.",
+  "tracked_diff_sha256": "8e14e7f2b54084304b6e4be78d57bc5f3062e8acefba72328906f8be4549f5f3"
+}
