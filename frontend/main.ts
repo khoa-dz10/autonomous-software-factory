@@ -282,14 +282,17 @@ if(native){
   if(!row){rawText(historyRecord,'');return;}
   bindText(historyRecord,()=>{
    const recordedTokens=(value:number|null)=>value==null?t('Not recorded'):String(value);
+   const reported=row.reported_cost_micros;
+   const digits=reported!=null&&Number.isSafeInteger(reported)?String(reported).padStart(7,'0'):null;
+   const reportedAmount=reported==null?t('Not recorded'):
+    digits?'USD '+digits.slice(0,-6)+'.'+digits.slice(-6):t('Outside exact display range');
    return [
     t('Quote {id} · {model} · {status}',{id:row.quote_id,model:row.provider+'/'+row.model,status:t(row.status)}),
     t('Created at (UTC): {time}',{time:row.created_at}),
     t('Reserved: {tokens} tokens · USD {amount}',{tokens:row.reserved_tokens,amount:usd(row.reserved_micros)}),
     t('Accounted: {tokens} tokens · USD {amount}',{tokens:row.accounted_tokens,amount:usd(row.accounted_micros)}),
     t('Reported tokens · Input {input} · Output {output} · Total {total}',{input:recordedTokens(row.prompt_tokens),output:recordedTokens(row.completion_tokens),total:recordedTokens(row.total_tokens)}),
-    t('Provider-reported cost: {amount}',{amount:row.reported_cost_micros==null?t('Not recorded'):
-     Number.isSafeInteger(row.reported_cost_micros)?'USD '+usd(row.reported_cost_micros):t('Outside exact display range')})
+    t('Provider-reported cost: {amount}',{amount:reportedAmount})
    ].join('\n');
   });
  }
