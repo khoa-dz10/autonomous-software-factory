@@ -1,9 +1,7 @@
-# Bàn giao M38
+# M38 — Checkpoint
 
-M37 là bản công bố mới nhất theo hồ sơ cục bộ. Xem PUBLISHED_STATE.md và Milestones/ASF-M37-ACCEPTANCE.md.
+Studio 0.33.0-alpha Windows x64. [GitHub Release asf-m38-v0.33.0](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m38-v0.33.0). Commit nguồn và tag b5b3cb1d30b56ccd233d8dd7fafc68e01afa5381. [CI 52155396104](https://github.com/khoa-dz10/autonomous-software-factory/actions/runs/52155396104) đạt 2/2 job. NSIS chưa ký số, SHA-256 e2d127e8e1934d087c3b315a2351b82ede9d59729673771f2b624a3955824127. Đã tải lại hai tệp công khai và xác minh SHA-256.
 
-Studio 0.33.0-alpha đang phát triển trên nhánh asf-m38. Mã giao diện, bản dịch và kiểm thử chuyển ngôn ngữ ở frontend và scripts. Kịch bản Edge scripts/test-dynamic-locale.py dùng IPC giả lập trên dist sau npm test. Hồ sơ ở Testing/ASF-M38/frontend-qa và Testing/ASF-M38/release-qa.
+Thông báo AI, ngân sách, xác nhận, quy trình, nghiệm thu, bàn giao và báo cáo hỗ trợ tiếng Việt và tiếng Anh. Đổi ngôn ngữ sau kết quả thô cập nhật được thông báo tiếp theo. Danh sách phiên bản cập nhật tiêu đề và nút tại chỗ, giữ mã băm và đường dẫn.
 
-Đọc phiên mới nhất trong Sessions để biết kết quả kiểm tra và việc tiếp theo. Bảo toàn các thư mục M1 và nhật ký tồn tại trước khi tiếp quản. M39 dự kiến xử lý tài liệu, bộ cài và tương tác AI.
-
-M38 đã đạt QA cục bộ với bản NSIS x64 chưa ký số. Xem Milestones/ASF-M38-LOCAL-QA.md. Bản lưu Releases/ASF-M38/ASF-0.33.0-alpha-local. Tiếp theo rà soát thay đổi cục bộ và xác minh CI trên commit được phép công bố trước nghiệm thu phát hành.
+Xem ASF-M38-ACCEPTANCE.md. M39 tiếp tục tài liệu song ngữ, lựa chọn ngôn ngữ bộ cài và tương tác AI.

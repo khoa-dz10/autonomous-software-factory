@@ -106,5 +106,7 @@ Các bản sao có thể đọc trên mọi máy ở Context/Milestones. Bản g
 - Context/Milestones/ASF-M37-ACCEPTANCE.md
 - Context/Milestones/ASF-M37-CHECKPOINT.md
 - Context/Milestones/ASF-M37-PLAN.md
+- Context/Milestones/ASF-M38-ACCEPTANCE.md
+- Context/Milestones/ASF-M38-CHECKPOINT.md
 - Context/Milestones/ASF-M38-LOCAL-QA.md
 - Context/Milestones/ASF-M38-PLAN.md

@@ -26,4 +26,4 @@ M36: Studio 0.31.0, lịch sử suite theo ca và điều hướng kết quả. 
 
 M37: Studio 0.32.0-alpha, giao diện Việt/Anh đã phát hành. Xem Milestones/ASF-M37-ACCEPTANCE.md.
 
-M38: Studio 0.33.0-alpha, dịch thông báo động và lỗi. M39 dự kiến mở rộng tài liệu, bộ cài và tương tác AI.
+M38: Studio 0.33.0-alpha, thông báo động và lỗi song ngữ. Đã công bố asf-m38-v0.33.0. Xem Milestones/ASF-M38-ACCEPTANCE.md.

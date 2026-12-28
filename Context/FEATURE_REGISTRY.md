@@ -18,5 +18,5 @@
 | M35 | Mở chi tiết suite result đúng case/suite, expected/actual và first difference, IPC chỉ đọc có source scope. QA, CI và bộ cài Windows đạt. |
 | M36 | Duyệt lịch sử kết quả suite của từng ca, chọn trực tiếp/Earlier/Later, refresh và giữ pair. QA, CI và bộ cài Windows đạt. |
 | M37 | Tiếng Việt mặc định, English tùy chọn, chuyển tức thời và ghi nhớ lựa chọn. QA, CI và bộ cài đạt. |
-| M38 | Đạt kiểm thử cục bộ trên Edge và bộ cài Windows. Đổi ngôn ngữ cho trạng thái AI, lỗi đã biết, quy trình, kiểm thử, bàn giao và báo cáo. |
+| M38 | Thông báo động và lỗi Việt/Anh. QA, CI và bộ cài đạt, đã công bố 0.33.0-alpha. |
 Phạm vi chưa chứng minh: sinh ứng dụng tùy ý, web/desktop phức tạp, cloud live và production. Cập nhật theo mã nguồn và bằng chứng khi chức năng thay đổi.
