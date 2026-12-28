@@ -36,7 +36,8 @@ Starting with M39 (0.34.0-alpha), select **Tiếng Việt** or **English** in se
 2. Review the selected project. Select **Clear** to omit project metadata. Switching interface languages translates the suggested prompt until you edit it. Text you enter stays as written.
 3. Leave **Reply language** on **Follow the prompt** to use your own instructions, or choose **Tiếng Việt** or **English** to append a reply request. The model may respond in another language. Studio preserves the exact output.
 4. In M40 (0.35.0-alpha), select **Preview AI task** to review the prepared prompt, UTF-8 byte count and recommended route. Preview again if the draft changes. Preview only reads routing data.
-5. Select **Run task**. The router recommends cloud for complex tasks, prompts over 3,000 UTF-8 bytes, or design, planning, review and verification. Set a budget policy and select **Create offline quote** to inspect costs. To send, select **Request live API after confirmation**, then check the provider, model, reservation and full prompt in the dialog. Cancel to stop at the quote.
+5. In M41 (0.36.0-alpha), select **Estimate cloud cost** to inspect projected tokens, USD and remaining budget under the saved policy. This does not create a quote.
+6. Select **Run task**. The router recommends cloud for complex tasks, prompts over 3,000 UTF-8 bytes, or design, planning, review and verification. Set a budget policy and select **Create offline quote** to inspect costs. To send, select **Request live API after confirmation**, then check the provider, model, reservation and full prompt in the dialog. Cancel to stop at the quote.
 
 For a local example, select **General**, clear **Complex task**, enter `List two tests for division by zero.` and select **Tiếng Việt** as the reply language. Review the route and output. Local inference requires these separately supplied workspace files:
 

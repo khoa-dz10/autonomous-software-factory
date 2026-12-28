@@ -171,6 +171,25 @@ fn limits(provider:&str,model:&str,prompt:&str,approved:bool,p:&Policy)->Result<
     Ok((input,output,tokens,total_cost(input,output,p)?))
 }
 
+/// Calculate the same limits as a quote without initializing or writing the ledger.
+pub fn estimate(path:&Path,provider:&str,model:&str,prompt:&str)->Result<Value,String>{
+    let missing="Configure a USD and token budget first";
+    if !path.is_file(){return Err(missing.into());}
+    let mut connection=Connection::open_with_flags(path,rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY).map_err(err)?;
+    connection.busy_timeout(std::time::Duration::from_secs(5)).map_err(err)?;
+    let tx=connection.transaction().map_err(err)?;
+    let tables:i64=tx.query_row("SELECT COUNT(*) FROM sqlite_schema WHERE type='table' AND name IN ('cloud_policies','cloud_reservations')",[],|r|r.get(0)).map_err(err)?;
+    if tables!=2{return Err(missing.into());}
+    let p=policy(&tx)?.ok_or(missing)?;
+    // Passing true only enables the pure calculation; no quote, claim or transport is called.
+    let (input,output,tokens,micros)=limits(provider,model,prompt,true,&p)?;
+    let (after_tokens,after_micros)=check_budget(&tx,&p,tokens,micros)?;
+    Ok(json!({"policy_id":p.id,"provider":provider,"model":model,
+        "input_byte_based_estimate":input,"output_limit":output,"estimated_tokens":tokens,"estimated_micros":micros,
+        "after_tokens":after_tokens,"after_micros":after_micros,"token_cap":p.token_cap,"usd_cap_micros":p.usd_cap_micros,
+        "remaining_tokens":p.token_cap-after_tokens,"remaining_micros":p.usd_cap_micros-after_micros}))
+}
+
 pub fn quote(path:&Path,provider:&str,model:&str,prompt:&str,approved:bool)->Result<Value,String>{
     let mut connection=connect(path)?;
     let tx=connection.transaction_with_behavior(TransactionBehavior::Immediate).map_err(err)?;
@@ -341,6 +360,41 @@ mod tests{
         assert_eq!(provider_micros(&json!(1e-8)),Some(1));
         assert_eq!(provider_micros(&json!(0)),Some(0));
         assert_eq!(provider_micros(&json!(-0.1)),None);
+    }
+    #[test]
+    fn estimate_matches_quote_and_leaves_ledger_unchanged(){
+        let (root,path)=fixture();
+        assert_eq!(estimate(&path,"openai","test","hello").unwrap_err(),"Configure a USD and token budget first");
+        assert!(!path.exists());
+        let empty=Connection::open(&path).unwrap();drop(empty);
+        let empty_bytes=std::fs::read(&path).unwrap();
+        assert!(estimate(&path,"openai","test","hello").is_err());
+        assert_eq!(std::fs::read(&path).unwrap(),empty_bytes);
+        configure(&path,Config{provider:"openai".into(),model:"test".into(),token_cap:1500,usd_cap:"0.003".into(),
+            input_rate:"1".into(),output_rate:"2".into(),approved:true}).unwrap();
+        let prompt="Xin chào 🧾";
+        let before=std::fs::read(&path).unwrap();
+        let projected=estimate(&path,"openai","test",prompt).unwrap();
+        assert_eq!(projected["input_byte_based_estimate"],prompt.len()+128);
+        assert_eq!(projected["estimated_tokens"],prompt.len()+640);
+        assert!(projected.get("quote_id").is_none());
+        assert!(estimate(&path,"openai","other",prompt).unwrap_err().contains("exact provider/model"));
+        assert!(estimate(&path,"openai","test",&"x".repeat(2000)).is_err());
+        assert_eq!(std::fs::read(&path).unwrap(),before);
+        let ticket=quote(&path,"openai","test",prompt,true).unwrap();
+        for key in ["policy_id","input_byte_based_estimate","output_limit","after_tokens","after_micros","token_cap","usd_cap_micros"]{
+            assert_eq!(ticket[key],projected[key]);
+        }
+        assert_eq!(ticket["reserved_tokens"],projected["estimated_tokens"]);
+        assert_eq!(ticket["reserved_micros"],projected["estimated_micros"]);
+        let reservation=claim(&path,ticket["quote_id"].as_i64().unwrap(),"openai","test",prompt,true).unwrap();
+        let used=estimate(&path,"openai","test",prompt).unwrap();
+        assert_eq!(used["after_tokens"],reservation.reserved_tokens*2);
+        assert_eq!(used["after_micros"],reservation.reserved_micros*2);
+        assert_eq!(used["remaining_tokens"],1500-reservation.reserved_tokens*2);
+        assert_eq!(used["remaining_micros"],3000-reservation.reserved_micros*2);
+        assert!(estimate(&path,"openai","test",&"x".repeat(300)).unwrap_err().contains("budget exceeded"));
+        std::fs::remove_dir_all(root).unwrap();
     }
     #[test]
     fn expired_quote_and_missing_usage_remain_conservative(){

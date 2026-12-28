@@ -53,6 +53,16 @@ window.__TAURI__ = {core:{invoke:async (command, args) => {
     case 'local_infer':
       if (failure) throw failure;
       return new Promise(resolve => {window.complete = resolve});
+    case 'cloud_estimate': {
+      if (window.estimateFailure) throw window.estimateFailure;
+      const input = new TextEncoder().encode(args.prompt).length + 128;
+      const result = {policy_id:3, provider:args.provider, model:args.model, input_byte_based_estimate:input,
+        output_limit:512, estimated_tokens:input+512, estimated_micros:input+1024,
+        remaining_tokens:10000-input-512, remaining_micros:100000-input-1024};
+      if (window.deferEstimate) return new Promise(resolve => {window.finishEstimate = () => resolve(result)});
+      return result;
+    }
+    case 'cloud_configure': return {id:4};
     case 'cloud_preview': return {quote_id:7, reserved_micros:125000, model:'Passed'};
     case 'cloud_send': throw Error('Unexpected send');
     case 'workflow_history': throw 'Project not found';
@@ -80,6 +90,7 @@ class DynamicLocaleTest(unittest.TestCase):
         self.check(page)
         self.check_workflow_language(page)
         self.check_task_preview(page)
+        self.check_cloud_estimate(page)
         self.assertEqual(errors, [])
 
     def check(self, page):
@@ -363,6 +374,60 @@ class DynamicLocaleTest(unittest.TestCase):
         self.assertEqual(page.evaluate("calls.filter(c => c === 'cloud_preview').length"), before)
         self.assertNotIn("cloud_send", page.evaluate("calls"))
         page.remove_listener("dialog", decline)
+
+
+    def check_cloud_estimate(self, page):
+        page.reload()
+        page.select_option("#app-language", "en")
+        button = page.locator("#ai-estimate")
+        status = page.locator("#ai-estimate-status")
+        draft = page.locator("#ai-prompt")
+        draft.fill("CSV 🧾")
+        page.fill("#cloud-model", "test/model")
+        expect(button).to_be_enabled()
+        start = page.evaluate("calls.length")
+        button.click()
+        expect(status).to_have_text("Local route. No cloud cost estimated.")
+        self.assertEqual(page.evaluate(f"calls.slice({start})"), ["route_task"])
+        page.evaluate("window.target='cloud'")
+        start = page.evaluate("calls.length")
+        button.click()
+        expect(status).to_contain_text("No quote or request created.")
+        count = len("CSV 🧾".encode("utf-8")) + 128
+        expect(status).to_contain_text(f"Input estimate {count} · Output limit 512 · Total {count+512} tokens")
+        expect(status).to_contain_text(f"Estimated USD {(count+1024)/1000000:.6f}")
+        self.assertEqual(page.evaluate(f"calls.slice({start})"), ["route_task", "cloud_estimate"])
+        self.assertEqual(page.evaluate("requests.filter(r=>r.command==='cloud_estimate').at(-1).args"),
+                         {"provider":"openai","model":"test/model","prompt":"CSV 🧾"})
+        page.select_option("#app-language", "vi")
+        expect(status).to_have_text("")
+        button.click()
+        expect(status).to_contain_text("Chưa tạo báo giá hay yêu cầu")
+        page.fill("#cloud-model", "different/model")
+        expect(status).to_have_text("")
+        page.evaluate("window.estimateFailure='Save a budget policy for this exact provider/model'")
+        button.click()
+        expect(status).to_contain_text("nhà cung cấp và mô hình")
+        expect(button).to_be_enabled()
+        page.evaluate("window.estimateFailure='';window.deferEstimate=true")
+        button.click()
+        page.wait_for_function("typeof finishEstimate==='function'")
+        draft.fill("New draft")
+        page.evaluate("finishEstimate()")
+        expect(button).to_be_enabled()
+        expect(status).to_have_text("")
+        expect(page.locator("#ai-preview-panel")).to_be_hidden()
+        page.evaluate("window.deferEstimate=false")
+        button.click()
+        expect(status).to_contain_text("Chưa tạo báo giá hay yêu cầu")
+        page.fill("#cloud-input-rate", "1")
+        page.fill("#cloud-output-rate", "2")
+        page.click("#cloud-save-budget")
+        expect(status).to_have_text("")
+        expect(button).to_be_enabled()
+        self.assertNotIn("cloud_preview", page.evaluate("calls"))
+        self.assertNotIn("cloud_send", page.evaluate("calls"))
+        self.assertNotIn("local_infer", page.evaluate("calls"))
 
 
 if __name__ == "__main__":
