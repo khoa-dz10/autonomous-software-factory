@@ -1,0 +1,9 @@
+{
+  "id": "ASF-FOCUS-002",
+  "classification": "ENABLER",
+  "workstreams": ["accessibility"],
+  "supports": "prompt",
+  "mission_benefit": "Make the prompt-first interface available in the installed desktop app and to future contributors.",
+  "scope": "Integrate the local Focus workbench, guided intake, evaluation, records, locale and responsive layout on main. Upgrade the Windows desktop app and submit the changes through a pull request.",
+  "acceptance": "Check the frontend and Rust tests, confirm the installed Windows executable and draft recovery, and verify the GitHub scope check and main branch."
+}

@@ -1,5 +1,8 @@
 # Tiếp quản theo mục tiêu ASF
 
+## ASF-FOCUS-002
+Studio 0.39.0 integrates the prompt-first layout and guided workbench. Start from main and use Context/Tasks/ASF-FOCUS-002.json for this change. Read FEATURE_REGISTRY.md and PRODUCT_CONSTITUTION.md; continue evaluation and benchmark work under a new task record. Historical M44 accounting work remains frozen.
+
 Chạy python scripts/context_sync.py bootstrap và đọc AGENTS.md. Hướng phát triển đã khóa theo FEATURE_REGISTRY.md, kể cả phần hạch toán M44. Mỗi PR cần hồ sơ mới theo SESSION_PROTOCOL.md. Tài liệu và mốc lịch sử chỉ dùng để đối chiếu.
 
 ## M43 — Checkpoint

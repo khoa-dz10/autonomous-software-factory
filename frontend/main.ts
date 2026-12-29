@@ -1,8 +1,11 @@
 import {t,bindText,bindValue,bindAriaLabel,rawText,rawValue,unbindValue,tForCurrentLanguage,initializeLanguage,applyTranslations} from './i18n.js';
+import {arrangeStudio} from './studio-layout.js';
+import {mountPromptWorkbench} from './prompt-workbench.js';
 interface Project { name: string; goal: string; stages: string[]; stage: number }
 const native = (window as unknown as { __TAURI__?: { core: { invoke<T>(command: string, args?: Record<string, unknown>): Promise<T> } } }).__TAURI__?.core;
 const byId = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 initializeLanguage();
+const workbench = native ? mountPromptWorkbench(byId('projects')) : null;
 const uiText=(element:HTMLElement,key:string,parameters:Record<string,string|number>={})=>bindText(element,()=>t(key,parameters));
 const phaseLabels: Record<string,string> = {
  design: 'Design',
@@ -1676,5 +1679,6 @@ if(native){
  }
 }
 
+if(workbench) arrangeStudio(workbench);
 // Native sections are created synchronously; translate their marked controls once attached.
 applyTranslations();

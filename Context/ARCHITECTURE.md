@@ -1,4 +1,7 @@
 # Kiến trúc ASF
+
+## Prompt-first Studio 0.39.0
+Frontend mounts one prompt workbench, then studio-layout.ts moves the existing controls into Compose, Evaluate, Records and the Tools menu. All screens share the same record. The prompt-workflow module generates and validates prompts, checks supplied review evidence and serializes version-1 records. idea-intake uses local Vietnamese/English rules to draft editable requirements and ask clarifying questions. The optional pendingAnswer property preserves an unfinished clarification across explicit save/load. No model call is needed for this flow.
 - Tauri 2 / TypeScript / HTML CSS: frontend/main.ts, web/index.html, scripts/prepare-frontend.cjs. web/index.html còn mang dấu vết MVP; frontend build tạo dist.
 - Rust / SQLite: src-tauri/src/main.rs đăng ký IPC, quản lý dự án, workflow; workspace.rs chọn workspace theo CLI, môi trường hoặc dữ liệu ứng dụng.
 - core.rs: llama.cpp/Qwen2.5-Coder 1.5B GGUF Q4_K_M, hủy inference, hướng dẫn Superpowers và phân tuyến local/cloud.
