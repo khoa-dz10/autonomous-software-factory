@@ -2,7 +2,7 @@
 
 # Autonomous Software Factory (ASF)
 
-**AI contributors** must read [AGENTS.md](AGENTS.md) and the [scope restrictions](Context/FEATURE_REGISTRY.md) before editing. ASF now focuses on prompts, plans, context and evaluation for external AI. The following describes the M43 release.
+**AI contributors** must read [AGENTS.md](AGENTS.md) and the [scope restrictions](Context/FEATURE_REGISTRY.md) before editing. ASF now focuses on prompts, plans, context and evaluation for external AI. Studio 0.39.0 opens on Compose. Describe an idea, generate and copy a prompt, then use Evaluate and Records. Existing utility panels are in Tools. The following describes historical Studio capabilities.
 
 Studio is a Windows desktop app for creating small command-line tools, running acceptance cases and packaging verified releases. Built-in profiles cover a calculator, temperature conversion, text processing and CSV reports.
 

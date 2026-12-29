@@ -1,5 +1,9 @@
 # Danh mục chức năng
 
+## ASF Focus 0.39.0
+Studio opens on Soạn prompt with a two-column editor/preview and a one-column narrow layout. Type an idea or choose a sample and press Tạo prompt / Ctrl+Enter. The optional brief panel exposes target access, audience, scope, constraints and criteria. Đánh giá accepts external responses and creates a continuation after review. Hồ sơ saves one local record and exchanges JSON, including pending clarification text. Công cụ contains the existing auxiliary panels.
+The prompt drafting and questions use local rules for supported patterns; user review and external AI are still needed for content quality. Development follows the existing scope restrictions below.
+
 ## Quyết định khóa phát triển theo mục tiêu
 
 Áp dụng cho việc phát triển ASF. Giữ mã, dữ liệu và chức năng cũ. Người dùng vẫn có thể soạn prompt cho AI bên ngoài về mọi lĩnh vực, kể cả lập trình. Các kế hoạch và hồ sơ nghiệm thu lịch sử chỉ dùng để tra cứu. Chỉ mở lại hướng đã khóa khi chủ dự án quyết định rõ phạm vi. Mọi hướng ngoài danh mục cho phép tại SESSION_PROTOCOL.md đều bị chặn theo quy trình.
