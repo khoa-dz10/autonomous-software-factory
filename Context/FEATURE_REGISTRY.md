@@ -1,5 +1,10 @@
 # Danh mục chức năng
 
+## Prompt Studio 0.41.0
+
+Update 2: named project, editable sequential plan, evidence-required Done, session autosave and restore, checkpoint restore, project JSON, contextual prompt injection and bilingual field guidance.
+
+
 ## Prompt Studio 0.40.0
 
 Tích hợp sáu mốc CONTINUATION, PROMPT-QUALITY, PROMPT-RELIABILITY, RESULT-RECOVERY, FACT-RECOVERY và SHORT-OUTPUT: soạn prompt, tiếp tục theo phán quyết, kiểm định JSON/CSV/lịch và bài đăng ngắn, khôi phục từ dữ kiện đã cung cấp, giữ nguyên kết quả gốc và quyền nghiệm thu thủ công.

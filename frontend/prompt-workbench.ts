@@ -176,11 +176,13 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
     for(const item of clarificationLinks) item.hidden=true;
     message('');
   }
-  function originalPrompt():string {
+  let contextProvider:()=>string=()=>'';
+  function basePrompt():string {
     return record.assisted && record.kind==='task'
       ? ideaPrompt(record.brief,record.language,record.targetAccess)
       : buildPrompt(record.brief,record.language,record.kind,record.targetAccess);
   }
+  function originalPrompt():string { return basePrompt()+contextProvider(); }
   const generate=button('Generate prompt',()=>{
     if(!record.brief.idea.trim()){
       message('Enter your idea before generating a prompt.');
@@ -300,7 +302,7 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
         // An edited brief can override the idea. Never silently restore superseded data.
         const draft=record.assisted?draftFromIdea(record.brief.idea,record.language):undefined;
         const sourceIdea=draft && briefKeys.every(k=>k==='target'||draft[k]===record.brief[k])?record.brief.idea:undefined;
-        validation=validateResult(request,originalPrompt(),record.review.result,record.language,sourceIdea);
+        validation=validateResult(request,basePrompt(),record.review.result,record.language,sourceIdea);
       }catch{/* Incomplete or unsupported brief: retain manual review. */}
     }
     coverage.hidden=!validation.rawFormat || validation.checks.some(c=>c.id==='exact' || c.id.endsWith('-facts'));
@@ -416,6 +418,11 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
   return {section,heading,fields,autoFill,intakeStatus,questions,answer,apply,language,kind,access,
     generate,clarify,clarificationLinks,output,copy,status,result,verdict,evidence,criteriaPanel,
     transfer,exportRecord,importRecord,save,load,prepareReview,continuePrompt,automaticReview,recover,
+    snapshot:()=>({record:parseRecord(record),output:output.value,continuation:!!output.dataset.continuation}),
+    restoreSession:(next:{record:PromptRecord;output:string;continuation:boolean})=>{record=parseRecord(next.record);renderRecord();output.value=next.output;if(next.continuation)output.dataset.continuation='true';else delete output.dataset.continuation;},
+    setContextProvider:(provider:()=>string)=>{contextProvider=provider;},
+    invalidateContext:()=>{invalidate();},
+    usePlanStep:(title:string,deliverable:string,checks:string)=>{record.assisted=false;delete record.pendingAnswer;answer.value='';record.brief.task=[title,deliverable].filter(Boolean).join('\n');fields.task.value=record.brief.task;record.brief.acceptance=checks;fields.acceptance.value=checks;record.review={result:'',verdict:'pending',evidence:''};result.value=evidence.value='';resetCriteria();showQuestions();invalidate();},
     onRestore:(action:()=>void)=>{afterLoad=action;},
     clear:()=>{
       if(!window.confirm(t('Clear this draft? Your saved record will stay on this device.')))return;

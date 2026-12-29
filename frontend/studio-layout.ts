@@ -1,4 +1,6 @@
 import {bindText,t} from './i18n.js';
+import {mountProjectPanel} from './project-panel.js';
+import {installFieldHelp} from './field-help.js';
 import type {mountPromptWorkbench} from './prompt-workbench.js';
 
 type Workbench = ReturnType<typeof mountPromptWorkbench>;
@@ -89,7 +91,9 @@ export function arrangeStudio(w:Workbench, desktop=true){
   introText.append(w.heading,subtitle);
   const actions=node('div','record-actions');
   const fresh=action('New draft','plus',()=>{
+    if(projectPanel.hasProject()&&!projectPanel.save())return;
     if(!w.clear())return;
+    projectPanel.detach();
     details.open=false;
     show('compose');
     idea.focus();
@@ -181,12 +185,15 @@ export function arrangeStudio(w:Workbench, desktop=true){
   records.append(node('h3','','Local draft'),node('p','','Saving replaces the previous draft on this device.'),storage,
     group(w.transfer),w.exportRecord,w.importRecord);
   w.save.className='primary';
-  editor.append(compose,review,records);
+  const projectPanel=mountProjectPanel(w,show,sync);
+  const plan=projectPanel.panel;
+  editor.append(compose,review,records,plan);
   grid.append(editor,preview);
   section.replaceChildren(intro,grid,status);
   const tabs=[
     ['compose','Compose','pen','Compose prompt','Describe your idea. Prompt Studio will ask for any missing details.'],
     ['review','Evaluate','review','Review external result','Paste the AI response and compare it with your criteria.'],
+    ['plan','Plan & context','file','Project plan and context','Save project decisions and resume sessions.'],
     ['records','Records','folder','Records','Open a saved draft or transfer it to another device.']
   ] as const;
   function show(mode:string){
@@ -206,12 +213,14 @@ export function arrangeStudio(w:Workbench, desktop=true){
       compose.hidden=mode!=='compose';
       review.hidden=mode!=='review';
       records.hidden=mode!=='records';
-      actions.hidden=mode==='records';
-      preview.hidden=mode==='records';
+      plan.hidden=mode!=='plan';
+      actions.hidden=mode==='records'||mode==='plan';
+      preview.hidden=mode==='records'||mode==='plan';
       next.hidden=mode!=='compose';
-      grid.classList.toggle('single',mode==='records');
+      grid.classList.toggle('single',mode==='records'||mode==='plan');
     }
     bindText(status,()=>'');
+    projectPanel.changeMode(mode);
     window.scrollTo(0,0);
   }
   for(const [mode,key,symbol] of tabs){
@@ -270,6 +279,9 @@ export function arrangeStudio(w:Workbench, desktop=true){
     show('compose');
     idea.focus();
   });
-  show('compose');
+  for(const event of ['input','change','click']) section.addEventListener(event,()=>{if(projectPanel.hasProject())projectPanel.save();});
+  window.addEventListener('pagehide',()=>{if(projectPanel.hasProject())projectPanel.save();});
+  if(!projectPanel.resume())show('compose');
   sync();
+  installFieldHelp();
 }

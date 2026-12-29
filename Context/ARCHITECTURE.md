@@ -1,5 +1,10 @@
 # Kiến trúc ASF
 
+## Prompt Studio 0.41.0
+
+Project vault v1 is separate from prompt record v1. Named projects store the latest session, plan steps, decisions and up to 20 explicit or automatic checkpoints. Workbench retains its record contract. Session changes persist in local WebView storage; project JSON is portable. Project context is serialized as user data and does not grant permissions.
+
+
 ## Prompt Studio 0.40.0
 
 Workbench dùng idea-intake, prompt-workflow, source-facts và result-validation để dựng prompt và đề xuất sửa từ dữ kiện nguồn. Giữ identifier Tauri, khóa hồ sơ v1, đường dẫn workspace và tên binary nội bộ để tương thích dữ liệu.

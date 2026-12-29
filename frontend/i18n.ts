@@ -4,6 +4,9 @@ const storageKey = 'asf.studio.locale';
 // The English source phrases are stable catalog keys. Keep identifiers and user data
 // outside the catalog; translate only UI-owned text.
 const vietnamese: Record<string, string> = {
+  'Plan & context': 'Kế hoạch',
+  'Project plan and context': 'Kế hoạch và ngữ cảnh dự án',
+  'Save project decisions and resume sessions.': 'Lưu quyết định, kế hoạch và tiếp tục phiên làm việc.',
   'Answer the questions below to continue.': 'Trả lời các câu hỏi bên dưới để tiếp tục.',
   'Continuation prompt': 'Prompt tiếp theo',
   'Review the result to create instructions for the next step.': 'Đánh giá câu trả lời để tạo hướng dẫn cho bước tiếp theo.',

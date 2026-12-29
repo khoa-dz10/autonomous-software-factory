@@ -1,6 +1,6 @@
 {
   "name": "prompt-studio",
-  "version": "0.40.0",
+  "version": "0.41.0",
   "description": "Prompt Studio — turn ideas into actionable instructions for external AI.",
   "main": "index.js",
   "scripts": {

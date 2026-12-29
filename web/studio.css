@@ -199,3 +199,22 @@ body.studio {
   .studio .subtitle { font-size:13px }
   .studio .studio-tools :is(section,article) { padding:12px }
 }
+.studio .field-help {display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;margin:0 6px 4px;border:1px solid #b5bbcb;border-radius:50%;font-weight:700;font-size:14px;color:#403297;background:#f2efff;vertical-align:middle;cursor:pointer}
+.studio .field-help:focus-visible {outline:2px solid #5945c5;outline-offset:2px}
+.studio .field-help-detail {display:block;margin:4px 0 8px;padding:9px 12px;background:#f5f2ff;color:#352b67;border-left:3px solid #7464c8;border-radius:5px;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+.studio .field-help-detail[hidden] {display:none!important}
+.studio .project-panel {display:grid;gap:12px;min-width:0}
+.studio .project-panel[hidden],.studio .project-body[hidden] {display:none!important}
+.studio .project-panel h3 {margin:4px 0}
+.studio .project-panel p {margin:0;color:var(--quiet)}
+.studio .project-body {display:grid;gap:12px}
+.studio .project-field {min-width:0}
+.studio .project-field textarea,.studio .project-field input,.studio .project-field select {width:100%;margin:3px 0 8px}
+.studio .plan-step {border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;min-width:0}
+.studio .plan-step legend {padding:0 6px;font-weight:700}
+.studio .plan-step textarea {min-height:58px}
+.studio .project-panel .row {flex-wrap:wrap}
+.studio .field-help-row {display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-bottom:4px}
+.studio .field-help-row label {margin:0!important}
+.studio .field-help-row .field-help {flex:none;margin:0}
+.studio .field-help-row .field-help-detail {flex-basis:100%;margin:0 0 5px}
