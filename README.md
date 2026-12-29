@@ -2,6 +2,8 @@
 
 # Autonomous Software Factory (ASF)
 
+**AI tiếp quản dự án** cần đọc [AGENTS.md](AGENTS.md) và [phạm vi đã khóa](Context/FEATURE_REGISTRY.md) trước khi sửa. ASF tập trung tạo prompt, kế hoạch, ngữ cảnh và tiêu chí đánh giá cho AI bên ngoài. Phần dưới mô tả bản M43 đã phát hành.
+
 Studio giúp bạn tạo công cụ dòng lệnh cho Windows, chạy các ca kiểm thử và đóng gói bản đã nghiệm thu. Bạn có thể bắt đầu với máy tính, bộ đổi nhiệt độ, xử lý văn bản hoặc báo cáo CSV.
 
 ## Cài đặt trên Windows x64

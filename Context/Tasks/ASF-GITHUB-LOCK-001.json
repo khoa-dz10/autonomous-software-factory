@@ -1,0 +1,9 @@
+{
+  "id": "ASF-GITHUB-LOCK-001",
+  "classification": "ENABLER",
+  "workstreams": ["alignment"],
+  "supports": "prompt",
+  "mission_benefit": "Giữ hướng sản phẩm tạo prompt và ngữ cảnh giữa các phiên AI.",
+  "scope": "Đưa cổng nhiệm vụ, quy định tiếp quản và kiểm tra phạm vi lên GitHub main theo chỉ định chủ dự án.",
+  "acceptance": "Kiểm tra từ checkout sạch, chặn thay đổi lệch hướng và xác nhận trạng thái GitHub."
+}
