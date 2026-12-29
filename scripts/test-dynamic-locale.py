@@ -73,7 +73,7 @@ window.__TAURI__ = {core:{invoke:async (command, args) => {
     case 'cloud_preview': return {quote_id:7, reserved_micros:125000, model:'Passed'};
     case 'cloud_send': throw Error('Unexpected send');
     case 'workflow_history': throw 'Project not found';
-    case 'studio_self_test': return {result:'Running ASF tests...'};
+    case 'studio_self_test': return {result:'Running Prompt Studio tests...'};
     default: return [];
   }
 }}};
@@ -369,7 +369,7 @@ class DynamicLocaleTest(unittest.TestCase):
         page.check("#self-test-approve")
         page.click("#self-test-run")
         switch("vi")
-        self.assertIn('"Running ASF tests..."', result.input_value())
+        self.assertIn('"Running Prompt Studio tests..."', result.input_value())
 
         page.select_option(".tool-menu", "development")
         page.fill("#engine-project", "LocaleQA")

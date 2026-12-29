@@ -185,7 +185,7 @@ export function arrangeStudio(w:Workbench, desktop=true){
   grid.append(editor,preview);
   section.replaceChildren(intro,grid,status);
   const tabs=[
-    ['compose','Compose','pen','Prompt studio','Describe your idea. ASF will ask for any missing details.'],
+    ['compose','Compose','pen','Prompt Studio','Describe your idea. Prompt Studio will ask for any missing details.'],
     ['review','Evaluate','review','Review external result','Paste the AI response and compare it with your criteria.'],
     ['records','Records','folder','Records','Open a saved draft or transfer it to another device.']
   ] as const;
