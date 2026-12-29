@@ -1,0 +1,249 @@
+[
+  {
+    "id": "dev-stock",
+    "domain": "vận hành",
+    "split": "development",
+    "language": "vi",
+    "request": "Tôi là chủ quán có 36 ly, bán 14 ly rồi nhận thêm 8 ly. Viết một dòng phép tính kèm số ly còn lại, một dòng kết luận có đủ cho đơn 32 ly không và thừa hay thiếu bao nhiêu ly. Không đặt giá.",
+    "rules": [
+      {
+        "name": "Đúng hai dòng",
+        "kind": "lines",
+        "value": 2
+      },
+      {
+        "name": "Phép tính đúng",
+        "kind": "regex",
+        "value": "36\\s*[-−]\\s*14\\s*\\+\\s*8\\s*=\\s*30\\b"
+      },
+      {
+        "name": "Kết luận thiếu 2 ly",
+        "kind": "regex",
+        "value": "(?m)^\\s*không đủ[^?\\n]*?thiếu\\s+(?:2|hai)\\s+ly[.!]?\\s*$"
+      },
+      {
+        "name": "Không thêm giá",
+        "kind": "absent",
+        "value": "\\b(?:đồng|vnđ|vnd|giá)\\b|₫"
+      }
+    ]
+  },
+  {
+    "id": "dev-message",
+    "domain": "dịch vụ",
+    "split": "development",
+    "language": "vi",
+    "request": "Soạn tin nhắn nhắc khách nhận ảnh lúc 16h ngày 18/7. Hỏi khách thích tông màu ấm hay lạnh. Tối đa 30 từ, chỉ gửi nội dung tin nhắn.",
+    "rules": [
+      {
+        "name": "Đúng ngày",
+        "kind": "regex",
+        "value": "\\b18/0?7\\b"
+      },
+      {
+        "name": "Giờ đúng",
+        "kind": "regex",
+        "value": "\\b16\\s*(?:h|giờ|:00)\\b"
+      },
+      {
+        "name": "Đủ hai lựa chọn",
+        "kind": "regex",
+        "value": "ấm.*lạnh|lạnh.*ấm"
+      },
+      {
+        "name": "Câu hỏi kết thúc bằng dấu hỏi",
+        "kind": "ending",
+        "value": "?"
+      },
+      {
+        "name": "Tối đa 30 từ",
+        "kind": "words",
+        "value": 30
+      },
+      {
+        "name": "Khách nhận ảnh, không đảo thành gửi ảnh",
+        "kind": "regex",
+        "value": "\\bnhận ảnh\\b"
+      },
+      {
+        "name": "Không đảo vai trò hoặc mô tả cách viết",
+        "kind": "absent",
+        "value": "\\bgửi ảnh\\b|\\bhỏi khách\\b|\\?\\s*\\?"
+      },
+      {
+        "name": "Câu hỏi tự nhiên, đủ phương án",
+        "kind": "regex",
+        "value": "(?:ấm[^?\\n]*lạnh|lạnh[^?\\n]*ấm)[^?\\n]*\\?\\s*$"
+      }
+    ]
+  },
+  {
+    "id": "hold-issue",
+    "domain": "phần mềm",
+    "split": "holdout",
+    "language": "en",
+    "request": "Convert these bug details to a raw JSON object, no Markdown. Use exactly these keys: id, priority, reproducible. ID is BUG-204, priority is high, reproducible is true (a boolean). Return only JSON.",
+    "rules": [
+      {
+        "name": "Exact raw JSON with required keys, values and types",
+        "kind": "json",
+        "value": {
+          "id": "BUG-204",
+          "priority": "high",
+          "reproducible": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "hold-csv",
+    "domain": "kinh doanh",
+    "split": "holdout",
+    "language": "en",
+    "request": "Convert the product records to plain CSV, not Markdown. Header item,quantity. Rows in the given order: Pen has 7, Notebook has 12, Eraser has 3. Return only the CSV.",
+    "rules": [
+      {
+        "name": "Exact raw CSV with required header, row order and values",
+        "kind": "csv",
+        "value": [
+          [
+            "item",
+            "quantity"
+          ],
+          [
+            "Pen",
+            "7"
+          ],
+          [
+            "Notebook",
+            "12"
+          ],
+          [
+            "Eraser",
+            "3"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "hold-schedule",
+    "domain": "giáo dục",
+    "split": "holdout",
+    "language": "vi",
+    "request": "Lập lịch học 13:20 đến 14:00, đọc 15 phút, luyện 20 phút, ôn 5 phút. Mỗi hoạt động một dòng, ghi khoảng giờ HH:MM rồi tên hoạt động. Chỉ có ba dòng.",
+    "rules": [
+      {
+        "name": "Đúng ba dòng",
+        "kind": "lines",
+        "value": 3
+      },
+      {
+        "name": "Ba khoảng giờ và hoạt động đúng thứ tự",
+        "kind": "regex",
+        "value": "^\\s*13:20\\s*[-–—]\\s*13:35\\s+đọc[^\\n]*\\n\\s*13:35\\s*[-–—]\\s*13:55\\s+luyện[^\\n]*\\n\\s*13:55\\s*[-–—]\\s*14:00\\s+ôn[^\\n]*\\s*$"
+      }
+    ]
+  },
+  {
+    "id": "hold-inventory",
+    "domain": "vận hành",
+    "split": "holdout",
+    "language": "vi",
+    "request": "Kho có 64 hộp, bán 19 hộp rồi nhận thêm 5 hộp. Viết một dòng phép tính kèm số hộp còn lại, một dòng kết luận có đủ cho đơn 48 hộp không và thừa hay thiếu bao nhiêu hộp. Không đặt giá.",
+    "rules": [
+      {
+        "name": "Hai dòng",
+        "kind": "lines",
+        "value": 2
+      },
+      {
+        "name": "Phép tính đúng",
+        "kind": "regex",
+        "value": "64\\s*[-−]\\s*19\\s*\\+\\s*5\\s*=\\s*50\\b"
+      },
+      {
+        "name": "Đủ và thừa hai hộp",
+        "kind": "regex",
+        "value": "(?m)^\\s*(?:có\\s+)?đủ[^?\\n]*?(?:thừa|dư)\\s+(?:2|hai)\\s+hộp[.!]?\\s*$"
+      },
+      {
+        "name": "Không thêm giá",
+        "kind": "absent",
+        "value": "\\b(?:đồng|vnđ|vnd|giá)\\b|₫"
+      }
+    ]
+  },
+  {
+    "id": "hold-marketing",
+    "domain": "marketing",
+    "split": "holdout",
+    "language": "vi",
+    "request": "Viết bài đăng giới thiệu lớp vẽ màu nước cho người mới, tổ chức vào 9h ngày 21/8 tại Phòng B. Tối đa 25 từ. Kết thúc bằng một câu hỏi. Không đề cập đến học phí hoặc giảm giá.",
+    "rules": [
+      {
+        "name": "Đúng giờ",
+        "kind": "regex",
+        "value": "\\b9\\s*(?:h|giờ|:00)\\b"
+      },
+      {
+        "name": "Đúng ngày",
+        "kind": "regex",
+        "value": "\\b21/0?8\\b"
+      },
+      {
+        "name": "Đúng phòng",
+        "kind": "regex",
+        "value": "phòng\\s+B\\b"
+      },
+      {
+        "name": "Đúng đối tượng",
+        "kind": "regex",
+        "value": "người mới"
+      },
+      {
+        "name": "Tối đa 25 từ",
+        "kind": "words",
+        "value": 25
+      },
+      {
+        "name": "Kết thúc bằng dấu hỏi",
+        "kind": "ending",
+        "value": "?"
+      },
+      {
+        "name": "Không thêm giá",
+        "kind": "absent",
+        "value": "học phí|giảm giá|miễn phí|\\b(?:đồng|vnđ|vnd)\\b|₫"
+      },
+      {
+        "name": "Đúng lớp vẽ màu nước",
+        "kind": "regex",
+        "value": "vẽ\\s+màu\\s+nước"
+      },
+      {
+        "name": "Không nhân đôi dấu hỏi",
+        "kind": "absent",
+        "value": "\\?\\s*\\?"
+      }
+    ]
+  },
+  {
+    "id": "hold-survey",
+    "domain": "nghiên cứu",
+    "split": "holdout",
+    "language": "en",
+    "request": "Summarize these survey data in a raw JSON object, no Markdown. There are 18 valid responses and 2 incomplete responses. Exactly three integer-valued keys: valid, incomplete, total. Return only JSON.",
+    "rules": [
+      {
+        "name": "Exact raw JSON with required keys, values and types",
+        "kind": "json",
+        "value": {
+          "valid": 18,
+          "incomplete": 2,
+          "total": 20
+        }
+      }
+    ]
+  }
+]

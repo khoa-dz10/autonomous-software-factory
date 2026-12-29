@@ -1,5 +1,10 @@
 # Tiếp quản theo mục tiêu ASF
 
+## PROMPT-STUDIO-040
+
+Phiên bản 0.40.0 là bản tích hợp sáu mốc prompt; xem Milestones/PROMPT-STUDIO-040-PLAN.md và báo cáo nghiệm thu khi hoàn tất.
+
+
 ## ASF-FOCUS-002
 Studio 0.39.0 integrates the prompt-first layout and guided workbench. Start from main and use Context/Tasks/ASF-FOCUS-002.json for this change. Read FEATURE_REGISTRY.md and PRODUCT_CONSTITUTION.md; continue evaluation and benchmark work under a new task record. Historical M44 accounting work remains frozen.
 

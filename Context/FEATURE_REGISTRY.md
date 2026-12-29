@@ -1,5 +1,10 @@
 # Danh mục chức năng
 
+## Prompt Studio 0.40.0
+
+Tích hợp sáu mốc CONTINUATION, PROMPT-QUALITY, PROMPT-RELIABILITY, RESULT-RECOVERY, FACT-RECOVERY và SHORT-OUTPUT: soạn prompt, tiếp tục theo phán quyết, kiểm định JSON/CSV/lịch và bài đăng ngắn, khôi phục từ dữ kiện đã cung cấp, giữ nguyên kết quả gốc và quyền nghiệm thu thủ công.
+
+
 ## ASF Focus 0.39.0
 Studio opens on Soạn prompt with a two-column editor/preview and a one-column narrow layout. Type an idea or choose a sample and press Tạo prompt / Ctrl+Enter. The optional brief panel exposes target access, audience, scope, constraints and criteria. Đánh giá accepts external responses and creates a continuation after review. Hồ sơ saves one local record and exchanges JSON, including pending clarification text. Công cụ contains the existing auxiliary panels.
 The prompt drafting and questions use local rules for supported patterns; user review and external AI are still needed for content quality. Development follows the existing scope restrictions below.

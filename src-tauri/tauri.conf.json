@@ -1,6 +1,6 @@
 {
-    "productName":  "Autonomous Software Factory",
-    "version":  "0.39.0",
+    "productName":  "Prompt Studio",
+    "version":  "0.40.0",
     "identifier":  "local.appdevelopment.studio",
     "build":  {
                   "frontendDist":  "../dist",
@@ -9,7 +9,7 @@
     "app":  {
                 "windows":  [
                                 {
-                                    "title":  "Autonomous Software Factory",
+                                    "title":  "Prompt Studio",
                                     "width":  1000,
                                     "height":  720
                                 }

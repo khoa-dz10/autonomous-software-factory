@@ -115,6 +115,13 @@ body.studio {
 .studio .review fieldset { min-width:0; border:1px solid var(--line); padding:12px; margin:12px 0 }
 .studio .review fieldset legend { overflow-wrap:anywhere }
 .studio .review fieldset select { margin-bottom:10px }
+.studio #automatic-review { border-radius:10px; display:grid; gap:10px; margin:0; overflow-wrap:anywhere }
+.studio #automatic-review p,.studio #automatic-review ul { margin:0 }
+.studio #automatic-review ul { padding-left:20px; display:grid; gap:5px }
+.studio #automatic-review .check-fail { color:#a33535 }
+.studio #automatic-review .check-pass { color:#216849 }
+.studio #automatic-review button { justify-self:start }
+
 .studio-tools>section,.studio-tools article { background:white; border-color:var(--line); min-width:0; overflow-wrap:anywhere }
 .studio-tools :is(input,textarea,select) { background:white; color:var(--ink); border-color:#b5bbcb }
 .studio-tools button { background:var(--tint); color:#3f3297; margin:4px }

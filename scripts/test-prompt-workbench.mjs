@@ -24,7 +24,8 @@ const intake=asUrl(read('idea-intake.js').replace("'./prompt-workflow.js'",JSON.
 const i18n=asUrl(read('i18n.js'));
 const ui=read('prompt-workbench.js').replace("'./prompt-workflow.js'",JSON.stringify(workflow))
   .replace("'./idea-intake.js'",JSON.stringify(intake))
-  .replace("'./i18n.js'",JSON.stringify(i18n));
+  .replace("'./i18n.js'",JSON.stringify(i18n))
+  .replace("'./result-validation.js'",JSON.stringify(asUrl(read('result-validation.js').replace("'./source-facts.js'",JSON.stringify(asUrl(read('source-facts.js')))))));
 const {mountPromptWorkbench}=await import(asUrl(ui));
 const anchor=new Element('anchor');mountPromptWorkbench(anchor);
 const section=anchor.children[0];
@@ -74,6 +75,7 @@ note.value='Evidence observed';note.fire('input');
 byId('brief-verdict').value='accepted';byId('brief-verdict').fire('change');
 button('Tạo prompt tiếp tục').fire('click');
 assert.match(byId('brief-output').value,/External answer/);
+assert.equal(JSON.parse(byId('brief-output').value.split('\n')[1]).originalPrompt,promptBeforeReview);
 button('Xuất hồ sơ').fire('click');
 const exported=byId('brief-transfer').value;
 button('Lưu trên máy').fire('click');
@@ -184,3 +186,80 @@ for(const denied of ['Không để trống.','Chưa xác định.','Không đư�
 }
 const provided=enrollment+'\nTrường Mai, dành cho học sinh. Ngày đăng bài. Đăng ký qua email. Để trống.';
 assert.ok(ideaPrompt(draftFromIdea(provided)).includes('Trường Mai'));
+
+// Exact output contracts use only explicitly supplied literals, with guarded fallbacks.
+const csvRequest='Convert the classroom records to raw CSV, no Markdown. Header material,count. Rows in the given order: Color Pencil has 24, Paper Pad has 6, Ruler has 13. Return only the CSV.';
+const csvDraft=draftFromIdea(csvRequest,'en');
+const csvPrompt=ideaPrompt(csvDraft,'en');
+assert.equal(csvPrompt.split('\n').slice(1).join('\n'),'material,count\nColor Pencil,24\nPaper Pad,6\nRuler,13');
+assert.match(csvPrompt,/Preserve capitalization and line breaks/);
+assert.match(ideaPrompt(csvDraft,'en','workspace'),/Do not access workspace or publish/);
+assert.match(ideaPrompt({...csvDraft,scope:'Reverse the order of rows'},'en'),/Reverse the order of rows/);
+for(const variant of [csvRequest.replace('Ruler has 13','Ruler has unknown'),csvRequest+' Include totals.',csvRequest.replace('Color Pencil has','Color Pencil  has')]){
+  assert.doesNotMatch(ideaPrompt(draftFromIdea(variant,'en'),'en'),/^Return exactly the text below/);
+}
+const reminderRequest='Viết tin nhắn nhắc học viên mang vở lúc 8h ngày 10/9. Hỏi học viên muốn học nhóm A hay nhóm B. Tối đa 23 từ, chỉ gửi nội dung tin nhắn.';
+const reminderDraft=draftFromIdea(reminderRequest);
+const reminderText=ideaPrompt(reminderDraft).split('\n').at(-1);
+assert.equal(reminderText,'Bạn mang vở lúc 8h ngày 10/9 nhé. Bạn muốn học nhóm A hay nhóm B?');
+assert.ok(reminderText.split(/\s+/).length<=23);
+assert.match(ideaPrompt({...reminderDraft,constraints:'Xưng hô em, không dùng Bạn.'}),/Xưng hô em/);
+for(const variant of [reminderRequest.replace('23 từ','5 từ'),reminderRequest.replace('mang vở','mang vở, không mang sách'),reminderRequest+' Thêm lời chào.']){
+  assert.doesNotMatch(ideaPrompt(draftFromIdea(variant)),/^Chỉ sao chép nguyên văn/);
+}
+const eventRequest='Viết bài đăng giới thiệu buổi đọc sách cho thiếu nhi, tổ chức vào 15h ngày 6/10 tại Nhà văn hóa. Tối đa 24 từ. Kết thúc bằng một câu hỏi. Không đề cập đến vé hoặc quà tặng.';
+const eventText=ideaPrompt(draftFromIdea(eventRequest)).split('\n').at(-1);
+assert.equal(eventText,'Buổi đọc sách cho thiếu nhi diễn ra vào 15h ngày 6/10 tại Nhà văn hóa. Bạn tham gia chứ?');
+assert.ok(eventText.split(/\s+/).length<=24);
+for(const variant of [eventRequest.replace('24 từ','5 từ'),eventRequest.replace('Nhà văn hóa','Phòng vé'),eventRequest.replace('vé hoặc quà tặng','vé, quà tặng')]){
+  assert.doesNotMatch(ideaPrompt(draftFromIdea(variant)),/^Chỉ sao chép nguyên văn/);
+}
+console.log('Literal CSV, recipient action, short event draft, constraints and fallback PASS');
+
+// Automatic diagnostics use current result and brief, keep raw evidence and manual acceptance separate.
+const auto=mountPromptWorkbench(new Element('anchor'));
+const autoRequest='Convert the classroom records to raw CSV, no Markdown. Header material,count. Rows in the given order: Color Pencil has 24, Paper Pad has 6. Return only the CSV.';
+auto.fields.idea.value=autoRequest;auto.fields.idea.fire('input');auto.language.value='en';auto.language.fire('change');
+auto.generate.fire('click');
+const exactOutput='material,count\nColor Pencil,24\nPaper Pad,6';
+const rawCsv='```csv\n'+exactOutput+'\n```';
+auto.result.value=rawCsv;auto.result.fire('input');
+assert.equal(auto.automaticReview.hidden,false);
+const repairArea=auto.automaticReview.children.find(el=>el.id==='automatic-repaired');
+assert.equal(repairArea.value,exactOutput);assert.equal(auto.result.value,rawCsv);assert.equal(auto.verdict.value,'pending');
+auto.recover.fire('click');assert.match(auto.output.value,/Raw data without Markdown fences/);
+assert.ok(auto.output.value.includes(exactOutput));
+auto.save.fire('click');auto.clear();auto.load.fire('click');
+assert.equal(auto.result.value,rawCsv);assert.equal(repairArea.value,exactOutput);
+auto.result.value=exactOutput;auto.result.fire('input');assert.equal(auto.recover.disabled,true);assert.equal(repairArea.hidden,true);
+auto.fields.idea.value=' ';auto.fields.idea.fire('input');assert.equal(auto.recover.disabled,true);
+console.log('Automatic Workbench diagnostics, safe copy proposal, restore and invalidation PASS');
+
+const factsUi=mountPromptWorkbench(new Element('anchor'));
+const fireInput=(field,text)=>{field.value=text;field.fire('input');};
+const source='Convert these parcel details to a raw JSON object, no Markdown. Use exactly these keys: code, paid, bags. Code is PKG-095, paid is false (a boolean), bags is 8 (an integer). Return only JSON.';
+const badAnswer='{"code":"Pkg-095","paid":"false","bags":8}';
+fireInput(factsUi.fields.idea,source);
+factsUi.language.value='en';factsUi.language.fire('change');factsUi.generate.fire('click');
+const originalTask=factsUi.output.value;
+fireInput(factsUi.result,badAnswer);
+const proposal=factsUi.automaticReview.children.find(el=>el.id==='automatic-repaired');
+const expected={code:'PKG-095',paid:false,bags:8};
+assert.deepEqual(JSON.parse(proposal.value),expected);
+assert.equal(factsUi.verdict.value,'pending');
+factsUi.recover.fire('click');
+assert.ok(factsUi.output.value.includes('Field values and types'));
+assert.ok(factsUi.output.value.includes(JSON.stringify(originalTask)));
+assert.ok(factsUi.output.value.includes(JSON.stringify(badAnswer)));
+assert.equal(factsUi.result.value,badAnswer);
+factsUi.save.fire('click');factsUi.clear();factsUi.load.fire('click');
+assert.equal(factsUi.result.value,badAnswer);
+assert.deepEqual(JSON.parse(proposal.value),expected);
+const constraints=factsUi.fields.constraints.value;
+fireInput(factsUi.fields.constraints,'Correction: bags is 9. Keep the new value.');
+assert.equal(proposal.hidden,true);assert.equal(proposal.value,'');assert.equal(factsUi.output.value,'');
+fireInput(factsUi.fields.constraints,constraints);
+assert.deepEqual(JSON.parse(proposal.value),expected);
+fireInput(factsUi.result,JSON.stringify(expected));assert.equal(proposal.hidden,true);
+assert.equal(factsUi.verdict.value,'pending');
+console.log('Workbench source-fact repairs, override guard, restore and manual acceptance PASS');

@@ -1,5 +1,10 @@
 # Các quyết định kỹ thuật đã quan sát
 
+## Đổi tên sản phẩm
+
+Chủ dự án duyệt tên Prompt Studio và Update 1 (0.40.0). Tên hiển thị, gói cài, metadata và tài liệu hiện hành chuyển sang Prompt Studio. Các định danh lưu trữ và hồ sơ nghiệm thu lịch sử giữ tương thích.
+
+
 ## ASF-FOCUS-002
 Focus is the primary Studio interface. Keep one record across views, use explicit save/restore, retain version-1 compatibility and keep old auxiliary panels accessible from Tools. Existing M43 functionality is preserved in the published source baseline. Version 0.39.0 identifies the prompt-first update.
 - Local-first qua Qwen/llama.cpp, cloud cần xác nhận và ngân sách; không yêu cầu API trả phí để chạy hồi quy.

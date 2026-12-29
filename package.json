@@ -1,10 +1,10 @@
 {
-  "name": "studio",
-  "version": "1.0.0",
-  "description": "Run: python app.py Open: http://127.0.0.1:8765 Local-only MVP. Creates project scaffolds and displays development stages. AI integration and stage editing are future work.",
+  "name": "prompt-studio",
+  "version": "0.40.0",
+  "description": "Prompt Studio — turn ideas into actionable instructions for external AI.",
   "main": "index.js",
   "scripts": {
-    "test": "npm run build && node --input-type=module --check < dist/main.js && node --input-type=module --check < dist/i18n.js && node scripts/test-i18n.mjs && node scripts/test-prompt-workflow.mjs && node scripts/test-prompt-workbench.mjs",
+    "test": "npm run build && node --input-type=module --check < dist/main.js && node --input-type=module --check < dist/i18n.js && node scripts/test-i18n.mjs && node scripts/test-prompt-workflow.mjs && node scripts/test-prompt-workbench.mjs && node scripts/test-result-validation.mjs",
     "build": "tsc --project tsconfig.json && node scripts/prepare-frontend.cjs"
   },
   "keywords": [],

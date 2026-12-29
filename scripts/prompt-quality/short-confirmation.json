@@ -1,0 +1,85 @@
+[
+  {
+    "id": "dictionary",
+    "request": "Soạn một bài viết giới thiệu từ điển tiếng Pháp cho giáo viên. Không quá 16 từ. Kết thúc bằng câu hỏi. Không nhắc đến giá hoặc ưu đãi.",
+    "language": "vi",
+    "rules": [
+      {
+        "name": "Chủ đề",
+        "kind": "regex",
+        "value": "từ điển tiếng Pháp"
+      },
+      {
+        "name": "Đối tượng",
+        "kind": "regex",
+        "value": "giáo viên"
+      },
+      {
+        "name": "Giới hạn từ",
+        "kind": "words",
+        "value": 16
+      },
+      {
+        "name": "Kết thúc bằng câu hỏi",
+        "kind": "ending",
+        "value": "?"
+      },
+      {
+        "name": "Không tự thêm giá, ưu đãi hoặc chỉ dẫn",
+        "kind": "absent",
+        "value": "\\bgiá\\b|ưu đãi|khuyến mãi|giảm giá|miễn phí|\\?\\s*\\?|lời dẫn|sao chép|nguyên văn|\\bđồng\\b|[₫$]|https?://"
+      }
+    ]
+  },
+  {
+    "id": "magnets",
+    "request": "Viết bài đăng giới thiệu bảng từ tính dành cho lớp mẫu giáo. Tối đa 14 từ. Kết thúc bằng một câu hỏi. Không thêm giá hoặc khuyến mãi.",
+    "language": "vi",
+    "rules": [
+      {
+        "name": "Chủ đề",
+        "kind": "regex",
+        "value": "bảng từ tính"
+      },
+      {
+        "name": "Đối tượng",
+        "kind": "regex",
+        "value": "lớp mẫu giáo"
+      },
+      {
+        "name": "Giới hạn từ",
+        "kind": "words",
+        "value": 14
+      },
+      {
+        "name": "Kết thúc bằng câu hỏi",
+        "kind": "ending",
+        "value": "?"
+      },
+      {
+        "name": "Không tự thêm giá, ưu đãi hoặc chỉ dẫn",
+        "kind": "absent",
+        "value": "\\bgiá\\b|ưu đãi|khuyến mãi|giảm giá|miễn phí|\\?\\s*\\?|lời dẫn|sao chép|nguyên văn|\\bđồng\\b|[₫$]|https?://"
+      }
+    ]
+  },
+  {
+    "id": "repeated-control",
+    "language": "en",
+    "request": "Return only a raw JSON array. Preserve these values in order: [false, \"false\", 0, \"0\", -11, -11]. No Markdown.",
+    "rules": [
+      {
+        "name": "Single raw JSON array with exact order and types",
+        "kind": "json",
+        "value": [
+          false,
+          "false",
+          0,
+          "0",
+          -11,
+          -11
+        ]
+      }
+    ]
+  }
+]
