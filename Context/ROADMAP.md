@@ -1,5 +1,10 @@
 # Lộ trình
 
+## Update 1 — Prompt Studio 0.40.0
+
+Tích hợp sáu mốc đã có, kiểm tra bản Windows và phát hành sau khi nghiệm thu. Tiếp theo: quản lý ngữ cảnh dài hạn, đánh giá độc lập và mức tiết kiệm công sức.
+
+
 ## Định hướng từ 2026-12-28
 
 Hiến pháp tại `Context/PRODUCT_CONSTITUTION.md` là nguồn mục tiêu chính thức. M1–M43 là lịch sử. Đã khóa mở rộng M44 về hạch toán cloud cùng các hướng ngoài mục tiêu theo `Context/FEATURE_REGISTRY.md`. Ưu tiên kiểm chứng chất lượng thành phẩm và bàn giao ngữ cảnh.

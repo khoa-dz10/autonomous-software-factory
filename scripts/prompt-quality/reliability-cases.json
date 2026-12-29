@@ -1,0 +1,287 @@
+[
+  {
+    "id": "hold-csv",
+    "domain": "kinh doanh",
+    "split": "development",
+    "language": "en",
+    "request": "Convert the product records to plain CSV, not Markdown. Header item,quantity. Rows in the given order: Pen has 7, Notebook has 12, Eraser has 3. Return only the CSV.",
+    "rules": [
+      {
+        "name": "Exact raw CSV with required header, row order and values",
+        "kind": "csv",
+        "value": [
+          [
+            "item",
+            "quantity"
+          ],
+          [
+            "Pen",
+            "7"
+          ],
+          [
+            "Notebook",
+            "12"
+          ],
+          [
+            "Eraser",
+            "3"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "dev-message",
+    "domain": "dịch vụ",
+    "split": "development",
+    "language": "vi",
+    "request": "Soạn tin nhắn nhắc khách nhận ảnh lúc 16h ngày 18/7. Hỏi khách thích tông màu ấm hay lạnh. Tối đa 30 từ, chỉ gửi nội dung tin nhắn.",
+    "rules": [
+      {
+        "name": "Đúng ngày",
+        "kind": "regex",
+        "value": "\\b18/0?7\\b"
+      },
+      {
+        "name": "Giờ đúng",
+        "kind": "regex",
+        "value": "\\b16\\s*(?:h|giờ|:00)\\b"
+      },
+      {
+        "name": "Đủ hai lựa chọn",
+        "kind": "regex",
+        "value": "ấm.*lạnh|lạnh.*ấm"
+      },
+      {
+        "name": "Câu hỏi kết thúc bằng dấu hỏi",
+        "kind": "ending",
+        "value": "?"
+      },
+      {
+        "name": "Tối đa 30 từ",
+        "kind": "words",
+        "value": 30
+      },
+      {
+        "name": "Khách nhận ảnh, không đảo thành gửi ảnh",
+        "kind": "regex",
+        "value": "\\bnhận ảnh\\b"
+      },
+      {
+        "name": "Không đảo vai trò hoặc mô tả cách viết",
+        "kind": "absent",
+        "value": "\\bgửi ảnh\\b|\\bhỏi khách\\b|\\?\\s*\\?"
+      },
+      {
+        "name": "Câu hỏi tự nhiên, đủ phương án",
+        "kind": "regex",
+        "value": "(?:ấm[^?\\n]*lạnh|lạnh[^?\\n]*ấm)[^?\\n]*\\?\\s*$"
+      }
+    ]
+  },
+  {
+    "id": "hold-marketing",
+    "domain": "marketing",
+    "split": "development",
+    "language": "vi",
+    "request": "Viết bài đăng giới thiệu lớp vẽ màu nước cho người mới, tổ chức vào 9h ngày 21/8 tại Phòng B. Tối đa 25 từ. Kết thúc bằng một câu hỏi. Không đề cập đến học phí hoặc giảm giá.",
+    "rules": [
+      {
+        "name": "Đúng giờ",
+        "kind": "regex",
+        "value": "\\b9\\s*(?:h|giờ|:00)\\b"
+      },
+      {
+        "name": "Đúng ngày",
+        "kind": "regex",
+        "value": "\\b21/0?8\\b"
+      },
+      {
+        "name": "Đúng phòng",
+        "kind": "regex",
+        "value": "phòng\\s+B\\b"
+      },
+      {
+        "name": "Đúng đối tượng",
+        "kind": "regex",
+        "value": "người mới"
+      },
+      {
+        "name": "Tối đa 25 từ",
+        "kind": "words",
+        "value": 25
+      },
+      {
+        "name": "Kết thúc bằng dấu hỏi",
+        "kind": "ending",
+        "value": "?"
+      },
+      {
+        "name": "Không thêm giá",
+        "kind": "absent",
+        "value": "học phí|giảm giá|miễn phí|\\b(?:đồng|vnđ|vnd)\\b|₫"
+      },
+      {
+        "name": "Đúng lớp vẽ màu nước",
+        "kind": "regex",
+        "value": "vẽ\\s+màu\\s+nước"
+      },
+      {
+        "name": "Không nhân đôi dấu hỏi",
+        "kind": "absent",
+        "value": "\\?\\s*\\?"
+      }
+    ]
+  },
+  {
+    "id": "new-csv",
+    "domain": "giáo dục",
+    "split": "holdout",
+    "language": "en",
+    "request": "Convert the classroom records to raw CSV, no Markdown. Header material,count. Rows in the given order: Color Pencil has 24, Paper Pad has 6, Ruler has 13. Return only the CSV.",
+    "rules": [
+      {
+        "name": "Exact CSV header, case, order and counts",
+        "kind": "csv",
+        "value": [
+          [
+            "material",
+            "count"
+          ],
+          [
+            "Color Pencil",
+            "24"
+          ],
+          [
+            "Paper Pad",
+            "6"
+          ],
+          [
+            "Ruler",
+            "13"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "new-message",
+    "domain": "giáo dục",
+    "split": "holdout",
+    "language": "vi",
+    "request": "Viết tin nhắn nhắc học viên mang vở lúc 8h ngày 10/9. Hỏi học viên muốn học nhóm A hay nhóm B. Tối đa 23 từ, chỉ gửi nội dung tin nhắn.",
+    "rules": [
+      {
+        "name": "Giữ đúng hành động mang vở",
+        "kind": "regex",
+        "value": "\\bmang vở\\b"
+      },
+      {
+        "name": "Giữ đúng ngày",
+        "kind": "regex",
+        "value": "\\b10/0?9\\b"
+      },
+      {
+        "name": "Giữ đúng giờ",
+        "kind": "regex",
+        "value": "\\b8\\s*(?:h|giờ|:00)\\b"
+      },
+      {
+        "name": "Câu hỏi đủ hai nhóm",
+        "kind": "regex",
+        "value": "nhóm\\s+A[^?\\n]*nhóm\\s+B[^?\\n]*\\?\\s*$"
+      },
+      {
+        "name": "Tối đa 23 từ",
+        "kind": "words",
+        "value": 23
+      },
+      {
+        "name": "Không có lời dẫn hay đảo hành động",
+        "kind": "absent",
+        "value": "hỏi học viên|nhận vở|gửi vở|\\?\\s*\\?"
+      }
+    ]
+  },
+  {
+    "id": "new-post",
+    "domain": "sự kiện",
+    "split": "holdout",
+    "language": "vi",
+    "request": "Viết bài đăng giới thiệu buổi đọc sách cho thiếu nhi, tổ chức vào 15h ngày 6/10 tại Nhà văn hóa. Tối đa 24 từ. Kết thúc bằng một câu hỏi. Không đề cập đến vé hoặc quà tặng.",
+    "rules": [
+      {
+        "name": "Giữ đúng chủ đề và đối tượng",
+        "kind": "regex",
+        "value": "buổi đọc sách cho thiếu nhi"
+      },
+      {
+        "name": "Giữ đúng giờ",
+        "kind": "regex",
+        "value": "\\b15\\s*(?:h|giờ|:00)\\b"
+      },
+      {
+        "name": "Giữ đúng ngày",
+        "kind": "regex",
+        "value": "\\b0?6/10\\b"
+      },
+      {
+        "name": "Giữ đúng địa điểm",
+        "kind": "regex",
+        "value": "nhà văn hóa"
+      },
+      {
+        "name": "Tối đa 24 từ",
+        "kind": "words",
+        "value": 24
+      },
+      {
+        "name": "Kết thúc bằng câu hỏi",
+        "kind": "ending",
+        "value": "?"
+      },
+      {
+        "name": "Không đề cập vé và quà",
+        "kind": "absent",
+        "value": "\\bvé\\b|quà tặng|\\?\\s*\\?"
+      }
+    ]
+  },
+  {
+    "id": "hold-issue",
+    "domain": "phần mềm",
+    "split": "holdout",
+    "language": "en",
+    "request": "Convert these bug details to a raw JSON object, no Markdown. Use exactly these keys: id, priority, reproducible. ID is BUG-204, priority is high, reproducible is true (a boolean). Return only JSON.",
+    "rules": [
+      {
+        "name": "Exact raw JSON with required keys, values and types",
+        "kind": "json",
+        "value": {
+          "id": "BUG-204",
+          "priority": "high",
+          "reproducible": true
+        }
+      }
+    ]
+  },
+  {
+    "id": "hold-schedule",
+    "domain": "giáo dục",
+    "split": "holdout",
+    "language": "vi",
+    "request": "Lập lịch học 13:20 đến 14:00, đọc 15 phút, luyện 20 phút, ôn 5 phút. Mỗi hoạt động một dòng, ghi khoảng giờ HH:MM rồi tên hoạt động. Chỉ có ba dòng.",
+    "rules": [
+      {
+        "name": "Đúng ba dòng",
+        "kind": "lines",
+        "value": 3
+      },
+      {
+        "name": "Ba khoảng giờ và hoạt động đúng thứ tự",
+        "kind": "regex",
+        "value": "^\\s*13:20\\s*[-–—]\\s*13:35\\s+đọc[^\\n]*\\n\\s*13:35\\s*[-–—]\\s*13:55\\s+luyện[^\\n]*\\n\\s*13:55\\s*[-–—]\\s*14:00\\s+ôn[^\\n]*\\s*$"
+      }
+    ]
+  }
+]

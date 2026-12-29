@@ -1,0 +1,14 @@
+{
+  "id": "PROMPT-STUDIO-040",
+  "scope": "Integrate six local prompt improvements; product branding, desktop package migration, regression verification and release.",
+  "workstreams": [
+    "brief",
+    "prompt",
+    "context",
+    "evaluation",
+    "benchmark"
+  ],
+  "acceptance": "Six improvements integrated; prompt drafting, review, recovery and continuation verified; Windows install preserves previous data; version 0.40.0 and GitHub publication verified.",
+  "mission_benefit": "Deliver integrated prompt workflow under the owner-approved Prompt Studio product name.",
+  "classification": "CORE"
+}

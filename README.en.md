@@ -1,23 +1,39 @@
 [Tiếng Việt](README.md) · [English](README.en.md)
 
-# Autonomous Software Factory (ASF)
+# Prompt Studio
 
-**AI contributors** must read [AGENTS.md](AGENTS.md) and the [scope restrictions](Context/FEATURE_REGISTRY.md) before editing. ASF now focuses on prompts, plans, context and evaluation for external AI. Studio 0.39.0 opens on Compose. Describe an idea, generate and copy a prompt, then use Evaluate and Records. Existing utility panels are in Tools. The following describes historical Studio capabilities.
+**AI contributors** must read [AGENTS.md](AGENTS.md) and the [scope restrictions](Context/FEATURE_REGISTRY.md) before editing. Prompt Studio focuses on prompts, plans, context and evaluation for external AI. Prompt Studio 0.40.0 opens on Compose. Describe an idea, generate and copy a prompt, then use Evaluate and Records. Existing utility panels are in Tools. The following describes historical Studio capabilities.
 
-Studio is a Windows desktop app for creating small command-line tools, running acceptance cases and packaging verified releases. Built-in profiles cover a calculator, temperature conversion, text processing and CSV reports.
+## Check short posts and JSON arrays in Prompt Studio
+
+Enter either request in **Compose** and press Ctrl+Enter. Paste the response into **Evaluate** to compare the original with the proposed correction. You decide whether to accept it.
+
+- Viết bài đăng giới thiệu sổ tay bìa tím dành cho sinh viên. Tối đa 16 từ. Kết thúc bằng một câu hỏi. Không thêm giá hoặc khuyến mãi.
+- Return only raw JSON array. Use the numbers 19, 0, -3, 19 in that order. No Markdown.
+
+For supported requests, Prompt Studio can form a Vietnamese question from the product and audience or restore the order, types and duplicates of a flat array. [Local evaluation](Context/Milestones/ASF-SHORT-OUTPUT-001-LOCAL-QA.md).
+
+## Start using Prompt Studio
+
+1. Enter an idea in **Compose**, answer any clarifying questions.
+2. Review and copy the prompt to your chosen AI.
+3. Paste the response in **Evaluate**, inspect criteria and proposals.
+4. Accept or request changes to generate a continuation prompt. Save the record to resume later.
+
+Historical utilities are in **Tools**.
 
 ## Install on Windows x64
 
-The latest published alpha is M43. Save the installer and checksum file in one folder.
+Download Prompt Studio 0.40.0 and the checksum file into one folder. If upgrading from ASF 0.39.0, install Prompt Studio, open it and verify your existing projects and records before uninstalling the old package. Keep application data during uninstall.
 
-- [ASF Studio 0.38.0-alpha · M43](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m43-v0.38.0)
-- [ASF-0.38.0-M43-setup.exe](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m43-v0.38.0/ASF-0.38.0-M43-setup.exe)
-- [SHA256SUMS.txt](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m43-v0.38.0/SHA256SUMS.txt)
+- [Prompt Studio 0.40.0](https://github.com/khoa-dz10/prompt-studio/releases/tag/prompt-studio-v0.40.0)
+- [Prompt-Studio-0.40.0-setup.exe](https://github.com/khoa-dz10/prompt-studio/releases/download/prompt-studio-v0.40.0/Prompt-Studio-0.40.0-setup.exe)
+- [SHA256SUMS.txt](https://github.com/khoa-dz10/prompt-studio/releases/download/prompt-studio-v0.40.0/SHA256SUMS.txt)
 
 In that folder, run:
 
 ```powershell
-Get-FileHash .\ASF-0.38.0-M43-setup.exe -Algorithm SHA256
+Get-FileHash .\Prompt-Studio-0.40.0-setup.exe -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -54,8 +70,8 @@ For a local example, select **General**, clear **Complex task**, enter `List two
 Install Git, Node.js with npm, Rust MSVC and Visual Studio Build Tools with **Desktop development with C++**. In PowerShell:
 
 ```powershell
-git clone https://github.com/khoa-dz10/autonomous-software-factory.git
-cd autonomous-software-factory
+git clone https://github.com/khoa-dz10/prompt-studio.git
+cd prompt-studio
 npm.cmd ci
 npm.cmd test
 cargo test --locked --manifest-path src-tauri/Cargo.toml -j 1 -- --test-threads=1

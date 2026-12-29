@@ -1,4 +1,5 @@
 """Run after npm run build, with Playwright and Edge installed."""
+import json
 import re
 import unittest
 from pathlib import Path
@@ -72,7 +73,7 @@ window.__TAURI__ = {core:{invoke:async (command, args) => {
     case 'cloud_preview': return {quote_id:7, reserved_micros:125000, model:'Passed'};
     case 'cloud_send': throw Error('Unexpected send');
     case 'workflow_history': throw 'Project not found';
-    case 'studio_self_test': return {result:'Running ASF tests...'};
+    case 'studio_self_test': return {result:'Running Prompt Studio tests...'};
     default: return [];
   }
 }}};
@@ -80,6 +81,128 @@ window.__TAURI__ = {core:{invoke:async (command, args) => {
 
 
 class DynamicLocaleTest(unittest.TestCase):
+    def test_automatic_result_recovery(self):
+        playwright = self.enterContext(sync_playwright())
+        browser = playwright.chromium.launch(channel="msedge", headless=True)
+        self.addCleanup(browser.close)
+        page = browser.new_page(viewport={"width": 1100, "height": 760})
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.add_init_script(MOCK)
+        page.route("http://localhost/**", lambda route: route.fulfill(
+            path=DIST / (route.request.url.rsplit("/", 1)[-1] or "index.html")
+        ))
+        page.goto("http://localhost/")
+        page.set_default_timeout(5000)
+        page.select_option("#brief-language", "en")
+        page.fill("#brief-idea", "Convert the classroom records to raw CSV, no Markdown. Header material,count. Rows in the given order: Color Pencil has 24, Paper Pad has 6. Return only the CSV.")
+        page.locator("#brief-idea").press("Control+Enter")
+        original = page.input_value("#brief-output")
+        exact = "material,count\nColor Pencil,24\nPaper Pad,6"
+        raw = "```csv\n" + exact + "\n```"
+        page.click('[data-mode="review"]')
+        page.fill("#brief-result", raw)
+        expect(page.locator("#automatic-review")).to_be_visible()
+        expect(page.locator("#automatic-repaired")).to_have_value(exact)
+        expect(page.locator("#brief-result")).to_have_value(raw)
+        expect(page.locator("#brief-verdict")).to_have_value("pending")
+        page.click("#automatic-recover")
+        self.assertIn("Raw data without Markdown fences", page.input_value("#brief-output"))
+        self.assertIn(original, page.input_value("#brief-output"))
+        page.click('[data-mode="records"]')
+        page.locator('.records .row button.primary').click()
+        page.reload()
+        page.click('[data-mode="records"]')
+        page.once('dialog', lambda dialog: dialog.accept())
+        page.locator('.records .row button').first.click()
+        page.click('[data-mode="review"]')
+        expect(page.locator("#brief-result")).to_have_value(raw)
+        expect(page.locator("#automatic-repaired")).to_have_value(exact)
+        page.fill("#brief-result", "material,count\nColor Pencil,99")
+        expect(page.locator("#automatic-repaired")).to_have_value(exact)
+        page.fill("#brief-result", exact)
+        expect(page.locator("#automatic-recover")).to_be_disabled()
+        expect(page.locator("#automatic-repaired")).to_be_hidden()
+        expect(page.locator("#brief-verdict")).to_have_value("pending")
+        self.assertFalse({"cloud_send", "cloud_preview", "local_infer"}.intersection(page.evaluate("calls")))
+        self.assertEqual(errors, [])
+
+    def test_fact_recovery(self):
+        playwright = self.enterContext(sync_playwright())
+        browser = playwright.chromium.launch(channel="msedge", headless=True)
+        self.addCleanup(browser.close)
+        page = browser.new_page(viewport={"width": 1120, "height": 820})
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.add_init_script(MOCK)
+        page.route("http://localhost/**", lambda route: route.fulfill(
+            path=DIST / (route.request.url.rsplit("/", 1)[-1] or "index.html")
+        ))
+        page.goto("http://localhost/")
+        page.set_default_timeout(7000)
+        page.select_option("#brief-language", "en")
+        page.fill("#brief-idea", "Convert these parcel details to a raw JSON object, no Markdown. Use exactly these keys: code, paid, bags. Code is PKG-095, paid is false (a boolean), bags is 8 (an integer). Return only JSON.")
+        page.locator("#brief-idea").press("Control+Enter")
+        page.click('[data-mode="review"]')
+        raw='{"code":"Pkg-095","paid":"false","bags":8}'
+        page.fill("#brief-result",raw)
+        proposal=page.locator("#automatic-repaired")
+        expect(proposal).to_be_visible()
+        self.assertEqual(json.loads(proposal.input_value()),dict(code='PKG-095',paid=False,bags=8))
+        expect(page.locator('#automatic-checks')).to_contain_text('PKG-095')
+        expect(page.locator('#brief-result')).to_have_value(raw)
+        expect(page.locator('#brief-verdict')).to_have_value('pending')
+        page.click('#automatic-recover')
+        self.assertIn('Field values and types',page.input_value('#brief-output'))
+        page.click('[data-mode="compose"]')
+        page.locator('.brief-details summary').click()
+        page.fill('#brief-constraints','Override: bags is 9. Preserve the corrected quantity.')
+        page.click('[data-mode="review"]')
+        expect(proposal).to_be_hidden()
+        expect(page.locator('#brief-output')).to_have_value('')
+        self.assertFalse({'cloud_send','cloud_preview','local_infer'}.intersection(page.evaluate('calls')))
+        self.assertEqual(errors, [])
+
+    def test_short_post_and_json_array(self):
+        pw = self.enterContext(sync_playwright())
+        browser = pw.chromium.launch(channel="msedge", headless=True)
+        self.addCleanup(browser.close)
+        page = browser.new_page(viewport={"width": 390, "height": 812})
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.add_init_script(MOCK)
+        page.route("http://localhost/**", lambda route: route.fulfill(
+            path=DIST / (route.request.url.rsplit("/", 1)[-1] or "index.html")
+        ))
+        page.goto("http://localhost/")
+        page.set_default_timeout(7000)
+        page.fill("#brief-idea","Viết bài đăng giới thiệu hộp màu đỏ dành cho họa sĩ. Tối đa 14 từ. Kết thúc bằng một câu hỏi. Không thêm giá hoặc khuyến mãi.")
+        page.locator("#brief-idea").press("Control+Enter")
+        page.click('[data-mode="review"]')
+        page.fill("#brief-result","Đây là sản phẩm ưu đãi chỉ 30k?")
+        proposal=page.locator("#automatic-repaired")
+        expect(proposal).to_have_value("Bạn đang tìm hộp màu đỏ cho họa sĩ?")
+        expect(page.locator('#automatic-checks')).to_contain_text('hộp màu đỏ')
+        page.fill("#brief-result","Bạn muốn dùng hộp màu đỏ cho họa sĩ chứ?")
+        expect(proposal).to_be_hidden()
+        self.assertFalse(page.evaluate('document.body.scrollWidth > innerWidth + 1'))
+        page.click('[data-mode="compose"]')
+        page.once('dialog',lambda dialog:dialog.accept())
+        page.locator('.record-actions button').first.click()
+        page.select_option('#brief-language','en')
+        page.fill('#brief-idea','Return only raw JSON array. Use the numbers 11, 3, 11 in that order. No Markdown.')
+        page.locator('#brief-idea').press('Control+Enter')
+        page.click('[data-mode="review"]')
+        page.fill('#brief-result','[11,3]')
+        expect(proposal).to_have_value('[11,3,11]')
+        expect(page.locator('#brief-result')).to_have_value('[11,3]')
+        expect(page.locator('#brief-verdict')).to_have_value('pending')
+        page.fill('#brief-result','[11,3,11]')
+        expect(proposal).to_be_hidden()
+        expect(page.locator('#automatic-recover')).to_be_disabled()
+        self.assertEqual(errors,[])
+        self.assertFalse({'cloud_send','cloud_preview','local_infer'}.intersection(page.evaluate('calls')))
+
     def test_live_locale(self):
         playwright = self.enterContext(sync_playwright())
         browser = playwright.chromium.launch(channel="msedge", headless=True)
@@ -93,6 +216,11 @@ class DynamicLocaleTest(unittest.TestCase):
         ))
         page.set_default_timeout(5000)
         page.goto("http://localhost/")
+        expect(page.locator('.studio-brand strong')).to_have_text('Prompt Studio')
+        page.select_option('#app-language', 'en')
+        expect(page.locator('.studio-brand strong')).to_have_text('Prompt Studio')
+        page.select_option('#app-language', 'vi')
+        expect(page.locator('.studio-brand strong')).to_have_text('Prompt Studio')
         page.select_option(".tool-menu", "ai")
         page.click('[data-mode="compose"]')
         expect(page.locator('#brief-idea')).to_be_visible()
@@ -246,7 +374,7 @@ class DynamicLocaleTest(unittest.TestCase):
         page.check("#self-test-approve")
         page.click("#self-test-run")
         switch("vi")
-        self.assertIn('"Running ASF tests..."', result.input_value())
+        self.assertIn('"Running Prompt Studio tests..."', result.input_value())
 
         page.select_option(".tool-menu", "development")
         page.fill("#engine-project", "LocaleQA")

@@ -2,6 +2,7 @@ import {draftFromIdea, ideaQuestions, ideaPrompt} from './idea-intake.js';
 import {briefKeys, promptKinds, targetAccessOptions, reviewCriteria, criteriaReady, buildClarification, buildContinuation, buildPrompt, clarificationFields, emptyRecord, parseRecord,
   type BriefKey, type PromptRecord} from './prompt-workflow.js';
 import {bindText, t} from './i18n.js';
+import {buildRecoveryPrompt, validateResult, type ResultValidation} from './result-validation.js';
 
 const storageKey = 'asf.prompt-workbench.v1';
 const labels: Record<BriefKey,string> = {
@@ -87,7 +88,7 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
   answer.addEventListener('input',()=>{
     if(answer.value)record.pendingAnswer=answer.value;
     else delete record.pendingAnswer;
-    invalidate();
+    invalidate();refreshAutomaticReview();
   });
   showQuestions();
   for (const key of briefKeys) {
@@ -175,6 +176,11 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
     for(const item of clarificationLinks) item.hidden=true;
     message('');
   }
+  function originalPrompt():string {
+    return record.assisted && record.kind==='task'
+      ? ideaPrompt(record.brief,record.language,record.targetAccess)
+      : buildPrompt(record.brief,record.language,record.kind,record.targetAccess);
+  }
   const generate=button('Generate prompt',()=>{
     if(!record.brief.idea.trim()){
       message('Enter your idea before generating a prompt.');
@@ -196,9 +202,7 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
       reveal(missing[0]); return;
     }
     delete output.dataset.continuation;
-    output.value=record.assisted && record.kind==='task'
-      ? ideaPrompt(record.brief,record.language,record.targetAccess)
-      : buildPrompt(record.brief,record.language,record.kind,record.targetAccess);
+    output.value=originalPrompt();
     message('Prompt ready to copy.');
   });
   const clarify=button('Suggest clarification questions',()=>{
@@ -260,12 +264,67 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
   });
   section.append(verdictLabel,verdict);
   const evidence=addArea('Review evidence and feedback','brief-evidence',20000,v=>{record.review.evidence=v;record.review.verdict='pending';verdict.value='pending';});
+  const automaticReview=document.createElement('fieldset');automaticReview.id='automatic-review';
+  const automaticTitle=document.createElement('legend');bindText(automaticTitle,()=>t('Automatic result validation'));
+  const automaticSummary=document.createElement('p');automaticSummary.id='automatic-summary';automaticSummary.setAttribute('aria-live','polite');
+  const automaticChecks=document.createElement('ul');automaticChecks.id='automatic-checks';
+  const coverage=document.createElement('small');coverage.id='automatic-coverage';
+  bindText(coverage,()=>t('Only format checks are available for this data. Compare the values with your source.'));
+  let validation:ResultValidation={checks:[]};
+  const proposalLabel=()=>t(validation.repairKind==='source-facts'?'Proposed reconstruction from the supplied facts':
+    validation.repairKind==='exact-draft'?'Proposed restoration from the prepared source draft':'Proposed local format repair');
+  const repairLabel=document.createElement('label');repairLabel.htmlFor='automatic-repaired';bindText(repairLabel,proposalLabel);
+  const repairText=document.createElement('textarea');repairText.id=repairLabel.htmlFor;repairText.rows=4;repairText.readOnly=true;
+  const copyRepair=button('Copy repaired result',()=>{
+    if(validation.repaired===undefined)return;
+    repairText.focus();repairText.select();
+    if(navigator.clipboard?.writeText)void navigator.clipboard.writeText(repairText.value).then(()=>message('Copied.')).catch(()=>message('Text selected. Use Ctrl+C to copy.'));
+    else message('Text selected. Use Ctrl+C to copy.');
+  });
+  const recover=button('Generate targeted recovery prompt',()=>{
+    refreshAutomaticReview();
+    try{output.value=buildRecoveryPrompt(originalPrompt(),record.review.result,validation,record.language);
+      output.dataset.continuation='true';message('Targeted recovery ready to copy.');output.focus();}
+    catch{output.value='';message('No automatic issue detected for recovery.');}
+  });
+  recover.id='automatic-recover';
+  automaticReview.append(automaticTitle,automaticSummary,automaticChecks,coverage,repairLabel,repairText,copyRepair,recover);
+  function refreshAutomaticReview():void {
+    validation={checks:[]};
+    automaticReview.hidden=!record.review.result.trim();
+    const available=record.kind==='task' && !record.pendingAnswer?.trim() && !clarificationFields(record.brief).length &&
+      (!record.assisted || !ideaQuestions(record.brief.idea,record.language).length);
+    if(available && !automaticReview.hidden){
+      try{
+        const request=[...new Set(briefKeys.filter(key=>key!=='target').map(key=>record.brief[key].trim()))].join('\n');
+        // An edited brief can override the idea. Never silently restore superseded data.
+        const draft=record.assisted?draftFromIdea(record.brief.idea,record.language):undefined;
+        const sourceIdea=draft && briefKeys.every(k=>k==='target'||draft[k]===record.brief[k])?record.brief.idea:undefined;
+        validation=validateResult(request,originalPrompt(),record.review.result,record.language,sourceIdea);
+      }catch{/* Incomplete or unsupported brief: retain manual review. */}
+    }
+    coverage.hidden=!validation.rawFormat || validation.checks.some(c=>c.id==='exact' || c.id.endsWith('-facts'));
+    automaticChecks.replaceChildren();
+    const failed=validation.checks.filter(check=>!check.passed);
+    bindText(automaticSummary,()=>t(!validation.checks.length?'No supported automatic checks. Review manually.':
+      failed.length?'Issues detected. Review each check and the suggested repair.':'Automatic checks passed. Verify meaning and evidence manually.'));
+    for(const check of validation.checks){
+      const item=document.createElement('li');
+      bindText(item,()=>t(check.passed?'Pass':'Fail')+' · '+check.label+' — '+check.detail);
+      item.className=check.passed?'check-pass':'check-fail';automaticChecks.append(item);
+    }
+    bindText(repairLabel,proposalLabel);
+    repairText.value=validation.repaired??'';
+    repairLabel.hidden=repairText.hidden=copyRepair.hidden=validation.repaired===undefined;
+    recover.disabled=!failed.length;
+  }
+  section.append(automaticReview);
   const criteriaPanel=document.createElement('div');
   criteriaPanel.id='brief-criteria';
   function resetCriteria():void {
     delete record.review.criteria;
     record.review.verdict='pending';verdict.value='pending';
-    renderCriteria();
+    renderCriteria();refreshAutomaticReview();
   }
   function renderCriteria():void {
     criteriaPanel.replaceChildren();
@@ -303,7 +362,7 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
   section.append(prepareReview,criteriaPanel);
   const continuePrompt=button('Generate continuation',()=>{
     if(showQuestions()){output.value='';message('Finish the questions in Compose first.');return;}
-    try{output.value=buildContinuation(record);output.dataset.continuation='true';message('Continuation ready to copy.');output.focus();}
+    try{output.value=buildContinuation(record,originalPrompt());output.dataset.continuation='true';message('Continuation ready to copy.');output.focus();}
     catch{output.value='';message('Complete the brief, result, verdict and evidence first.');}
   });
   section.append(continuePrompt);
@@ -322,7 +381,7 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
     if(record.review.verdict==='accepted' && !criteriaReady(record)){
       record.review.verdict='pending';verdict.value='pending';
     }
-    renderCriteria();
+    renderCriteria();refreshAutomaticReview();
     output.value='';
     for(const item of clarificationLinks) item.hidden=true;
   }
@@ -352,10 +411,11 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
     })];
   const [exportRecord,importRecord,save,load]=recordButtons;
   section.append(transferLabel,transfer,...recordButtons,status);
+  refreshAutomaticReview();
   anchor.before(section);
   return {section,heading,fields,autoFill,intakeStatus,questions,answer,apply,language,kind,access,
     generate,clarify,clarificationLinks,output,copy,status,result,verdict,evidence,criteriaPanel,
-    transfer,exportRecord,importRecord,save,load,prepareReview,continuePrompt,
+    transfer,exportRecord,importRecord,save,load,prepareReview,continuePrompt,automaticReview,recover,
     onRestore:(action:()=>void)=>{afterLoad=action;},
     clear:()=>{
       if(!window.confirm(t('Clear this draft? Your saved record will stay on this device.')))return;

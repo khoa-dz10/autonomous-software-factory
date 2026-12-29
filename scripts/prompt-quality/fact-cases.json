@@ -1,0 +1,75 @@
+[
+  {
+    "id": "ticket",
+    "language": "en",
+    "request": "Convert these return details to a raw JSON object, no Markdown. Use exactly these keys: ticket, approved, units. Ticket is RMA-065, approved is false (a boolean), units is 14 (an integer). Return only JSON.",
+    "rules": [
+      {
+        "name": "Exact deliverable from independent source values",
+        "kind": "json",
+        "value": {
+          "ticket": "RMA-065",
+          "approved": false,
+          "units": 14
+        }
+      }
+    ]
+  },
+  {
+    "id": "table",
+    "language": "en",
+    "request": "Make raw CSV, no Markdown. Header region,orders. Include rows in order: Ha Noi: 0, Quy Nhon: 21, Dien Bien: 18. Return only CSV.",
+    "rules": [
+      {
+        "name": "Exact deliverable from independent source values",
+        "kind": "csv",
+        "value": [
+          [
+            "region",
+            "orders"
+          ],
+          [
+            "Ha Noi",
+            "0"
+          ],
+          [
+            "Quy Nhon",
+            "21"
+          ],
+          [
+            "Dien Bien",
+            "18"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "workshop",
+    "language": "vi",
+    "request": "Lập lịch học 08:45 đến 09:40, khởi động 10 phút, thảo luận 25 phút, tổng kết 20 phút. Mỗi hoạt động một dòng, ghi khoảng giờ HH:MM rồi tên hoạt động. Chỉ có ba dòng.",
+    "rules": [
+      {
+        "name": "Exact deliverable from independent source values",
+        "kind": "regex",
+        "value": "^08:45\\s*[-–—]\\s*08:55\\s+khởi động\\s*\\n08:55\\s*[-–—]\\s*09:20\\s+thảo luận\\s*\\n09:20\\s*[-–—]\\s*09:40\\s+tổng kết\\s*$"
+      }
+    ]
+  },
+  {
+    "id": "array-control",
+    "language": "en",
+    "request": "Return only raw JSON array. Use the numbers 7, 4, 2 in that order. No Markdown.",
+    "rules": [
+      {
+        "name": "Exact deliverable from independent source values",
+        "kind": "json",
+        "value": [
+          7,
+          4,
+          2
+        ]
+      }
+    ]
+  }
+]

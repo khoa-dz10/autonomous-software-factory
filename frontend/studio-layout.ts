@@ -67,7 +67,7 @@ export function arrangeStudio(w:Workbench, desktop=true){
     section.after(tools);
   }
   const brand=node('div','studio-brand');
-  brand.append(node('i','brand-mark'),node('strong','', 'ASF Studio'));
+  brand.append(node('i','brand-mark'),node('strong','', 'Prompt Studio'));
   const nav=node('nav','studio-nav');
   const menu=node('select','tool-menu');
   for(const [value,key] of Object.entries({home:'Tools',projects:'Projects',ai:'Local AI',workflow:'Workflow Executor',system:'Studio runtime',development:'Automatic development'})){
@@ -174,7 +174,7 @@ export function arrangeStudio(w:Workbench, desktop=true){
   shortcut.textContent='Ctrl + Enter';
   generate.append(shortcut,w.generate);
   compose.append(ideaLabel,ideaWrap,w.intakeStatus,followup,options,details,generate);
-  review.append(group(w.result),w.prepareReview,w.criteriaPanel,group(w.evidence),group(w.verdict),w.continuePrompt);
+  review.append(group(w.result),w.automaticReview,w.prepareReview,w.criteriaPanel,group(w.evidence),group(w.verdict),w.continuePrompt);
   w.continuePrompt.className='primary';
   const storage=node('div','row');
   storage.append(w.load,w.save);
@@ -185,7 +185,7 @@ export function arrangeStudio(w:Workbench, desktop=true){
   grid.append(editor,preview);
   section.replaceChildren(intro,grid,status);
   const tabs=[
-    ['compose','Compose','pen','Prompt studio','Describe your idea. ASF will ask for any missing details.'],
+    ['compose','Compose','pen','Compose prompt','Describe your idea. Prompt Studio will ask for any missing details.'],
     ['review','Evaluate','review','Review external result','Paste the AI response and compare it with your criteria.'],
     ['records','Records','folder','Records','Open a saved draft or transfer it to another device.']
   ] as const;
@@ -237,6 +237,7 @@ export function arrangeStudio(w:Workbench, desktop=true){
     if(output.value && matchMedia('(max-width:760px)').matches)preview.scrollIntoView({block:'start'});
   }
   w.continuePrompt.addEventListener('click',revealPreview);
+  w.recover.addEventListener('click',revealPreview);
   w.generate.addEventListener('click',()=>{
     if(!output.value)focusQuestions();
     revealPreview();

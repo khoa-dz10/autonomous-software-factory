@@ -1,5 +1,10 @@
 # Tiếp quản theo mục tiêu ASF
 
+## PROMPT-STUDIO-040
+
+Phiên bản 0.40.0 là bản tích hợp sáu mốc prompt. Đã kiểm tra frontend, Edge, benchmark replay, Windows native và cài đặt bảo toàn dữ liệu. Xem Milestones/PROMPT-STUDIO-040-LOCAL-QA.md và PR #3 / release để biết trạng thái nghiệm thu cuối. Bước tiếp theo là đo công sức thực tế, độ tự nhiên và khôi phục ngữ cảnh dài hạn.
+
+
 ## ASF-FOCUS-002
 Studio 0.39.0 integrates the prompt-first layout and guided workbench. Start from main and use Context/Tasks/ASF-FOCUS-002.json for this change. Read FEATURE_REGISTRY.md and PRODUCT_CONSTITUTION.md; continue evaluation and benchmark work under a new task record. Historical M44 accounting work remains frozen.
 

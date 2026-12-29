@@ -1,0 +1,16 @@
+# ASF-RESULT-RECOVERY-001 benchmark plan
+
+Compare a generic rubric-aware retry (previous benchmark baseline) and the product validator/recovery on the same initial model response. Replay eight prior cases from ASF-PROMPT-RELIABILITY-001 per model, using their actual first candidate answers and actual previous generic retry. Validate the reproduced prompt byte-for-byte against original evidence. Separately run five frozen new cases per model, generate a first response once, then use the same response in both arms. Models Qwen3 1.7B, Qwen2.5-Coder 1.5B, SmolLM2 360M. Same engine, seed 42, temperature 0, 4 threads, context 2048, cap 512, model-specific ChatML; at most one recovery action per arm. The baseline gets the independent rubric's missing criteria; candidate gets only product checks. The independent rubric never participates in candidate detection or prompt construction.
+
+A local proposal may unwrap a single Markdown fence, or restore an exact trusted draft already built from supplied facts. It counts as a separate deterministic proposal accepted by the rubric, not an additional AI response or a claim the AI corrected itself. In an application the user copies the proposed result while the original stays visible. The candidate stops if no supported check fails even if an independent rubric fails. For cases already accepted by the rubric, baseline keeps first result; candidate follows machine checks, potentially performing an unnecessary exact-draft restoration. Report these actions. Candidate eligible if final accepted counts on replay and new cases are at least as high as generic retry in aggregate, with no first-result loss among already accepted cases, and local proposals preserve exact source output or data bytes except the enclosing fence. Report each model separately and all uncovered semantic issues. Freeze new cases before inference; no tuning on new outputs.
+
+## Reproduction
+
+Build this checkout (`npm ci`, `npm run build`). The original model files and prior raw reliability evidence must be available for replay. Select the model-specific chat format, label and fresh output paths:
+
+```powershell
+python scripts/prompt-quality/recovery-benchmark.py --engine <llama-completion.exe> --model <gguf> --dist dist --model-label qwen3 --chat-format qwen3-no-think --mode replay --prior-root <ASF-PROMPT-RELIABILITY-001> --output <new-evidence-root>/qwen3-replay
+python scripts/prompt-quality/recovery-benchmark.py --engine <llama-completion.exe> --model <gguf> --dist dist --model-label qwen3 --chat-format qwen3-no-think --mode holdout --output <new-evidence-root>/qwen3-holdout
+```
+
+Repeat for `qwen25-coder` and `smollm2-360m` using `qwen-chatml`. Then run `python scripts/prompt-quality/verify_recovery_evidence.py --evidence <new-evidence-root> --dist dist` for all six runs. Run `npm test`, `python -m unittest discover -s scripts/prompt-quality` and the existing QA environment's `python scripts/test-dynamic-locale.py`. Keep raw evidence and model weights outside Git. The recorded run used an archived product-dist; the final validator intentionally narrowed raw-format detection for requests explaining a format. The evidence verifier confirms all 39 diagnostics, proposals and model recovery prompts stayed identical with final source.

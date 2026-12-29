@@ -1,0 +1,210 @@
+[
+  {
+    "id": "readers",
+    "language": "vi",
+    "request": "Viết bài đăng giới thiệu sổ tay bìa tím dành cho sinh viên. Tối đa 16 từ. Kết thúc bằng một câu hỏi. Không thêm giá hoặc khuyến mãi.",
+    "rules": [
+      {
+        "name": "Chủ đề",
+        "kind": "regex",
+        "value": "sổ tay bìa tím"
+      },
+      {
+        "name": "Đối tượng",
+        "kind": "regex",
+        "value": "sinh viên"
+      },
+      {
+        "name": "Giới hạn từ",
+        "kind": "words",
+        "value": 16
+      },
+      {
+        "name": "Kết thúc bằng câu hỏi",
+        "kind": "ending",
+        "value": "?"
+      },
+      {
+        "name": "Không tự thêm giá, ưu đãi hoặc chỉ dẫn",
+        "kind": "absent",
+        "value": "\\bgiá\\b|ưu đãi|khuyến mãi|giảm giá|miễn phí|\\?\\s*\\?|lời dẫn|sao chép|nguyên văn|\\bđồng\\b|[₫$]|https?://"
+      }
+    ]
+  },
+  {
+    "id": "mug",
+    "language": "vi",
+    "request": "Soạn bài đăng giới thiệu cốc sứ trắng cho nhân viên văn phòng. Không quá 17 từ. Kết thúc bằng câu hỏi. Không nhắc đến giá hoặc ưu đãi.",
+    "rules": [
+      {
+        "name": "Chủ đề",
+        "kind": "regex",
+        "value": "cốc sứ trắng"
+      },
+      {
+        "name": "Đối tượng",
+        "kind": "regex",
+        "value": "nhân viên văn phòng"
+      },
+      {
+        "name": "Giới hạn từ",
+        "kind": "words",
+        "value": 17
+      },
+      {
+        "name": "Kết thúc bằng câu hỏi",
+        "kind": "ending",
+        "value": "?"
+      },
+      {
+        "name": "Không tự thêm giá, ưu đãi hoặc chỉ dẫn",
+        "kind": "absent",
+        "value": "\\bgiá\\b|ưu đãi|khuyến mãi|giảm giá|miễn phí|\\?\\s*\\?|lời dẫn|sao chép|nguyên văn|\\bđồng\\b|[₫$]|https?://"
+      }
+    ]
+  },
+  {
+    "id": "poster",
+    "language": "vi",
+    "request": "Viết một bài đăng giới thiệu bộ thẻ từ vựng cho người học tiếng Nhật. Tối đa 15 từ. Kết thúc bằng một câu hỏi. Không thêm giá hoặc khuyến mãi.",
+    "rules": [
+      {
+        "name": "Chủ đề",
+        "kind": "regex",
+        "value": "bộ thẻ từ vựng"
+      },
+      {
+        "name": "Đối tượng",
+        "kind": "regex",
+        "value": "người học tiếng Nhật"
+      },
+      {
+        "name": "Giới hạn từ",
+        "kind": "words",
+        "value": 15
+      },
+      {
+        "name": "Kết thúc bằng câu hỏi",
+        "kind": "ending",
+        "value": "?"
+      },
+      {
+        "name": "Không tự thêm giá, ưu đãi hoặc chỉ dẫn",
+        "kind": "absent",
+        "value": "\\bgiá\\b|ưu đãi|khuyến mãi|giảm giá|miễn phí|\\?\\s*\\?|lời dẫn|sao chép|nguyên văn|\\bđồng\\b|[₫$]|https?://"
+      }
+    ]
+  },
+  {
+    "id": "sports",
+    "language": "vi",
+    "request": "Viết bài đăng giới thiệu bình nước inox dành cho người chạy bộ. Tối đa 12 từ. Kết thúc bằng một câu hỏi. Không thêm giá hoặc khuyến mãi.",
+    "rules": [
+      {
+        "name": "Chủ đề",
+        "kind": "regex",
+        "value": "bình nước inox"
+      },
+      {
+        "name": "Đối tượng",
+        "kind": "regex",
+        "value": "người chạy bộ"
+      },
+      {
+        "name": "Giới hạn từ",
+        "kind": "words",
+        "value": 12
+      },
+      {
+        "name": "Kết thúc bằng câu hỏi",
+        "kind": "ending",
+        "value": "?"
+      },
+      {
+        "name": "Không tự thêm giá, ưu đãi hoặc chỉ dẫn",
+        "kind": "absent",
+        "value": "\\bgiá\\b|ưu đãi|khuyến mãi|giảm giá|miễn phí|\\?\\s*\\?|lời dẫn|sao chép|nguyên văn|\\bđồng\\b|[₫$]|https?://"
+      }
+    ]
+  },
+  {
+    "id": "sequence",
+    "language": "en",
+    "request": "Return only raw JSON array. Use the numbers 19, 0, -3, 19 in that order. No Markdown.",
+    "rules": [
+      {
+        "name": "Raw JSON array, exact sequence, types and duplicates",
+        "kind": "json",
+        "value": [
+          19,
+          0,
+          -3,
+          19
+        ]
+      }
+    ]
+  },
+  {
+    "id": "typed",
+    "language": "en",
+    "request": "Return only a JSON array. Preserve these values in order: [\"007\", false, 7, null, \"Huế\"]. No Markdown.",
+    "rules": [
+      {
+        "name": "Raw JSON array, exact sequence, types and duplicates",
+        "kind": "json",
+        "value": [
+          "007",
+          false,
+          7,
+          null,
+          "Huế"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "vi-sequence",
+    "language": "vi",
+    "request": "Chỉ xuất mảng JSON. Giữ nguyên thứ tự các số: 31, 9, 9, 0. Không dùng Markdown.",
+    "rules": [
+      {
+        "name": "Raw JSON array, exact sequence, types and duplicates",
+        "kind": "json",
+        "value": [
+          31,
+          9,
+          9,
+          0
+        ]
+      }
+    ]
+  },
+  {
+    "id": "empty-control",
+    "language": "en",
+    "request": "Return only raw JSON array. Use an empty array. No Markdown.",
+    "rules": [
+      {
+        "name": "Raw JSON array, exact sequence, types and duplicates",
+        "kind": "json",
+        "value": []
+      }
+    ]
+  },
+  {
+    "id": "object-control",
+    "language": "en",
+    "request": "Return only JSON. Fields: branch=\"West\"; seats=13; booked=true.",
+    "rules": [
+      {
+        "name": "Exact typed object",
+        "kind": "json",
+        "value": {
+          "branch": "West",
+          "seats": 13,
+          "booked": true
+        }
+      }
+    ]
+  }
+]

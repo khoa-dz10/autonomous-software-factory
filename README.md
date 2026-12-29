@@ -1,23 +1,39 @@
 [Tiếng Việt](README.md) · [English](README.en.md)
 
-# Autonomous Software Factory (ASF)
+# Prompt Studio
 
-**AI tiếp quản dự án** cần đọc [AGENTS.md](AGENTS.md) và [phạm vi đã khóa](Context/FEATURE_REGISTRY.md) trước khi sửa. ASF tập trung tạo prompt, kế hoạch, ngữ cảnh và tiêu chí đánh giá cho AI bên ngoài. Studio 0.39.0 mở thẳng trang Soạn prompt. Nhập ý tưởng, chọn Tạo prompt để sao chép, sau đó dùng Đánh giá và Hồ sơ. Các bảng chức năng trước đây nằm trong Công cụ. Phần dưới mô tả các khả năng lịch sử của Studio.
+**AI tiếp quản dự án** cần đọc [AGENTS.md](AGENTS.md) và [phạm vi đã khóa](Context/FEATURE_REGISTRY.md) trước khi sửa. Prompt Studio tập trung tạo prompt, kế hoạch, ngữ cảnh và tiêu chí đánh giá cho AI bên ngoài. Prompt Studio 0.40.0 mở thẳng trang Soạn prompt. Nhập ý tưởng, chọn Tạo prompt để sao chép, sau đó dùng Đánh giá và Hồ sơ. Các bảng chức năng trước đây nằm trong Công cụ. Phần dưới mô tả các khả năng lịch sử của Studio.
 
-Studio giúp bạn tạo công cụ dòng lệnh cho Windows, chạy các ca kiểm thử và đóng gói bản đã nghiệm thu. Bạn có thể bắt đầu với máy tính, bộ đổi nhiệt độ, xử lý văn bản hoặc báo cáo CSV.
+## Kiểm tra bài đăng ngắn và mảng JSON trong Prompt Studio
+
+Nhập một trong hai yêu cầu sau ở **Soạn prompt** và nhấn Ctrl+Enter. Dán phản hồi của AI vào **Đánh giá** để xem từng tiêu chí, so sánh bản gốc với đề xuất và tự quyết định nghiệm thu.
+
+- Viết bài đăng giới thiệu sổ tay bìa tím dành cho sinh viên. Tối đa 16 từ. Kết thúc bằng một câu hỏi. Không thêm giá hoặc khuyến mãi.
+- Chỉ xuất mảng JSON. Giữ nguyên thứ tự các số: 31, 9, 9, 0. Không dùng Markdown.
+
+Prompt Studio có thể dựng lại câu hỏi từ sản phẩm và đối tượng hoặc khôi phục thứ tự, kiểu và giá trị lặp của mảng phẳng khi yêu cầu đủ rõ. [Xem kết quả kiểm thử](Context/Milestones/ASF-SHORT-OUTPUT-001-LOCAL-QA.md).
+
+## Bắt đầu sử dụng Prompt Studio
+
+1. Nhập ý tưởng trong **Soạn prompt**, trả lời câu hỏi làm rõ nếu có.
+2. Xem và sao chép prompt sang AI bạn chọn.
+3. Dán phản hồi trong **Đánh giá**, xem tiêu chí và đề xuất.
+4. Chọn kết quả đạt hoặc cần sửa để tạo prompt tiếp tục. Lưu hồ sơ để tiếp tục phiên sau.
+
+Các công cụ lịch sử nằm trong **Công cụ**.
 
 ## Cài đặt trên Windows x64
 
-Bản công khai gần nhất là M43. Tải bộ cài và tệp SHA-256 vào cùng thư mục.
+Tải bộ cài Prompt Studio 0.40.0 và tệp SHA-256 vào cùng thư mục. Với bản ASF 0.39.0, cài Prompt Studio, mở và kiểm tra dự án/hồ sơ hiện có trước khi gỡ bộ cài cũ. Giữ dữ liệu ứng dụng khi gỡ.
 
-- [ASF Studio 0.38.0-alpha · M43](https://github.com/khoa-dz10/autonomous-software-factory/releases/tag/asf-m43-v0.38.0)
-- [ASF-0.38.0-M43-setup.exe](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m43-v0.38.0/ASF-0.38.0-M43-setup.exe)
-- [SHA256SUMS.txt](https://github.com/khoa-dz10/autonomous-software-factory/releases/download/asf-m43-v0.38.0/SHA256SUMS.txt)
+- [Prompt Studio 0.40.0](https://github.com/khoa-dz10/prompt-studio/releases/tag/prompt-studio-v0.40.0)
+- [Prompt-Studio-0.40.0-setup.exe](https://github.com/khoa-dz10/prompt-studio/releases/download/prompt-studio-v0.40.0/Prompt-Studio-0.40.0-setup.exe)
+- [SHA256SUMS.txt](https://github.com/khoa-dz10/prompt-studio/releases/download/prompt-studio-v0.40.0/SHA256SUMS.txt)
 
 Trong PowerShell tại thư mục đó, chạy:
 
 ```powershell
-Get-FileHash .\ASF-0.38.0-M43-setup.exe -Algorithm SHA256
+Get-FileHash .\Prompt-Studio-0.40.0-setup.exe -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 
@@ -36,13 +52,13 @@ Từ M39 (0.34.0-alpha), bộ cài cho chọn **Tiếng Việt** hoặc **Englis
 Mở PowerShell và chạy:
 
 ```powershell
-git clone https://github.com/khoa-dz10/autonomous-software-factory.git
-cd autonomous-software-factory
+git clone https://github.com/khoa-dz10/prompt-studio.git
+cd prompt-studio
 npm.cmd ci
 npx.cmd tauri build --bundles nsis
 ```
 
-Sau khi build thành công, chạy tệp `*-setup.exe` trong thư mục `src-tauri/target/release/bundle/nsis/`. Bộ cài cài ứng dụng cho tài khoản Windows hiện tại. Mở **Autonomous Software Factory** từ menu Start.
+Sau khi build thành công, chạy tệp `*-setup.exe` trong thư mục `src-tauri/target/release/bundle/nsis/`. Bộ cài cài ứng dụng cho tài khoản Windows hiện tại. Mở **Prompt Studio** từ menu Start.
 
 ## Dùng AI theo ngôn ngữ bạn chọn
 

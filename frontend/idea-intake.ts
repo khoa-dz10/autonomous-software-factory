@@ -117,6 +117,47 @@ export function ideaQuestions(idea:string, language:Language='vi'):string[] {
   return questions;
 }
 
+// Recognize complete, explicit text tasks. A partial or ambiguous match must use normal prompting.
+function literalCsv(idea:string):string|undefined {
+  const match=idea.match(/^Convert (?:the )?[\p{L} ]+ records to (?:plain|raw) CSV, (?:not|no) Markdown\. Header ([\p{L}\d_]+,[\p{L}\d_]+)\. Rows in the given order: ([^.\r\n]+)\. Return only the CSV\.$/iu);
+  if(!match) return undefined;
+  const rows=match[2].split(', ');
+  if(!rows.length || rows.length>60) return undefined;
+  const result=[match[1]];
+  for(const row of rows){
+    const entry=row.match(/^([\p{L}\d][\p{L}\d _-]*) has (\d+)$/iu);
+    if(!entry || entry[1].trim()!==entry[1]) return undefined;
+    result.push(entry[1]+','+entry[2]);
+  }
+  return result.join('\n');
+}
+
+function shortTextDraft(idea:string):string|undefined {
+  const reminder=idea.match(/^(?:Soạn|Viết) tin nhắn nhắc (khách|học viên|người nhận|bạn đọc) ((?:nhận|mang|đến|nộp|gửi|lấy|trả) [^.!?;\n]+)\. Hỏi \1 ([^.!?;\n]+ (?:hay|hoặc) [^.!?;\n]+)\. Tối đa (\d{1,3}) từ, chỉ gửi nội dung tin nhắn\.$/iu);
+  if(reminder){
+    const [action,choice,limit]=reminder.slice(2);
+    if(/(?:không|đừng|cấm|phải|tối đa)|[<>\[\]"]/iu.test(action+' '+choice)) return undefined;
+    const text='Bạn '+action+' nhé. Bạn '+choice+'?';
+    return text.split(/\s+/).length<=Number(limit)?text:undefined;
+  }
+  const event=idea.match(/^Viết bài đăng giới thiệu ([^,.;!?\n]+), tổ chức vào ((?:[01]?\d|2[0-3])(?:h(?:[0-5]\d)?|:[0-5]\d) ngày (?:[12]\d|0?[1-9]|3[01])\/(?:0?[1-9]|1[0-2]) tại [^.;!?\n]+)\. Tối đa (\d{1,3}) từ\. Kết thúc bằng một câu hỏi\. Không đề cập đến ([^.;!?\n]+)\.$/iu);
+  if(!event) return undefined;
+  const [topic,details,limit,excluded]=event.slice(1);
+  if(/[<>\[\]"]|không|đừng|tối đa/iu.test(topic+' '+details)) return undefined;
+  const text=topic[0].toLocaleUpperCase('vi')+topic.slice(1)+' diễn ra vào '+details+'. Bạn tham gia chứ?';
+  if(!/^[\p{L}\p{N} ]+$/u.test(excluded)) return undefined;
+  const prohibited=excluded.toLocaleLowerCase('vi').split(/\s+(?:hoặc|và)\s+/);
+  if(prohibited.some(term=>text.toLocaleLowerCase('vi').includes(term.trim()))) return undefined;
+  return text.split(/\s+/).length<=Number(limit)?text:undefined;
+}
+
+function literalDraftPrompt(draft:string, language:Language, access:PromptRecord['targetAccess']):string {
+  const permission=access==='portable'?'':(language==='vi'?'Chỉ xử lý văn bản, không truy cập '+access+' hoặc đăng bài.\n':'Text only. Do not access '+access+' or publish.\n');
+  const instruction=language==='vi'?'Chỉ sao chép nguyên văn từng ký tự của nội dung bên dưới. Giữ nguyên chữ hoa, chữ thường và xuống dòng. Không thêm lời dẫn.':
+    'Return exactly the text below, character for character. Preserve capitalization and line breaks. No preamble or code fences.';
+  return permission+instruction+'\n'+draft;
+}
+
 // Only the guided, text-only task uses this compact form. Keep every user override.
 export function ideaPrompt(brief:PromptBrief, language:Language='vi', access:PromptRecord['targetAccess']='portable'):string {
   const questions=ideaQuestions(brief.idea,language);
@@ -134,6 +175,10 @@ export function ideaPrompt(brief:PromptBrief, language:Language='vi', access:Pro
     if(!value || unclear.test(value)) throw new Error('Incomplete brief');
     if(value!==draft[key])
       lines.push((vi?viLabels:labels)[key]+': '+value);
+  }
+  if(lines.length===1 && lines[0]===brief.idea.trim()){
+    const draftText=literalCsv(lines[0])??shortTextDraft(lines[0]);
+    if(draftText!==undefined) return literalDraftPrompt(draftText,language,access);
   }
   if (admissions.test(brief.idea)) {
     const dates=brief.idea.match(new RegExp(date.source,'gi'))??[];

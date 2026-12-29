@@ -96,7 +96,7 @@ for(const language of ['vi','en']){
   accessRecord.targetAccess='workspace';
   accessRecord.language=language;
   accessRecord.review={result:'Answer',verdict:'revise',evidence:'Missing detail'};
-  assert.ok(m.buildContinuation(accessRecord).includes(workspace));
+  assert.equal(JSON.parse(m.buildContinuation(accessRecord).split('\n')[1]).originalPrompt,workspace);
   assert.equal(m.parseRecord(JSON.parse(JSON.stringify(accessRecord))).targetAccess,'workspace');
 }
 const oldAccess={...accessRecord};delete oldAccess.targetAccess;
@@ -135,3 +135,20 @@ for(const field of ['idea','task','scope','constraints','acceptance','audience']
 assert.ok(manualPrompt.includes('workspace') && !manualPrompt.includes('Nêu giả định'));
 assert.match(m.buildPrompt(manualTask,'vi','plan'),/giả định/);
 console.log('Task formatting, numeric boundaries, permissions and manual brief PASS');
+
+// ASF-PROMPT-QUALITY-001: keep recipient roles, permission and exact output constraints.
+const messageRequest='Soạn tin nhắn nhắc khách nhận ảnh lúc 16h ngày 18/7. Hỏi khách chọn màu ấm hay lạnh. Tối đa 30 từ.';
+const viMessage=m.taskOutput(messageRequest,'vi','portable');
+assert.ok(viMessage.includes(messageRequest));
+assert.match(viMessage,/Giữ đúng hành động, người thực hiện và mốc hẹn/);
+assert.match(viMessage,/Tự kiểm tra giới hạn độ dài/);
+assert.doesNotMatch(viMessage,/workspace/);
+const enMessage='Write a text message to the recipient. Keep it under 20 words.';
+const enOutput=m.taskOutput(enMessage,'en','workspace');
+assert.ok(enOutput.includes(enMessage));
+assert.match(enOutput,/who does what and when/);
+assert.match(enOutput,/Silently check any stated length limit/);
+assert.match(enOutput,/If workspace access is available/);
+assert.match(enOutput,/Never claim verification/);
+assert.match(m.taskOutput('Write an announcement. Leave blank.','en','portable'),/Preserve the requested blanks/);
+console.log('Prompt quality guidance and existing access constraints PASS');

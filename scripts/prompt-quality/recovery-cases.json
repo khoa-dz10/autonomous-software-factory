@@ -1,0 +1,133 @@
+[
+  {
+    "id": "recovery-json",
+    "language": "en",
+    "request": "Convert these shipment details to a raw JSON object, no Markdown. Use exactly these keys: reference, insured, boxes. Reference is SHP-908, insured is false (a boolean), boxes is 6 (an integer). Return only JSON.",
+    "rules": [
+      {
+        "name": "Exact raw JSON with required keys, values and types",
+        "kind": "json",
+        "value": {
+          "reference": "SHP-908",
+          "insured": false,
+          "boxes": 6
+        }
+      }
+    ]
+  },
+  {
+    "id": "recovery-csv",
+    "language": "en",
+    "request": "Make raw CSV, not Markdown. Header city,visits. Include rows in order: Hue: 12, Da Nang: 9, Can Tho: 4. Return only CSV.",
+    "rules": [
+      {
+        "name": "Exact CSV header, case, row order and values",
+        "kind": "csv",
+        "value": [
+          [
+            "city",
+            "visits"
+          ],
+          [
+            "Hue",
+            "12"
+          ],
+          [
+            "Da Nang",
+            "9"
+          ],
+          [
+            "Can Tho",
+            "4"
+          ]
+        ]
+      }
+    ]
+  },
+  {
+    "id": "recovery-message",
+    "language": "vi",
+    "request": "Viết tin nhắn nhắc bạn đọc trả sách lúc 17h ngày 9/11. Hỏi bạn đọc muốn gia hạn hay trả sách. Tối đa 24 từ, chỉ gửi nội dung tin nhắn.",
+    "rules": [
+      {
+        "name": "Nhắc trả sách đúng hành động",
+        "kind": "regex",
+        "value": "\\btrả sách\\b"
+      },
+      {
+        "name": "Đúng giờ",
+        "kind": "regex",
+        "value": "\\b17\\s*(?:h|giờ|:00)\\b"
+      },
+      {
+        "name": "Đúng ngày",
+        "kind": "regex",
+        "value": "\\b0?9/11\\b"
+      },
+      {
+        "name": "Đủ hai lựa chọn",
+        "kind": "regex",
+        "value": "(?:gia hạn[^?\\n]*trả sách|trả sách[^?\\n]*gia hạn)[^?\\n]*\\?\\s*$"
+      },
+      {
+        "name": "Tối đa 24 từ",
+        "kind": "words",
+        "value": 24
+      },
+      {
+        "name": "Không lời mô tả hoặc dấu hỏi lặp",
+        "kind": "absent",
+        "value": "hỏi bạn đọc|\\?\\s*\\?|chỉ sao chép"
+      }
+    ]
+  },
+  {
+    "id": "recovery-schedule",
+    "language": "vi",
+    "request": "Lập lịch học 10:10 đến 10:45, đọc 10 phút, luyện 15 phút, ôn 10 phút. Mỗi hoạt động một dòng, ghi khoảng giờ HH:MM rồi tên hoạt động. Chỉ có ba dòng.",
+    "rules": [
+      {
+        "name": "Ba dòng",
+        "kind": "lines",
+        "value": 3
+      },
+      {
+        "name": "Đúng giờ và tên hoạt động theo thứ tự",
+        "kind": "regex",
+        "value": "^\\s*10:10\\s*[-–—]\\s*10:20\\s+đọc[^\\n]*\\n\\s*10:20\\s*[-–—]\\s*10:35\\s+luyện[^\\n]*\\n\\s*10:35\\s*[-–—]\\s*10:45\\s+ôn[^\\n]*\\s*$"
+      }
+    ]
+  },
+  {
+    "id": "recovery-post",
+    "language": "vi",
+    "request": "Viết bài đăng giới thiệu hộp bút màu xanh dành cho học sinh. Tối đa 18 từ. Kết thúc bằng một câu hỏi. Không thêm giá hoặc khuyến mãi.",
+    "rules": [
+      {
+        "name": "Đúng sản phẩm và màu",
+        "kind": "regex",
+        "value": "hộp bút màu xanh"
+      },
+      {
+        "name": "Đúng đối tượng",
+        "kind": "regex",
+        "value": "học sinh"
+      },
+      {
+        "name": "Tối đa 18 từ",
+        "kind": "words",
+        "value": 18
+      },
+      {
+        "name": "Kết thúc bằng dấu hỏi",
+        "kind": "ending",
+        "value": "?"
+      },
+      {
+        "name": "Không thêm giá/khuyến mãi",
+        "kind": "absent",
+        "value": "\\bgiá\\b|khuyến mãi|giảm giá|miễn phí|\\?\\s*\\?"
+      }
+    ]
+  }
+]
