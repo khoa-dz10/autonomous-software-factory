@@ -2,7 +2,7 @@
 
 ## Prompt Studio 0.40.0
 
-Kế hoạch: [PROMPT-STUDIO-040](Milestones/PROMPT-STUDIO-040-PLAN.md). Sáu hồ sơ QA cục bộ được lưu trong Milestones/ với tên ASF lịch sử.
+Kế hoạch: [PROMPT-STUDIO-040](Milestones/PROMPT-STUDIO-040-PLAN.md). [QA cục bộ](Milestones/PROMPT-STUDIO-040-LOCAL-QA.md). Sáu hồ sơ QA cục bộ được lưu trong Milestones/ với tên ASF lịch sử.
 
 
 Các bản sao có thể đọc trên mọi máy ở Context/Milestones. Bản gốc cục bộ ở Documentation/.

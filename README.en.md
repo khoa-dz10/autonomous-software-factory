@@ -13,11 +13,18 @@ Enter either request in **Compose** and press Ctrl+Enter. Paste the response int
 
 For supported requests, Prompt Studio can form a Vietnamese question from the product and audience or restore the order, types and duplicates of a flat array. [Local evaluation](Context/Milestones/ASF-SHORT-OUTPUT-001-LOCAL-QA.md).
 
-Studio is a Windows desktop app for creating small command-line tools, running acceptance cases and packaging verified releases. Built-in profiles cover a calculator, temperature conversion, text processing and CSV reports.
+## Start using Prompt Studio
+
+1. Enter an idea in **Compose**, answer any clarifying questions.
+2. Review and copy the prompt to your chosen AI.
+3. Paste the response in **Evaluate**, inspect criteria and proposals.
+4. Accept or request changes to generate a continuation prompt. Save the record to resume later.
+
+Historical utilities are in **Tools**.
 
 ## Install on Windows x64
 
-Download Prompt Studio 0.40.0 and the checksum file into one folder.
+Download Prompt Studio 0.40.0 and the checksum file into one folder. If upgrading from ASF 0.39.0, install Prompt Studio, open it and verify your existing projects and records before uninstalling the old package. Keep application data during uninstall.
 
 - [Prompt Studio 0.40.0](https://github.com/khoa-dz10/prompt-studio/releases/tag/prompt-studio-v0.40.0)
 - [Prompt-Studio-0.40.0-setup.exe](https://github.com/khoa-dz10/prompt-studio/releases/download/prompt-studio-v0.40.0/Prompt-Studio-0.40.0-setup.exe)

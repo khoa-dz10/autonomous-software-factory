@@ -13,11 +13,18 @@ Nhập một trong hai yêu cầu sau ở **Soạn prompt** và nhấn Ctrl+Ente
 
 Prompt Studio có thể dựng lại câu hỏi từ sản phẩm và đối tượng hoặc khôi phục thứ tự, kiểu và giá trị lặp của mảng phẳng khi yêu cầu đủ rõ. [Xem kết quả kiểm thử](Context/Milestones/ASF-SHORT-OUTPUT-001-LOCAL-QA.md).
 
-Studio giúp bạn tạo công cụ dòng lệnh cho Windows, chạy các ca kiểm thử và đóng gói bản đã nghiệm thu. Bạn có thể bắt đầu với máy tính, bộ đổi nhiệt độ, xử lý văn bản hoặc báo cáo CSV.
+## Bắt đầu sử dụng Prompt Studio
+
+1. Nhập ý tưởng trong **Soạn prompt**, trả lời câu hỏi làm rõ nếu có.
+2. Xem và sao chép prompt sang AI bạn chọn.
+3. Dán phản hồi trong **Đánh giá**, xem tiêu chí và đề xuất.
+4. Chọn kết quả đạt hoặc cần sửa để tạo prompt tiếp tục. Lưu hồ sơ để tiếp tục phiên sau.
+
+Các công cụ lịch sử nằm trong **Công cụ**.
 
 ## Cài đặt trên Windows x64
 
-Tải bộ cài Prompt Studio 0.40.0 và tệp SHA-256 vào cùng thư mục.
+Tải bộ cài Prompt Studio 0.40.0 và tệp SHA-256 vào cùng thư mục. Với bản ASF 0.39.0, cài Prompt Studio, mở và kiểm tra dự án/hồ sơ hiện có trước khi gỡ bộ cài cũ. Giữ dữ liệu ứng dụng khi gỡ.
 
 - [Prompt Studio 0.40.0](https://github.com/khoa-dz10/prompt-studio/releases/tag/prompt-studio-v0.40.0)
 - [Prompt-Studio-0.40.0-setup.exe](https://github.com/khoa-dz10/prompt-studio/releases/download/prompt-studio-v0.40.0/Prompt-Studio-0.40.0-setup.exe)
