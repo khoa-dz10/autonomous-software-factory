@@ -12,7 +12,7 @@ const vietnamese: Record<string, string> = {
   "Evaluate": "Đánh giá",
   "Records": "Hồ sơ",
   "Tools": "Công cụ",
-  "Prompt Studio": "Soạn prompt",
+  "Compose prompt": "Soạn prompt",
   "Describe your idea. Prompt Studio will ask for any missing details.": "Nhập ý tưởng của bạn. Prompt Studio sẽ hỏi thêm nếu cần.",
   "New draft": "Tạo mới",
   "Save draft locally": "Lưu bản nháp",
