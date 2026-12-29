@@ -1,5 +1,10 @@
 # Các quyết định kỹ thuật đã quan sát
 
+## Prompt Studio 0.41.0
+
+Keep manual saved-record v1 and installed bundle identifier; store named projects in a separate local vault. Guard against concurrent changes and quota failures; keep checkpoint history explicitly bounded.
+
+
 ## Đổi tên sản phẩm
 
 Chủ dự án duyệt tên Prompt Studio và Update 1 (0.40.0). Tên hiển thị, gói cài, metadata và tài liệu hiện hành chuyển sang Prompt Studio. Các định danh lưu trữ và hồ sơ nghiệm thu lịch sử giữ tương thích.

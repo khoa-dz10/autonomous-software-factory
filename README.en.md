@@ -2,7 +2,7 @@
 
 # Prompt Studio
 
-**AI contributors** must read [AGENTS.md](AGENTS.md) and the [scope restrictions](Context/FEATURE_REGISTRY.md) before editing. Prompt Studio focuses on prompts, plans, context and evaluation for external AI. Prompt Studio 0.40.0 opens on Compose. Describe an idea, generate and copy a prompt, then use Evaluate and Records. Existing utility panels are in Tools. The following describes historical Studio capabilities.
+**AI contributors** must read [AGENTS.md](AGENTS.md) and the [scope restrictions](Context/FEATURE_REGISTRY.md) before editing. Prompt Studio focuses on prompts, plans, context and evaluation for external AI. Prompt Studio 0.41.0 opens on Compose. Describe an idea, generate and copy a prompt, then use Evaluate and Records. Existing utility panels are in Tools. The following describes historical Studio capabilities.
 
 ## Check short posts and JSON arrays in Prompt Studio
 
@@ -22,18 +22,27 @@ For supported requests, Prompt Studio can form a Vietnamese question from the pr
 
 Historical utilities are in **Tools**.
 
+## Plan and project context (Update 2)
+
+- Open **Plan & context**, create a named project from the current draft, then select it to autosave and resume its session.
+- Record a project summary, confirmed decisions and next action. Add plan steps or suggest an editable outline. Each step includes a deliverable, acceptance criteria, status and evidence.
+- Compose for a selected step; a session checkpoint preserves the previous draft. Save and restore checkpoints, or export project JSON for backup and transfer.
+- Click **?** beside editable fields for bilingual field instructions, examples and optionality.
+
+Projects use device-local WebView storage, with a browser-dependent quota. Existing v1 records and the manually saved draft remain supported. Export project JSON for long-term backups.
+
 ## Install on Windows x64
 
-Download Prompt Studio 0.40.0 and the checksum file into one folder. If upgrading from ASF 0.39.0, install Prompt Studio, open it and verify your existing projects and records before uninstalling the old package. Keep application data during uninstall.
+Download Prompt Studio 0.41.0 and the checksum file into one folder. If upgrading from ASF 0.39.0, install Prompt Studio, open it and verify your existing projects and records before uninstalling the old package. Keep application data during uninstall.
 
-- [Prompt Studio 0.40.0](https://github.com/khoa-dz10/prompt-studio/releases/tag/prompt-studio-v0.40.0)
-- [Prompt-Studio-0.40.0-setup.exe](https://github.com/khoa-dz10/prompt-studio/releases/download/prompt-studio-v0.40.0/Prompt-Studio-0.40.0-setup.exe)
-- [SHA256SUMS.txt](https://github.com/khoa-dz10/prompt-studio/releases/download/prompt-studio-v0.40.0/SHA256SUMS.txt)
+- [Prompt Studio 0.41.0](https://github.com/khoa-dz10/prompt-studio/releases/tag/prompt-studio-v0.41.0)
+- [Prompt-Studio-0.41.0-setup.exe](https://github.com/khoa-dz10/prompt-studio/releases/download/prompt-studio-v0.41.0/Prompt-Studio-0.41.0-setup.exe)
+- [SHA256SUMS.txt](https://github.com/khoa-dz10/prompt-studio/releases/download/prompt-studio-v0.41.0/SHA256SUMS.txt)
 
 In that folder, run:
 
 ```powershell
-Get-FileHash .\Prompt-Studio-0.40.0-setup.exe -Algorithm SHA256
+Get-FileHash .\Prompt-Studio-0.41.0-setup.exe -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 

@@ -1,0 +1,14 @@
+{
+  "acceptance": "Named projects isolate sessions and restore state, plan tasks have explicit deliverables and checks, context is user-controlled, fields have accessible bilingual help, prior records and installation are preserved.",
+  "mission_benefit": "Manage project plans, carry relevant context across sessions and assist entry of prompt data.",
+  "workstreams": [
+    "planning",
+    "context",
+    "prompt",
+    "brief",
+    "evaluation"
+  ],
+  "classification": "CORE",
+  "scope": "Project planning and session persistence in Workbench, bilingual field guidance, Windows packaging and release.",
+  "id": "PROMPT-STUDIO-041"
+}

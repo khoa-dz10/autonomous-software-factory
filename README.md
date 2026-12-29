@@ -2,7 +2,7 @@
 
 # Prompt Studio
 
-**AI tiếp quản dự án** cần đọc [AGENTS.md](AGENTS.md) và [phạm vi đã khóa](Context/FEATURE_REGISTRY.md) trước khi sửa. Prompt Studio tập trung tạo prompt, kế hoạch, ngữ cảnh và tiêu chí đánh giá cho AI bên ngoài. Prompt Studio 0.40.0 mở thẳng trang Soạn prompt. Nhập ý tưởng, chọn Tạo prompt để sao chép, sau đó dùng Đánh giá và Hồ sơ. Các bảng chức năng trước đây nằm trong Công cụ. Phần dưới mô tả các khả năng lịch sử của Studio.
+**AI tiếp quản dự án** cần đọc [AGENTS.md](AGENTS.md) và [phạm vi đã khóa](Context/FEATURE_REGISTRY.md) trước khi sửa. Prompt Studio tập trung tạo prompt, kế hoạch, ngữ cảnh và tiêu chí đánh giá cho AI bên ngoài. Prompt Studio 0.41.0 mở thẳng trang Soạn prompt. Nhập ý tưởng, chọn Tạo prompt để sao chép, sau đó dùng Đánh giá và Hồ sơ. Các bảng chức năng trước đây nằm trong Công cụ. Phần dưới mô tả các khả năng lịch sử của Studio.
 
 ## Kiểm tra bài đăng ngắn và mảng JSON trong Prompt Studio
 
@@ -22,18 +22,27 @@ Prompt Studio có thể dựng lại câu hỏi từ sản phẩm và đối tư
 
 Các công cụ lịch sử nằm trong **Công cụ**.
 
+## Kế hoạch và ngữ cảnh (Update 2)
+
+- Mở **Kế hoạch**, nhập tên và tạo dự án từ bản nháp hiện tại. Chọn dự án để tự động lưu và tiếp tục phiên gần nhất.
+- Nhập tóm tắt, quyết định đã xác nhận, việc tiếp theo; thêm từng bước hoặc gợi ý khung kế hoạch. Mỗi bước có đầu ra, tiêu chí, trạng thái và bằng chứng.
+- Chọn **Soạn prompt cho bước này** để chuyển sang nhiệm vụ đã chọn; bản nháp hiện tại được lưu thành mốc trước khi chuyển. Lưu mốc thủ công và khôi phục từ danh sách, hoặc xuất JSON dự án để sao lưu/chuyển máy.
+- Bấm dấu **?** cạnh ô nhập liệu để đọc cách nhập, ví dụ và trường hợp có thể để trống. Thay đổi ngôn ngữ giao diện để đọc hướng dẫn tương ứng.
+
+Dữ liệu được lưu trên thiết bị bằng WebView local storage, giới hạn dung lượng phụ thuộc môi trường. Bản ghi v1 và bản nháp lưu cũ vẫn sử dụng được. Xuất dự án để bảo quản lâu dài.
+
 ## Cài đặt trên Windows x64
 
-Tải bộ cài Prompt Studio 0.40.0 và tệp SHA-256 vào cùng thư mục. Với bản ASF 0.39.0, cài Prompt Studio, mở và kiểm tra dự án/hồ sơ hiện có trước khi gỡ bộ cài cũ. Giữ dữ liệu ứng dụng khi gỡ.
+Tải bộ cài Prompt Studio 0.41.0 và tệp SHA-256 vào cùng thư mục. Với bản ASF 0.39.0, cài Prompt Studio, mở và kiểm tra dự án/hồ sơ hiện có trước khi gỡ bộ cài cũ. Giữ dữ liệu ứng dụng khi gỡ.
 
-- [Prompt Studio 0.40.0](https://github.com/khoa-dz10/prompt-studio/releases/tag/prompt-studio-v0.40.0)
-- [Prompt-Studio-0.40.0-setup.exe](https://github.com/khoa-dz10/prompt-studio/releases/download/prompt-studio-v0.40.0/Prompt-Studio-0.40.0-setup.exe)
-- [SHA256SUMS.txt](https://github.com/khoa-dz10/prompt-studio/releases/download/prompt-studio-v0.40.0/SHA256SUMS.txt)
+- [Prompt Studio 0.41.0](https://github.com/khoa-dz10/prompt-studio/releases/tag/prompt-studio-v0.41.0)
+- [Prompt-Studio-0.41.0-setup.exe](https://github.com/khoa-dz10/prompt-studio/releases/download/prompt-studio-v0.41.0/Prompt-Studio-0.41.0-setup.exe)
+- [SHA256SUMS.txt](https://github.com/khoa-dz10/prompt-studio/releases/download/prompt-studio-v0.41.0/SHA256SUMS.txt)
 
 Trong PowerShell tại thư mục đó, chạy:
 
 ```powershell
-Get-FileHash .\Prompt-Studio-0.40.0-setup.exe -Algorithm SHA256
+Get-FileHash .\Prompt-Studio-0.41.0-setup.exe -Algorithm SHA256
 Get-Content .\SHA256SUMS.txt
 ```
 

@@ -1,5 +1,10 @@
 # Tiếp quản theo mục tiêu ASF
 
+## Prompt Studio 0.41.0
+
+PROMPT-STUDIO-041: use Plan & context to create a project, edit steps, auto-resume, save checkpoints and export JSON. Verify final CI/release before making publication claims.
+
+
 ## PROMPT-STUDIO-040
 
 Phiên bản 0.40.0 là bản tích hợp sáu mốc prompt. Đã kiểm tra frontend, Edge, benchmark replay, Windows native và cài đặt bảo toàn dữ liệu. Xem Milestones/PROMPT-STUDIO-040-LOCAL-QA.md và PR #3 / release để biết trạng thái nghiệm thu cuối. Bước tiếp theo là đo công sức thực tế, độ tự nhiên và khôi phục ngữ cảnh dài hạn.

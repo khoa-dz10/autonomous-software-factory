@@ -1,5 +1,10 @@
 # Lộ trình
 
+## Prompt Studio 0.41.0
+
+Update 2 implements project planning, long-term context, session recovery and bilingual field help. Next: independent real-world outcome and user-effort evaluation.
+
+
 ## Update 1 — Prompt Studio 0.40.0
 
 Tích hợp sáu mốc đã có, kiểm tra bản Windows và phát hành sau khi nghiệm thu. Tiếp theo: quản lý ngữ cảnh dài hạn, đánh giá độc lập và mức tiết kiệm công sức.
