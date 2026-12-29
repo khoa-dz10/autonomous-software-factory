@@ -1,4 +1,22 @@
 # Danh mục chức năng
+
+## Quyết định khóa phát triển theo mục tiêu
+
+Áp dụng cho việc phát triển ASF. Giữ mã, dữ liệu và chức năng cũ. Người dùng vẫn có thể soạn prompt cho AI bên ngoài về mọi lĩnh vực, kể cả lập trình. Các kế hoạch và hồ sơ nghiệm thu lịch sử chỉ dùng để tra cứu. Chỉ mở lại hướng đã khóa khi chủ dự án quyết định rõ phạm vi. Mọi hướng ngoài danh mục cho phép tại SESSION_PROTOCOL.md đều bị chặn theo quy trình.
+
+| Nhóm | Hướng xử lý | Căn cứ và việc cần xác minh |
+|---|---|---|
+| Planner, workflow, prompt preview | Ưu tiên rà soát và tái sử dụng | Có mục tiêu tự nhiên, kế hoạch và preview theo tài liệu M40. Cần kiểm tra khả năng tạo prompt đa lĩnh vực, xuất thủ công và tiếp nhận kết quả. |
+| Context, knowledge, handoff | Giữ và điều chỉnh | Có lịch sử và gói bàn giao; xác minh khả năng khôi phục ngữ cảnh cho AI bên ngoài. |
+| AI cục bộ/cloud và chi phí | Giới hạn | Chỉ hỗ trợ trực tiếp luồng cốt lõi, quyền, ngân sách và đo chi phí cho mỗi kết quả đạt. Khóa mở rộng hạ tầng mô hình độc lập. |
+| M1–M9, M21, Engine, IDE, sandbox | Khóa mở rộng | Dừng thêm profile Calculator, Temperature, Text, CSV, sinh/sửa mã, môi trường chạy và kiến thức riêng cho Engine. |
+| M10–M12 và M22–M36, QA phần mềm do ASF tạo | Khóa mở rộng | Dừng mở rộng bộ ca kiểm thử, so sánh phiên bản, phân tích lỗi sản phẩm sinh ra. Vẫn kiểm thử chính ASF và đánh giá kết quả AI theo brief. |
+| Build, publish, rollback, M13–M20 | Khóa dây chuyền phát hành sản phẩm sinh ra | Giữ phần ngữ cảnh, bằng chứng và bàn giao dự án dùng được cho AI ngoài. |
+| M41–M44, sổ chi phí cloud | Khóa mở rộng | Dừng chi tiết giao dịch, báo cáo hạch toán và phân trang M44. Giữ phần đã viết tại máy. |
+| IDE đa năng và hạ tầng nhiều tác nhân | Khóa | AI đích thực hiện nhiệm vụ, ASF cung cấp hướng dẫn và đánh giá. |
+
+## Lịch sử M1–M43
+
 | Nhóm | Chức năng đã nghiệm thu theo tài liệu đến M43 |
 |---|---|
 | Quản lý | Tạo dự án, workflow, lịch sử, bản nháp, workspace độc lập |

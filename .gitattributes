@@ -1,0 +1,2 @@
+# The constitution checksum is calculated over canonical LF bytes.
+Context/PRODUCT_CONSTITUTION.md text eol=lf

@@ -1,4 +1,16 @@
 # Lộ trình
+
+## Định hướng từ 2026-12-28
+
+Hiến pháp tại `Context/PRODUCT_CONSTITUTION.md` là nguồn mục tiêu chính thức. M1–M43 là lịch sử. Đã khóa mở rộng M44 về hạch toán cloud cùng các hướng ngoài mục tiêu theo `Context/FEATURE_REGISTRY.md`. Ưu tiên kiểm chứng chất lượng thành phẩm và bàn giao ngữ cảnh.
+
+1. **P0 — Quản trị**. Kiểm tra hiến pháp, hướng phát triển, hồ sơ nhiệm vụ và đường dẫn đóng băng. Kiểm tra quy tắc đang áp dụng tại GitHub trước khi kết luận về quyền hợp nhất.
+2. **P1 — Giới hạn phạm vi**. Áp dụng danh mục được phép cho từng nhiệm vụ theo SESSION_PROTOCOL.md. Bảo toàn mã và dữ liệu lịch sử.
+3. **P1 — Luồng cốt lõi**. Ưu tiên làm rõ ý tưởng, brief có cấu trúc, tạo và kiểm định prompt theo AI đích, sao chép/xuất, tiếp nhận kết quả và tạo prompt tiếp tục. Bắt đầu với luồng thủ công không cần API trả phí.
+4. **P2 — Đo hiệu quả**. Thử trên nhiều lĩnh vực với cùng đầu vào và tiêu chí so sánh. Đo mức đầy đủ, số lần sửa, công sức và tổng token/chi phí trên kết quả được chấp nhận. Chỉ mở rộng khi có bằng chứng.
+
+## Lịch sử M1–M43
+
 - M1–M4: E2E calculator, tích hợp Engine, nhiều profile, CSV đa module và sandbox.
 - M5–M9: version/rollback, hợp đồng CSV, installer/workspace, ngân sách cloud, planner.
 - M10–M12: preview, reusable acceptance cases, release gate.

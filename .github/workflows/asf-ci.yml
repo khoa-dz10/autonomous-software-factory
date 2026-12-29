@@ -18,6 +18,29 @@ env:
   STUDIO_ENABLE_CLOUD: '0'
 
 jobs:
+  constitution-check:
+    name: ASF constitution integrity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - name: Validate new task and changed paths against main
+        if: github.event_name == 'pull_request'
+        run: |
+          base=$(git rev-parse HEAD^1)
+          policy="$RUNNER_TEMP/asf-policy"
+          mkdir -p "$policy"
+          if git cat-file -e "$base:scripts/check_scope.py"; then
+            git archive "$base" scripts/check_scope.py scripts/alignment_gate.py scripts/verify_constitution.py | tar -x -C "$policy"
+            python3 "$policy/scripts/check_scope.py" "$base"
+          else
+            python3 scripts/check_scope.py "$base"
+          fi
+      - run: python3 scripts/test_constitution.py
+      - run: python3 scripts/test_session_start.py
   windows-tests:
     name: Studio Windows regression
     runs-on: windows-latest

@@ -1,0 +1,19 @@
+# Product mission and the mechanisms that enforce it require owner review.
+/AGENTS.md @khoa-dz10
+/GEMINI.md @khoa-dz10
+/CLAUDE.md @khoa-dz10
+/.github/copilot-instructions.md @khoa-dz10
+/Context/FEATURE_REGISTRY.md @khoa-dz10
+/Context/ROADMAP.md @khoa-dz10
+/scripts/check_scope.py @khoa-dz10
+/.gitattributes @khoa-dz10
+/Context/PRODUCT_CONSTITUTION.md @khoa-dz10
+/Context/constitution.lock.json @khoa-dz10
+/Context/SESSION_PROTOCOL.md @khoa-dz10
+/scripts/verify_constitution.py @khoa-dz10
+/scripts/alignment_gate.py @khoa-dz10
+/scripts/test_constitution.py @khoa-dz10
+/scripts/test_session_start.py @khoa-dz10
+/scripts/context_sync.py @khoa-dz10
+/.github/CODEOWNERS @khoa-dz10
+/.github/workflows/ @khoa-dz10

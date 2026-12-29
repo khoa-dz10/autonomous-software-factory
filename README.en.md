@@ -2,6 +2,8 @@
 
 # Autonomous Software Factory (ASF)
 
+**AI contributors** must read [AGENTS.md](AGENTS.md) and the [scope restrictions](Context/FEATURE_REGISTRY.md) before editing. ASF now focuses on prompts, plans, context and evaluation for external AI. The following describes the M43 release.
+
 Studio is a Windows desktop app for creating small command-line tools, running acceptance cases and packaging verified releases. Built-in profiles cover a calculator, temperature conversion, text processing and CSV reports.
 
 ## Install on Windows x64

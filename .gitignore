@@ -5,5 +5,7 @@ src-tauri/target/
 *.sqlite3-*
 dist/
 cloud-test.log
+Context/active-task.json
+Context/CURRENT_STATE.*
 src-tauri/gen/
 asf-engine.lock
