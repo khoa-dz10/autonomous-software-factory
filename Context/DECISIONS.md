@@ -1,5 +1,24 @@
 # Các quyết định kỹ thuật đã quan sát
 
+## Prompt Studio 0.42.3
+
+Keep the complete brief and the data permission boundary even on simple extraction. Do not infer the answer from field position. Compare the cost of repairs and failed attempts as well as first input. [0.42.3](Milestones/PROMPT-STUDIO-0423-ACCEPTANCE.md).
+
+## Prompt Studio 0.42.2
+
+Keep status requests in their original evidence order. Align separate named sources only for clear pairs. Measure all attempts and report new cases separately from development cases. [0.42.2](Milestones/PROMPT-STUDIO-0422-ACCEPTANCE.md).
+
+## Prompt Studio 0.42.1
+
+Treat claimed test execution separately from outcome. A smoke test cannot certify the interactive GUI. An external answer cannot authorize or verify itself. Hold the verdict pending on conflicting claims and let the reviewer request a correction. Count every model attempt in token comparisons.
+
+Prefer explicit project history selection and exact field matching. Preserve original brief and full pinned evidence. Track failures and repairs in total tokens and keep historic form time distinct from current paired effort.
+
+## Update 3 — long-session evaluation
+
+Preserve critical historical evidence by explicit user pins. Require completed status and cap the number of pins; keep the underlying project vault compatible. Outcome and effort evaluation use paired tasks and independent review; machine latency does not measure user effort.
+
+
 ## Prompt Studio 0.41.0
 
 Keep manual saved-record v1 and installed bundle identifier; store named projects in a separate local vault. Guard against concurrent changes and quota failures; keep checkpoint history explicitly bounded.

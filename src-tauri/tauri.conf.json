@@ -1,6 +1,6 @@
 {
     "productName":  "Prompt Studio",
-    "version":  "0.41.0",
+    "version":  "0.42.4",
     "identifier":  "local.appdevelopment.studio",
     "build":  {
                   "frontendDist":  "../dist",

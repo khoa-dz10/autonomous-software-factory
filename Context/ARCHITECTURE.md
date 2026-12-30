@@ -1,5 +1,24 @@
 # Kiến trúc ASF
 
+## Prompt Studio 0.42.3
+
+The prompt workflow can reuse concise evidence-only JSON contracts. The session renderer retains all original sources and repeats short count phrases only for ambiguous integer pairs. [0.42.3](Milestones/PROMPT-STUDIO-0423-ACCEPTANCE.md).
+
+## Prompt Studio 0.42.2
+
+Prompt workflow parses the two JSON keys. Session rendering can show one pinned source before confirmed decisions only when names select separate fields. No data is rewritten. The study scorer reads local JSON files and prints aggregate verdicts and paired effort. [0.42.2](Milestones/PROMPT-STUDIO-0422-ACCEPTANCE.md).
+
+## Prompt Studio 0.42.1
+
+The review panel gets independent project decisions and full completed-step records through a separate callback. Local status checks block contradictory acceptance and stale continuations. Structured JSON prompts retain user limits, target access, evidence and exact scope. No transport changes.
+
+Project history uses optional pinnedOnly, default false. Structured requests suppress exact duplicate fields only. Project reference is rendered before the request with quoted facts. Assisted mode retains all contextual fields. Audit is supported in existing record v1.
+
+## Prompt Studio 0.42.0 candidate
+
+Plan steps accept optional `pinned` in vault v1. Completed pinned evidence is copied in full into user-reference project context; up to five pinned entries plus five recent unpinned completed steps. Unpinned legacy entries retain prior behavior. Removing completed status clears the pin.
+
+
 ## Prompt Studio 0.41.0
 
 Project vault v1 is separate from prompt record v1. Named projects store the latest session, plan steps, decisions and up to 20 explicit or automatic checkpoints. Workbench retains its record contract. Session changes persist in local WebView storage; project JSON is portable. Project context is serialized as user data and does not grant permissions.

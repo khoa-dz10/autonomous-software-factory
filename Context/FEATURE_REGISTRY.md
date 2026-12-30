@@ -1,5 +1,28 @@
 # Danh mục chức năng
 
+## Prompt Studio 0.42.4
+
+Beginner bilingual compose / copy / review guidance, direct feedback-driven repair, explicitly sourced status tables and preservation of source-linked limits. [0.42.4](Milestones/PROMPT-STUDIO-0424-ACCEPTANCE.md).
+
+## Prompt Studio 0.42.3
+
+Count evidence disambiguation, singular key matching and compact bilingual JSON extraction with explicit access controls. [0.42.3](Milestones/PROMPT-STUDIO-0423-ACCEPTANCE.md).
+
+## Prompt Studio 0.42.2
+
+Bilingual two-field JSON guidance, disjoint named source ordering, exact status preservation and offline study scoring. [0.42.2](Milestones/PROMPT-STUDIO-0422-ACCEPTANCE.md).
+
+## Prompt Studio 0.42.1
+
+Bilingual evidence checks for explicit testing claims, verdict veto and recovery. Compact task template for explicit JSON-only contracts. Project storage stays at version 1.
+
+Compact project history with opt-in pins only, evidence-first reference text and bilingual read-only audit prompts. Local paired evaluation covers matching ordinary facts, baseline replay and user effort recorded separately.
+
+## Prompt Studio 0.42.0 candidate
+
+User-controlled pinned completed evidence for long-session prompt context, paired evaluation of project recovery and token usage, and masked independent review material.
+
+
 ## Prompt Studio 0.41.0
 
 Update 2: named project, editable sequential plan, evidence-required Done, session autosave and restore, checkpoint restore, project JSON, contextual prompt injection and bilingual field guidance.

@@ -122,13 +122,15 @@ export function arrangeStudio(w:Workbench, desktop=true){
   empty.append(art,emptyHeading,emptyHint);
   const previewBody=node('div','preview-body');
   previewBody.append(output,empty);
+  const nextHint=node('p','workflow-hint');
+  nextHint.id='workflow-next-hint';
   const copyBar=node('div','copy-bar');
   const copy=action('Copy prompt','copy',()=>w.copy.click());
   const next=action('Review AI result','arrow',()=>{show('review');w.result.focus();});
   copyBar.append(copy,next);
   const links=node('div','clarifications');
   links.append(...w.clarificationLinks);
-  preview.append(previewHead,previewBody,links,copyBar);
+  preview.append(previewHead,previewBody,links,nextHint,copyBar);
   const ideaWrap=node('div','idea-wrap');
   const idea=fields.idea;
   const ideaLabel=labelFor(idea);
@@ -177,8 +179,12 @@ export function arrangeStudio(w:Workbench, desktop=true){
   const shortcut=node('kbd','');
   shortcut.textContent='Ctrl + Enter';
   generate.append(shortcut,w.generate);
-  compose.append(ideaLabel,ideaWrap,w.intakeStatus,followup,options,details,generate);
-  review.append(group(w.result),w.automaticReview,w.prepareReview,w.criteriaPanel,group(w.evidence),group(w.verdict),w.continuePrompt);
+  const composeHint=node('p','workflow-hint','Paste your task and any source facts here. Generate the prompt; extra settings are optional.');
+  const reviewHint=node('p','workflow-hint','Paste the AI answer below. Check the automatic feedback, then write what needs fixing. Generate a repair prompt and paste it into the same AI chat.');
+  const repairActions=node('div','row repair-actions');
+  repairActions.append(w.recover);
+  compose.append(composeHint,ideaLabel,ideaWrap,w.intakeStatus,followup,options,details,generate);
+  review.append(reviewHint,group(w.result),w.automaticReview,group(w.evidence),repairActions,w.prepareReview,w.criteriaPanel,group(w.verdict),w.continuePrompt);
   w.continuePrompt.className='primary';
   const storage=node('div','row');
   storage.append(w.load,w.save);
@@ -220,6 +226,7 @@ export function arrangeStudio(w:Workbench, desktop=true){
       grid.classList.toggle('single',mode==='records'||mode==='plan');
     }
     bindText(status,()=>'');
+    sync();
     projectPanel.changeMode(mode);
     window.scrollTo(0,0);
   }
@@ -237,6 +244,8 @@ export function arrangeStudio(w:Workbench, desktop=true){
     output.hidden=!output.value;
     copy.disabled=!output.value;
     next.disabled=!output.value;
+    nextHint.hidden=!output.value;
+    bindText(nextHint,()=>t(review.hidden?'Copy this prompt, open your preferred AI chat and paste it there. Return here with the answer.':output.dataset.continuation?'Copy the repair or continuation prompt into the same AI chat. Paste its next answer on the left.':'The original prompt is shown here. Paste your AI answer on the left to review it.'));
     bindText(outputLabel,()=>t(output.value && output.dataset.continuation?'Continuation prompt':'Prompt preview'));
     charCount.textContent=output.value?t('{count} characters',{count:output.value.length}):'';
     w.intakeStatus.hidden=!!output.value;

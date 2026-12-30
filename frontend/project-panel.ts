@@ -1,5 +1,5 @@
 import {bindText} from './i18n.js';
-import {draftPlan,newProject,parseProject,parseVault,projectContext,vaultKey,statuses,type ProjectVault,type SessionMode,type WorkspaceProject,type PlanStep,type StepStatus} from './project-session.js';
+import {draftPlan,newProject,parseProject,parseVault,projectContext,maxPinnedEvidence,vaultKey,statuses,type ProjectVault,type SessionMode,type WorkspaceProject,type PlanStep,type StepStatus} from './project-session.js';
 import type {mountPromptWorkbench} from './prompt-workbench.js';
 
 type Workbench=ReturnType<typeof mountPromptWorkbench>;
@@ -37,15 +37,26 @@ export function mountProjectPanel(w:Workbench,show:(mode:SessionMode)=>void,sync
   const emptyStep=():PlanStep=>({title:'',deliverable:'',criteria:'',evidence:'',status:'todo'});
   function renderSteps(){steps.replaceChildren();const p=active();if(!p)return;
     p.steps.forEach((step,index)=>{const card=element('fieldset');card.className='plan-step';const legend=element('legend');bindText(legend,()=>tr('Bước ','Step ')+String(index+1));card.append(legend);
-      const stepField=(key:'title'|'deliverable'|'criteria'|'evidence',vi:string,en:string,max:number)=>{const input=element('textarea');input.rows=key==='title'?1:2;input.maxLength=max;input.value=step[key];input.addEventListener('input',()=>{step[key]=input.value;if(step.status==='done'&&!step.evidence.trim()){step.status='todo';state.value='todo';}contextChanged();});return field(`plan-${key}-${index}`,vi,en,input);};
-      const state=element('select');for(const [value,vi,en] of [['todo','Chờ thực hiện','To do'],['doing','Đang thực hiện','In progress'],['blocked','Vướng mắc','Blocked'],['done','Đã đạt','Done']]){const o=element('option',vi,en);o.value=value;state.append(o);}state.value=step.status;state.addEventListener('change',()=>{const value=state.value as StepStatus;if(value==='done'&&!step.evidence.trim()){state.value=step.status;notice('Cần ghi bằng chứng trước khi đánh dấu đạt.','Enter evidence before marking the step done.');return;}step.status=value;contextChanged();});
+      const pin=element('input');pin.type='checkbox';pin.checked=step.pinned===true;pin.disabled=step.status!=='done';
+      pin.addEventListener('change',()=>{if(pin.checked&&p.steps.filter(s=>s.pinned).length>=maxPinnedEvidence){pin.checked=false;notice('Chỉ ghim tối đa 5 bằng chứng quan trọng.','Pin up to 5 critical evidence entries.');return;}step.pinned=pin.checked;contextChanged();});
+      const stepField=(key:'title'|'deliverable'|'criteria'|'evidence',vi:string,en:string,max:number)=>{const input=element('textarea');input.rows=key==='title'?1:2;input.maxLength=max;input.value=step[key];input.addEventListener('input',()=>{step[key]=input.value;if(step.status==='done'&&!step.evidence.trim()){step.status='todo';state.value='todo';pin.disabled=true;pin.checked=false;delete step.pinned;}contextChanged();});return field(`plan-${key}-${index}`,vi,en,input);};
+      const state=element('select');for(const [value,vi,en] of [['todo','Chờ thực hiện','To do'],['doing','Đang thực hiện','In progress'],['blocked','Vướng mắc','Blocked'],['done','Đã đạt','Done']]){const o=element('option',vi,en);o.value=value;state.append(o);}state.value=step.status;state.addEventListener('change',()=>{const value=state.value as StepStatus;if(value==='done'&&!step.evidence.trim()){state.value=step.status;notice('Cần ghi bằng chứng trước khi đánh dấu đạt.','Enter evidence before marking the step done.');return;}step.status=value;pin.disabled=value!=='done';if(pin.disabled){pin.checked=false;delete step.pinned;}contextChanged();});
       card.append(stepField('title','Tên nhiệm vụ','Task title',500),stepField('deliverable','Đầu ra cần có','Deliverable',4000),stepField('criteria','Tiêu chí nghiệm thu','Acceptance criteria',4000),field(`plan-status-${index}`,'Trạng thái','Status',state),stepField('evidence','Bằng chứng / tiến độ','Evidence / progress',12000));
+      card.append(field(`plan-pin-${index}`,'Ghim toàn bộ bằng chứng đã đạt vào prompt','Pin full completed evidence in prompt',pin));
       const use=button('Soạn prompt cho bước này','Compose prompt for this step',()=>{if(!step.title.trim()||!step.criteria.trim()){notice('Điền tên và tiêu chí của bước trước.','Enter the step title and criteria first.');return;}if(step.status==='done'){notice('Bước đã đạt. Chọn bước chưa hoàn tất.','This step is complete. Select an unfinished step.');return;}if(!window.confirm(tr('Chuyển nhiệm vụ hiện tại sang bước này? Hãy ghi bằng chứng của nhiệm vụ trước vào kế hoạch.','Switch to this step? Record the previous task evidence in the plan first.')))return;if(!checkpoint(w.snapshot().record.brief.task))return;step.status='doing';w.usePlanStep(step.title,step.deliverable,step.criteria);show('compose');save();sync();});
       const remove=button('Xóa bước','Remove step',()=>{if(window.confirm(tr('Xóa bước này khỏi kế hoạch?','Remove this step from the plan?'))){p.steps.splice(index,1);contextChanged();renderSteps();}});
       const row=element('div');row.className='row';row.append(use,remove);card.append(row);steps.append(card);
     });
   }
-  function render(){renderPicker();body.hidden=!active();summary.render();decisions.render();next.render();renderSteps();renderCheckpoints();}
+  const pinsOnly=element('input');
+  pinsOnly.type='checkbox';
+  pinsOnly.addEventListener('change',()=>{
+    const p=active();
+    if(!p)return;
+    p.pinnedOnly=pinsOnly.checked;
+    contextChanged();
+  });
+  function render(){pinsOnly.checked=active()?.pinnedOnly===true;renderPicker();body.hidden=!active();summary.render();decisions.render();next.render();renderSteps();renderCheckpoints();}
   function renderCheckpoints(){checkpointPicker.replaceChildren();const p=active();for(const [index,c] of (p?.checkpoints??[]).entries()){const option=element('option');option.value=String(index);option.textContent=c.label+' · '+c.created;checkpointPicker.append(option);}}
   function checkpoint(label:string){const p=active();if(!p)return false;if(p.checkpoints.length>=20){notice('Đã đủ 20 mốc. Hãy xuất dự án rồi xóa mốc cũ nếu cần.','20 checkpoints saved. Export the project and remove an old checkpoint if needed.');return false;}p.checkpoints.push({label:label.slice(0,500)||tr('Mốc công việc','Work checkpoint'),created:new Date().toISOString(),session:{...w.snapshot(),mode}});if(!save()){p.checkpoints.pop();return false;}renderCheckpoints();return true;}
   function open(p:WorkspaceProject){vault.active=p.id;w.restoreSession(p.session);mode=p.session.mode;render();show(mode);sync();save();}
@@ -59,9 +70,21 @@ export function mountProjectPanel(w:Workbench,show:(mode:SessionMode)=>void,sync
   const projectHint=element('p','Chọn dự án để tự động lưu và tiếp tục phiên gần nhất. Mỗi dự án giữ bản nháp, kết quả, ngữ cảnh và kế hoạch riêng.','Select a project to autosave and resume the latest session. Each project keeps its own draft, results, context and plan.');
   const buttons=element('div');buttons.className='row';buttons.append(suggest,add);
   const checkpointActions=element('div');checkpointActions.className='row';checkpointActions.append(button('Lưu mốc phiên hiện tại','Save current checkpoint',()=>{if(checkpoint(w.snapshot().record.brief.task))notice('Đã lưu mốc phiên.','Checkpoint saved.');}),button('Khôi phục mốc','Restore checkpoint',()=>{const p=active(),c=p?.checkpoints[Number(checkpointPicker.value)];if(!c||!window.confirm(tr('Khôi phục bản nháp và kết quả tại mốc này?','Restore draft and result at this checkpoint?')))return;if(!checkpoint(w.snapshot().record.brief.task))return;w.restoreSession(c.session);show(c.session.mode);sync();save();}),button('Xóa mốc đã chọn','Remove selected checkpoint',()=>{const p=active(),i=Number(checkpointPicker.value);if(p?.checkpoints[i]&&window.confirm(tr('Xóa mốc này?','Remove this checkpoint?'))){p.checkpoints.splice(i,1);save();renderCheckpoints();}}));
-  body.append(summary.wrap,decisions.wrap,next.wrap,element('h3','Các mốc phiên','Session checkpoints'),field(checkpointPicker.id,'Mốc đã lưu','Saved checkpoint',checkpointPicker),checkpointActions,element('h3','Kế hoạch theo bước','Step-by-step plan'),buttons,steps);
+  const historyChoice=field('project-pins-only','Chỉ đưa các bước đã ghim vào lịch sử trong prompt','Include only pinned steps in prompt history',pinsOnly);
+  body.append(summary.wrap,decisions.wrap,next.wrap,historyChoice,element('h3','Các mốc phiên','Session checkpoints'),field(checkpointPicker.id,'Mốc đã lưu','Saved checkpoint',checkpointPicker),checkpointActions,element('h3','Kế hoạch theo bước','Step-by-step plan'),buttons,steps);
   panel.append(projectHeading,projectHint,field(select.id,'Dự án đang làm','Active project',select),field(name.id,'Tên dự án mới','New project name',name),create,body,field(transfer.id,'Dữ liệu dự án (JSON)','Project data (JSON)',transfer),exportProject,importProject,status);
-  w.setContextProvider(()=>{const p=active();return p?projectContext(p,w.snapshot().record.language):'';});
+  w.setEvidenceProvider(()=>{
+    const p=active();
+    if(!p)return '';
+    // A shortened preview may omit a later qualification. Check full recorded evidence.
+    return [p.decisions,...p.steps.filter(s=>s.status==='done').map(s=>s.evidence)].join('\n');
+  });
+  w.setContextProvider(()=>{
+    const p=active();
+    if(!p)return '';
+    const {record}=w.snapshot();
+    return projectContext(p,record.language,record.assisted?undefined:record.brief);
+  });
   render();if(storageError)notice('Không đọc được dữ liệu dự án đã lưu.','Stored project data could not be read.');
   return {panel,save,changeMode:(value:string)=>{if(['compose','review','records','plan'].includes(value)){mode=value as SessionMode;if(active())save();}},resume:()=>{const p=active();if(p){w.restoreSession(p.session);mode=p.session.mode;show(mode);sync();return true;}return false;},detach:()=>{if(active()){vault.active=null;save();render();}},hasProject:()=>!!active()};
 }

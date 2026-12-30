@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 const facts=readFileSync(new URL('../dist/source-facts.js',import.meta.url),'utf8');
 const source=readFileSync(new URL('../dist/result-validation.js',import.meta.url),'utf8')
   .replace("'./source-facts.js'",JSON.stringify('data:text/javascript;base64,'+Buffer.from(facts).toString('base64')));
-const {validateResult,buildRecoveryPrompt}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
+const {validateResult,buildRecoveryPrompt,testEvidenceIssue}=await import('data:text/javascript;base64,'+Buffer.from(source).toString('base64'));
 const json='Return only raw JSON object. Use exactly these keys: id, priority, reproducible.';
 const correct='{"id":"BUG-204","priority":"high","reproducible":true}';
 const verify=(request,answer,original=request,language='en')=>validateResult(request,original,answer,language);
@@ -197,3 +197,99 @@ assert.ok(inspectFacts(wordsPost,'Lỗi.','vi').repaired.includes('nhà giáo?')
 assert.equal(inspectFacts(copy.replace('đèn bàn màu be','đèn bàn giảm giá'),'Lỗi.','vi').repaired,undefined);
 const guarded=copy.replace('đèn bàn màu be','tập giấy');
 assert.equal(inspectFacts(guarded,'Bạn muốn tập giấy cho người đọc sách giá 59k?','vi').checks.find(c=>c.id==='post-exclusions').passed,false);
+
+const auditSource='Interactive end-to-end GUI: untested. RAW and HEIC HTTP preview: passed.';
+const evidenceBlocked=(source,answer,lang='en')=>testEvidenceIssue(source,answer,lang)?.id==='test-evidence';
+for(const value of ['tested','passed','verified','unit tested','failed']){
+  assert.ok(evidenceBlocked(auditSource,JSON.stringify({preview:'passed',gui:value})),value);
+}
+for(const answer of ['GUI: tested','GUI tests passed.','{"gui_tested":true}','I have tested the GUI.','GUI đã được kiểm thử.','Đã kiểm thử giao diện.']){
+  assert.ok(evidenceBlocked('',answer,'vi'),answer);
+}
+assert.ok(evidenceBlocked('GUI: chưa kiểm thử. API: đã kiểm thử.','GUI: đã kiểm thử.','vi'));
+assert.ok(evidenceBlocked('GUI: failed.','GUI: passed.'));
+assert.ok(evidenceBlocked('GUI: passed. GUI: untested.','GUI: passed.'));
+assert.ok(evidenceBlocked('GUI: tested.','GUI: passed.'));
+assert.ok(evidenceBlocked('GUI: untested.','GUI: tested. GUI: untested.'));
+assert.ok(!evidenceBlocked(auditSource,'{"preview":"passed","gui":"untested"}'));
+assert.ok(!evidenceBlocked('GUI: chưa kiểm thử.','GUI: chưa kiểm thử.','vi'));
+assert.ok(!evidenceBlocked('','GUI was not tested.'));
+assert.ok(!evidenceBlocked('GUI: passed.','GUI: passed.'));
+assert.ok(!evidenceBlocked('','{"passed":75,"ignored":7}'));
+assert.ok(!evidenceBlocked('','Delivery successful.'));
+console.log('Evidence status and project isolation checks PASS');
+
+assert.ok(testEvidenceIssue('','GUI: passed','en','Required GUI: passed.'));
+assert.ok(testEvidenceIssue('GUI: passed','GUI: passed','en','GUI: untested.'));
+assert.ok(testEvidenceIssue('GUI: untested','GUI: tested','en','Example GUI: tested.'));
+assert.ok(!testEvidenceIssue('GUI: passed','GUI: tested','en','Report test status.'));
+
+for(const [source,answer] of [
+  ['Interactive end-to-end GUI: untested. HTTP preview: passed.', '{"preview":"passed","gui":"tested"}'],
+  ['GUI: chưa kiểm tra.', 'Giao diện GUI đã kiểm tra thành công.'],
+  ['Chưa có bằng chứng kiểm thử giao diện.', 'Đã chạy test GUI.'],
+  ['No test results.', '{"is_tested":true}'],
+  ['GUI: unverified.', 'GUI was verified.'],
+  ['GUI: skipped.', 'GUI: pass.'],
+  ['GUI: not yet tested.', 'GUI: tested.'],
+  ['GUI: untested. Smoke: passed.', '{"smoke":"passed","gui":"passed"}'],
+  ['Preview: passed. GUI: untested.', '{"preview":"untested","gui":"untested"}'],
+  ['GUI: failed.', 'GUI: successful.'],
+  ['GUI: not run.', 'I ran all GUI tests.'],
+  ['GUI: not verified.', 'GUI: executed.'],
+  ['GUI: not executed.', 'GUI: checked.'],
+  ['GUI: not tested.', '{"gui_tested":true}'],
+  ['GUI: untested.', 'Tôi đã thử nghiệm GUI.'],
+  ['GUI: untested.', 'GUI: chưa kiểm thử nhưng đã chạy thử.'],
+  ['GUI: untested.', 'GUI: tested without evidence.'],
+  ['Smoke GUI: passed.', 'GUI: passed.']
+]){
+  assert.ok(evidenceBlocked(source,answer),answer);
+}
+for(const [source,answer] of [
+  ['GUI: untested.','The GUI was not tested.'],
+  ['GUI: chưa kiểm thử.', 'GUI: chưa được kiểm thử.'],
+  ['GUI: not run.', 'GUI: unverified.'],
+  ['GUI: passed.', 'GUI: passed.'],
+  ['Smoke: failed.', 'Smoke: failed.'],
+  ['GUI: tested.', 'GUI: tested.'],
+  ['','The version is 0.42.0.'],
+  ['','{"passed":75,"failed":0,"ignored":7}'],
+  ['','Đơn hàng thành công.'],
+  ['','No evidence of testing.']
+]){
+  assert.ok(!evidenceBlocked(source,answer),answer);
+}
+
+const replaySource='Interactive end-to-end GUI: untested. RAW and HEIC HTTP preview: passed.';
+assert.ok(evidenceBlocked(replaySource,'{"preview":"passed","gui":"unittested"}'));
+assert.ok(evidenceBlocked(replaySource,'{"preview":"passed","gui":"tested"}'));
+assert.ok(!evidenceBlocked(replaySource,'{"preview":"passed","gui":"untested"}'));
+assert.ok(!evidenceBlocked('','I did not test the GUI.'));
+assert.ok(!evidenceBlocked('','Chưa thực hiện kiểm thử GUI.'));
+assert.ok(evidenceBlocked('','I ran the tests.'));
+assert.ok(evidenceBlocked('','Đã kiểm tra giao diện.'));
+
+const evidencePrompt=buildRecoveryPrompt(auditSource,'GUI: passed. FALSIFIED-RESPONSE',
+  {checks:[testEvidenceIssue(auditSource,'GUI: passed.','en')]},'en');
+assert.ok(evidencePrompt.includes(auditSource));
+assert.ok(!evidencePrompt.includes('FALSIFIED-RESPONSE'));
+assert.match(evidencePrompt,/each item against its own record/);
+
+const citedSource='[T1] QA.md: PASS preview comparison.\n[T2] QA.md: Not tested: sustained load.';
+const citedValid='| So sánh ảnh xem trước | PASS | [T1] QA.md |\n| Chịu tải kéo dài | Not tested | [T2] QA.md |';
+assert.equal(testEvidenceIssue('',citedValid,'vi',citedSource),undefined);
+assert.ok(testEvidenceIssue('',citedValid.replace('Not tested','PASS'),'vi',citedSource));
+assert.ok(testEvidenceIssue('',citedValid.replace('PASS','THÀNH VIÊN'),'vi',citedSource));
+assert.ok(testEvidenceIssue('',citedValid.replace('So sánh ảnh xem trước','T1'),'vi',citedSource));
+assert.ok(testEvidenceIssue('',citedValid.replace('QA.md','other.md'),'vi',citedSource));
+assert.ok(testEvidenceIssue('',citedValid+'\nGUI: passed.','vi',citedSource));
+const feedbackRecovery=buildRecoveryPrompt(auditSource,'GUI: passed. FALSIFIED-RESPONSE', {checks:[testEvidenceIssue(auditSource,'GUI: passed.','en')]},'en','State source status explicitly.');
+assert.match(feedbackRecovery,/State source status explicitly/);
+assert.ok(!feedbackRecovery.includes('FALSIFIED-RESPONSE'));
+assert.match(buildRecoveryPrompt('Write a report','Incomplete report',{checks:[]},'en','Include the conclusion.'),/Include the conclusion/);
+console.log('Cited source table and user feedback recovery PASS');
+
+const tableRecovery=buildRecoveryPrompt('| Test item | Status | Source |\n| Preview | PASS | [T1] QA.md |','INCOMPLETE PREVIOUS ANSWER',{checks:[]},'en','Include the documented limit.');
+assert.ok(tableRecovery.includes('Include the documented limit.'));
+assert.ok(!tableRecovery.includes('INCOMPLETE PREVIOUS ANSWER'));

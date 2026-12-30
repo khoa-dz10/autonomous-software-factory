@@ -99,6 +99,10 @@ body.studio {
 .preview-blank p { max-width:270px; color:var(--quiet); margin:7px 0 0; line-height:1.6 }
 .studio #brief-output { height:100%; padding:18px 21px; resize:none; border:0; border-radius:0; font:14px/1.72 "Segoe UI",sans-serif }
 .studio #brief-output:focus { box-shadow:inset 0 0 0 2px #9486ec }
+.workflow-hint { font-size:13px; line-height:1.5; color:#3d327f; background:#f5f4fe; border-radius:8px; padding:10px 12px; margin:0 0 12px }
+.preview > .workflow-hint { margin:0 18px 12px }
+.repair-actions { margin:8px 0 16px }
+.repair-actions button { width:100%; background:var(--tint); color:var(--accent); border-color:var(--line) }
 .copy-bar { border-top:1px solid #ebeaf2; padding:14px 18px; justify-content:space-between }
 .copy-bar .action:enabled:first-child { color:var(--accent); background:var(--tint); border-color:transparent }
 .studio .action:disabled { color:#83889c; opacity:.76 }
@@ -210,6 +214,7 @@ body.studio {
 .studio .project-body {display:grid;gap:12px}
 .studio .project-field {min-width:0}
 .studio .project-field textarea,.studio .project-field input,.studio .project-field select {width:100%;margin:3px 0 8px}
+.studio .project-field input[type=checkbox] {width:auto}
 .studio .plan-step {border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;min-width:0}
 .studio .plan-step legend {padding:0 6px;font-weight:700}
 .studio .plan-step textarea {min-height:58px}

@@ -31,6 +31,14 @@ Các công cụ lịch sử nằm trong **Công cụ**.
 
 Dữ liệu được lưu trên thiết bị bằng WebView local storage, giới hạn dung lượng phụ thuộc môi trường. Bản ghi v1 và bản nháp lưu cũ vẫn sử dụng được. Xuất dự án để bảo quản lâu dài.
 
+## Ứng viên Update 3 · 0.42.4
+
+Trong **Kế hoạch**, ghim bước đã đạt để đưa toàn văn bằng chứng vào prompt. Chọn **Chỉ đưa các bước đã ghim vào lịch sử trong prompt** để bỏ qua lịch sử hoàn thành chưa ghim. Khi chưa có bước ghim, tùy chọn này bỏ toàn bộ lịch sử đã hoàn thành.
+
+Ghi một trạng thái trên mỗi dòng trong phần quyết định đã xác nhận hoặc bằng chứng của bước đã đạt. Ví dụ, ghi `GUI: chưa kiểm thử` và `Xem trước: đạt` ở hai dòng riêng, kèm mã biên bản trên dòng kế tiếp. Dán phản hồi gốc vào **Đánh giá**. Nếu AI báo đã kiểm thử trái với hồ sơ, Studio chặn nghiệm thu và gợi ý sửa. Đối chiếu nguồn trước khi duyệt.
+
+Bản 0.42.4 hướng dẫn từng bước từ dán yêu cầu, sao chép sang AI, nhận kết quả đến tạo prompt sửa. Có thể ghi nhận xét rồi tạo prompt sửa trực tiếp. Bảng đối chiếu có mã nguồn được hướng dẫn giữ nguyên trạng thái và tài liệu tương ứng. [Báo cáo ứng viên 0.42.4](Context/Milestones/PROMPT-STUDIO-0424-ACCEPTANCE.md). Mục tải xuống bên dưới dành cho bản thử nghiệm công khai trước đó.
+
 ## Cài đặt trên Windows x64
 
 Tải bộ cài Prompt Studio 0.41.0 và tệp SHA-256 vào cùng thư mục. Với bản ASF 0.39.0, cài Prompt Studio, mở và kiểm tra dự án/hồ sơ hiện có trước khi gỡ bộ cài cũ. Giữ dữ liệu ứng dụng khi gỡ.

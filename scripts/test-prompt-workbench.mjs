@@ -263,3 +263,35 @@ assert.deepEqual(JSON.parse(proposal.value),expected);
 fireInput(factsUi.result,JSON.stringify(expected));assert.equal(proposal.hidden,true);
 assert.equal(factsUi.verdict.value,'pending');
 console.log('Workbench source-fact repairs, override guard, restore and manual acceptance PASS');
+
+const qaUi=mountPromptWorkbench(new Element('anchor'));
+for(const [name,field] of Object.entries(qaUi.fields)){
+  if(name!=='target')fireInput(field,name==='acceptance'?'Verify GUI evidence':'Review the GUI test record');
+}
+let report='GUI: untested. Preview: passed.';
+qaUi.setEvidenceProvider(()=>report);
+fireInput(qaUi.result,'{"gui":"tested","preview":"passed"}');
+fireInput(qaUi.evidence,'AI claims success.');
+qaUi.prepareReview.fire('click');
+const criterion=qaUi.criteriaPanel.children[0];
+const choice=criterion.children.find(x=>x.id==='criterion-verdict-0');
+const proof=criterion.children.find(x=>x.id==='criterion-evidence-0');
+choice.value='pass';choice.fire('change');fireInput(proof,'Claim repeated.');
+function tryAccept(){
+  qaUi.verdict.value='accepted';qaUi.verdict.fire('change');
+  return qaUi.verdict.value;
+}
+assert.equal(tryAccept(),'pending');
+assert.equal(qaUi.recover.disabled,false);
+qaUi.continuePrompt.fire('click');
+assert.equal(qaUi.output.value,'');
+assert.equal(qaUi.snapshot().record.review.result,'{"gui":"tested","preview":"passed"}');
+report='GUI: passed. Preview: passed.';
+qaUi.invalidateContext();
+assert.equal(tryAccept(),'accepted');
+const acceptedSession=qaUi.snapshot();
+report='GUI: untested. Preview: passed.';
+qaUi.restoreSession(acceptedSession);
+assert.equal(qaUi.verdict.value,'pending');
+assert.equal(tryAccept(),'pending');
+console.log('Test evidence veto, source changes, manual review and restored sessions PASS');

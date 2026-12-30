@@ -31,6 +31,14 @@ Historical utilities are in **Tools**.
 
 Projects use device-local WebView storage, with a browser-dependent quota. Existing v1 records and the manually saved draft remain supported. Export project JSON for long-term backups.
 
+## Update 3 candidate · 0.42.3
+
+In the project plan, pin completed steps to retain their full evidence. Select **Include only pinned steps in prompt history** to omit other completed steps. Without pins this removes all completed history.
+
+Record one status per line in confirmed decisions or completed step evidence, e.g. `GUI: untested` and `Preview: passed`. Include the report reference on the following line. Paste the original AI output in Review. A conflicting claim blocks acceptance. Verify each item against its own report.
+
+[0.42.3 evaluation](Context/Milestones/PROMPT-STUDIO-0423-ACCEPTANCE.md). The download section below refers to the earlier public prerelease.
+
 ## Install on Windows x64
 
 Download Prompt Studio 0.41.0 and the checksum file into one folder. If upgrading from ASF 0.39.0, install Prompt Studio, open it and verify your existing projects and records before uninstalling the old package. Keep application data during uninstall.
