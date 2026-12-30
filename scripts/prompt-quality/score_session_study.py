@@ -71,9 +71,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for item in ("trial", "effort", "review"):
         parser.add_argument(item, type=Path)
+    parser.add_argument("--version", choices=("0.42.3", "0.42.4"), default="0.42.3")
     args = parser.parse_args()
     pair, review = read(args.effort), read(args.review)
-    require(pair["version"] == "0.42.3" and review["study"] == "validation-0423", "Wrong candidate")
+    study = "validation-" + args.version.replace(".", "")
+    require(pair["version"] == args.version and review["study"] == study, "Wrong candidate")
     require(named(pair["participant"]) and named(review["reviewer"]) and
             pair["participant"].strip().casefold() != review["reviewer"].strip().casefold(),
             "Use distinct participant and reviewer codes")

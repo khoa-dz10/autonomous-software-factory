@@ -81,6 +81,38 @@ window.__TAURI__ = {core:{invoke:async (command, args) => {
 
 
 class DynamicLocaleTest(unittest.TestCase):
+    def test_beginner_handoff_workflow(self):
+        playwright = self.enterContext(sync_playwright())
+        browser = playwright.chromium.launch(channel="msedge", headless=True)
+        self.addCleanup(browser.close)
+        page = browser.new_page(viewport={"width": 1000, "height": 720})
+        errors = []
+        page.on("pageerror", lambda error: errors.append(str(error)))
+        page.add_init_script(MOCK)
+        page.route("http://localhost/**", lambda route: route.fulfill(
+            path=DIST / (route.request.url.rsplit("/", 1)[-1] or "index.html")
+        ))
+        page.goto("http://localhost/")
+        expect(page.locator('.compose .workflow-hint')).to_contain_text('Dán đề bài')
+        page.fill('#brief-idea', 'Tạo bảng QA gồm tên phép kiểm, trạng thái và nguồn, tối đa 180 từ.\n[T1] QA.md: PASS preview comparison.\n[T2] QA.md: Not tested: sustained load.')
+        page.set_default_timeout(5000)
+        page.locator('.generate-row button.primary').click()
+        expect(page.locator('#brief-output')).to_have_value(re.compile(r'\[T1\] QA.md'))
+        expect(page.locator('#workflow-next-hint')).to_contain_text('Sao chép prompt')
+        page.locator('.copy-bar .action').last.click()
+        expect(page.locator('.review .workflow-hint')).to_contain_text('Dán câu trả lời AI')
+        page.fill('#brief-result', '| T1 | PASS | QA.md |\n| T2 | Not tested | QA.md |')
+        expect(page.locator('#automatic-checks')).to_contain_text('T1')
+        page.fill('#brief-evidence', 'Giữ tên và trạng thái từng phép kiểm.')
+        expect(page.locator('#automatic-recover')).to_be_enabled()
+        page.click('#automatic-recover')
+        expect(page.locator('#brief-output')).to_have_value(re.compile('Giữ tên và trạng thái từng phép kiểm'))
+        expect(page.locator('#workflow-next-hint')).to_contain_text('cùng cuộc trò chuyện AI')
+        page.select_option('#app-language','en')
+        expect(page.locator('.review .workflow-hint')).to_contain_text('Paste the AI answer')
+        expect(page.locator('#workflow-next-hint')).to_contain_text('same AI chat')
+        self.assertEqual(errors, [])
+
     def test_automatic_result_recovery(self):
         playwright = self.enterContext(sync_playwright())
         browser = playwright.chromium.launch(channel="msedge", headless=True)

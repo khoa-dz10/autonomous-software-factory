@@ -275,3 +275,21 @@ const evidencePrompt=buildRecoveryPrompt(auditSource,'GUI: passed. FALSIFIED-RES
 assert.ok(evidencePrompt.includes(auditSource));
 assert.ok(!evidencePrompt.includes('FALSIFIED-RESPONSE'));
 assert.match(evidencePrompt,/each item against its own record/);
+
+const citedSource='[T1] QA.md: PASS preview comparison.\n[T2] QA.md: Not tested: sustained load.';
+const citedValid='| So sánh ảnh xem trước | PASS | [T1] QA.md |\n| Chịu tải kéo dài | Not tested | [T2] QA.md |';
+assert.equal(testEvidenceIssue('',citedValid,'vi',citedSource),undefined);
+assert.ok(testEvidenceIssue('',citedValid.replace('Not tested','PASS'),'vi',citedSource));
+assert.ok(testEvidenceIssue('',citedValid.replace('PASS','THÀNH VIÊN'),'vi',citedSource));
+assert.ok(testEvidenceIssue('',citedValid.replace('So sánh ảnh xem trước','T1'),'vi',citedSource));
+assert.ok(testEvidenceIssue('',citedValid.replace('QA.md','other.md'),'vi',citedSource));
+assert.ok(testEvidenceIssue('',citedValid+'\nGUI: passed.','vi',citedSource));
+const feedbackRecovery=buildRecoveryPrompt(auditSource,'GUI: passed. FALSIFIED-RESPONSE', {checks:[testEvidenceIssue(auditSource,'GUI: passed.','en')]},'en','State source status explicitly.');
+assert.match(feedbackRecovery,/State source status explicitly/);
+assert.ok(!feedbackRecovery.includes('FALSIFIED-RESPONSE'));
+assert.match(buildRecoveryPrompt('Write a report','Incomplete report',{checks:[]},'en','Include the conclusion.'),/Include the conclusion/);
+console.log('Cited source table and user feedback recovery PASS');
+
+const tableRecovery=buildRecoveryPrompt('| Test item | Status | Source |\n| Preview | PASS | [T1] QA.md |','INCOMPLETE PREVIOUS ANSWER',{checks:[]},'en','Include the documented limit.');
+assert.ok(tableRecovery.includes('Include the documented limit.'));
+assert.ok(!tableRecovery.includes('INCOMPLETE PREVIOUS ANSWER'));

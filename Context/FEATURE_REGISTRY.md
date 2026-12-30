@@ -1,5 +1,9 @@
 # Danh mục chức năng
 
+## Prompt Studio 0.42.4
+
+Beginner bilingual compose / copy / review guidance, direct feedback-driven repair, explicitly sourced status tables and preservation of source-linked limits. [0.42.4](Milestones/PROMPT-STUDIO-0424-ACCEPTANCE.md).
+
 ## Prompt Studio 0.42.3
 
 Count evidence disambiguation, singular key matching and compact bilingual JSON extraction with explicit access controls. [0.42.3](Milestones/PROMPT-STUDIO-0423-ACCEPTANCE.md).

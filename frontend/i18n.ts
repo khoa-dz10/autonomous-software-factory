@@ -4,6 +4,12 @@ const storageKey = 'asf.studio.locale';
 // The English source phrases are stable catalog keys. Keep identifiers and user data
 // outside the catalog; translate only UI-owned text.
 const vietnamese: Record<string, string> = {
+  'Paste your task and any source facts here. Generate the prompt; extra settings are optional.': 'Dán đề bài và dữ kiện nguồn vào ô bên dưới. Bấm Tạo prompt. Các tùy chỉnh khác có thể để nguyên.',
+  'Paste the AI answer below. Check the automatic feedback, then write what needs fixing. Generate a repair prompt and paste it into the same AI chat.': 'Dán câu trả lời AI. Xem kiểm định tự động và ghi phần cần sửa. Bấm Tạo prompt sửa kết quả rồi dán vào cùng cuộc trò chuyện AI.',
+  'Copy this prompt, open your preferred AI chat and paste it there. Return here with the answer.': 'Sao chép prompt, mở cuộc trò chuyện AI bạn dùng và dán vào đó. Khi AI trả lời, quay lại đây bấm Đánh giá kết quả.',
+  'The original prompt is shown here. Paste your AI answer on the left to review it.': 'Đây là prompt ban đầu. Dán câu trả lời AI vào ô bên trái để đánh giá.',
+  'Copy the repair or continuation prompt into the same AI chat. Paste its next answer on the left.': 'Sao chép prompt sửa hoặc tiếp tục vào cùng cuộc trò chuyện AI. Dán câu trả lời mới vào ô bên trái.',
+
   'Plan & context': 'Kế hoạch',
   'Project plan and context': 'Kế hoạch và ngữ cảnh dự án',
   'Save project decisions and resume sessions.': 'Lưu quyết định, kế hoạch và tiếp tục phiên làm việc.',
@@ -56,7 +62,7 @@ const vietnamese: Record<string, string> = {
   'Proposed restoration from the prepared source draft': 'Đề xuất khôi phục từ mẫu gốc đã soạn',
   'Proposed local format repair': 'Kết quả đề xuất sửa định dạng (giữ nguyên dữ liệu)',
   'Copy repaired result': 'Sao chép kết quả đã sửa',
-  'Generate targeted recovery prompt': 'Tạo prompt khôi phục theo lỗi',
+  'Generate targeted recovery prompt': 'Tạo prompt sửa kết quả',
   'Targeted recovery ready to copy.': 'Prompt khôi phục đã sẵn sàng để sao chép.',
   'No automatic issue detected for recovery.': 'Chưa phát hiện lỗi tự động để tạo prompt khôi phục.',
   'No supported automatic checks. Review manually.': 'Chưa có tiêu chí tự động được hỗ trợ. Hãy đánh giá thủ công.',

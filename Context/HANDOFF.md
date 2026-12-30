@@ -1,5 +1,9 @@
 # Tiếp quản theo mục tiêu ASF
 
+## Prompt Studio 0.42.4
+
+Beginner workflow, document-cited evidence tables and feedback-driven recovery. The exact prior 29 UI prompts were preserved. The assisted handoff is still below full acceptance on Qwen3 1.7B; human effort and masked independent review remain open. Check the exact new Windows installer and CI before publication. [0.42.4](Milestones/PROMPT-STUDIO-0424-ACCEPTANCE.md).
+
 ## Prompt Studio 0.42.3
 
 Windows candidate. Both count regressions passed. Paired participant and masked independent review data for this version remain outstanding. Verify CI on the exact PR and the Windows package before official release. [0.42.3](Milestones/PROMPT-STUDIO-0423-ACCEPTANCE.md).

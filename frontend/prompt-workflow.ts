@@ -307,6 +307,25 @@ export function taskOutput(content:string,language:PromptRecord['language'],acce
   const rules:string[]=[];
   if(access!=='portable') rules.push(withTargetAccess('',language,access).trim());
   const requirements:string[]=[];
+  // A cited evidence table benefits from a schema that binds each status to its source.
+  const citedRecords=[...content.matchAll(/^\s*\[([A-Za-z0-9_-]+)\]\s+([^:\n|]+):\s*(PASS(?:ED)?|FAIL(?:ED)?|NOT TESTED|UNTESTED|ĐẠT|KHÔNG ĐẠT|CHƯA KIỂM THỬ)[: ]+([^|\n]+)$/gimu)];
+  if(citedRecords.length>=2 && /\bbảng\b|\btable\b/iu.test(content)){
+    requirements.push(vi?
+      'Bảng đúng 3 cột dưới đây. Dịch mô tả phép kiểm sang tiếng Việt; giữ nguyên trạng thái và nguồn. Chỉ dùng các hàng thuộc phạm vi yêu cầu.':
+      'Use exactly the three columns below. Keep the full test description, recorded status and source. Include only rows in the requested scope.');
+    requirements.push(vi?'| Hạng mục | Trạng thái | Nguồn |':'| Test item | Status | Source |','|---|---|---|',
+      ...citedRecords.map(([,id,document,status,description])=>'| '+description.trim()+' | '+status+' | ['+id+'] '+document.trim()+' |'));
+    const resultIds=new Set(citedRecords.map(record=>record[1].toLowerCase()));
+    const references=[...content.matchAll(/^\s*\[([A-Za-z0-9_-]+)\]\s+([^:\n|]+):\s*([^\n]+)$/gmu)]
+      .filter(record=>!resultIds.has(record[1].toLowerCase()));
+    requirements.push(vi?
+      'Ngoài bảng, viết giới hạn và bước kiểm chứng tiếp theo. Giữ đầy đủ giới hạn đã nêu, kể cả nguồn không phải kết quả kiểm thử:':
+      'Outside the table, state the limits and next verification. Preserve every stated limit, including sources that are not test outcomes:');
+    requirements.push(...references.map(([,id,document,detail])=>'['+id+'] '+document+': '+detail));
+    requirements.push(vi?
+      'Kiểm chứng đề xuất: nêu một thao tác cụ thể và điều kiện đạt quan sát được. Dịch phần mô tả và giới hạn sang tiếng Việt, giữ thuật ngữ kỹ thuật và mã nguồn.':
+      'Proposed verification: specify a concrete test and an observable pass condition. Preserve technical terms and source identifiers.');
+  }
   const periods=scheduleFacts(content);
   const stock=balanceFacts(content);
   const message=/thông báo|tin nhắn|tuyển sinh|bài đăng|bài viết|email|\b(?:post|message|notice|announcement|admissions?)\b/i.test(content);

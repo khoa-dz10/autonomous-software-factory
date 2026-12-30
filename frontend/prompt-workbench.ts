@@ -297,7 +297,7 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
   });
   const recover=button('Generate targeted recovery prompt',()=>{
     refreshAutomaticReview();
-    try{output.value=buildRecoveryPrompt(originalPrompt(),record.review.result,validation,record.language);
+    try{output.value=buildRecoveryPrompt(originalPrompt(),record.review.result,validation,record.language,record.review.evidence);
       output.dataset.continuation='true';message('Targeted recovery ready to copy.');output.focus();}
     catch{output.value='';message('No automatic issue detected for recovery.');}
   });
@@ -335,7 +335,7 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
     bindText(repairLabel,proposalLabel);
     repairText.value=validation.repaired??'';
     repairLabel.hidden=repairText.hidden=copyRepair.hidden=validation.repaired===undefined;
-    recover.disabled=!failed.length;
+    recover.disabled=!record.review.result.trim() || (!failed.length&&!record.review.evidence.trim());
   }
   section.append(automaticReview);
   const criteriaPanel=document.createElement('div');

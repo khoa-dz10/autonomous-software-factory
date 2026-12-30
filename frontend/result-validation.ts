@@ -258,7 +258,40 @@ function statusStatements(text:string){
 
 export function testEvidenceIssue(source:string,answer:string,language:ValidationLanguage,request=''):ResultCheck|undefined {
   const vi=language==='vi';
-  const claims=statusStatements(answer);
+  // Explicit document citations in a user's brief are evidence for that named item.
+  // They do not certify any other claim or turn desired outcomes into proof.
+  const cited=new Map<string,{state:TestState;document:string}[]>();
+  for(const line of (source+'\n'+request).split(/\r?\n/u)){
+    const match=line.match(/^\s*\[([A-Za-z0-9_-]{1,40})\]\s+([^:\n]+\.[A-Za-z0-9]{1,8}):\s*(.+)$/u);
+    if(!match || !/^(?:pass(?:ed)?|fail(?:ed)?|not tested|untested|đạt|không đạt|chưa kiểm thử)(?=\s|:|$)/iu.test(match[3]))continue;
+    const facts=statusStatements(match[3]);
+    if(facts.length!==1)continue;
+    const key=match[1].toLowerCase();
+    const entries=cited.get(key)??[];
+    entries.push({state:facts[0].state,document:match[2].toLowerCase()});
+    cited.set(key,entries);
+  }
+  const remaining:string[]=[];
+  for(const line of answer.split(/\r?\n/u)){
+    const cells=line.trim().replace(/^\||\|$/gu,'').split('|').map(cell=>cell.trim());
+    if(cells.length!==3){remaining.push(line);continue;}
+    const ids=[...cited.keys()].filter(id=>cells[0].toLowerCase()===id ||
+      [cells[0],cells[2]].some(cell=>cell.toLowerCase().includes('['+id+']')));
+    if(ids.length!==1){remaining.push(line);continue;}
+    const id=ids[0];
+    const evidence=cited.get(id)!;
+    const states=statusStatements(cells[1]);
+    const description=cells[0].replace(new RegExp('^\\[?'+id+'\\]?\\s*[-:–—]?\\s*$','iu'),'').trim();
+    const correct=states.length===1 && !states[0].subject && evidence.every(fact=>fact.state===states[0].state);
+    const references=evidence.every(fact=>cells[2].toLowerCase().includes(fact.document));
+    if(!description || !correct || !references){
+      return {id:'test-evidence',label:vi?'Bằng chứng kiểm thử':'Test evidence',passed:false,
+        detail:'['+id.toUpperCase()+'] — '+(vi?'Ghi tên phép kiểm, đúng trạng thái và tên tài liệu nguồn.':'Provide the test description, exact source status and document name.')};
+    }
+    // The dedicated status cell was checked. Other text remains subject to the normal guard.
+    remaining.push(cells[0]+' | '+cells[2]);
+  }
+  const claims=statusStatements(remaining.join('\n'));
   if(!claims.length)return;
   // Requirements may quote desired outcomes. They can limit a claim but cannot certify one.
   const facts=[...statusStatements(source),...statusStatements(request).filter(row=>row.state==='unknown')];
@@ -318,17 +351,23 @@ export function validateResult(request:string,originalPrompt:string,answer:strin
   return result;
 }
 
-export function buildRecoveryPrompt(originalPrompt:string,answer:string,validation:ResultValidation,language:ValidationLanguage):string {
+export function buildRecoveryPrompt(originalPrompt:string,answer:string,validation:ResultValidation,language:ValidationLanguage,feedback=''):string {
   const failures=validation.checks.filter(check=>!check.passed);
-  if(!originalPrompt.trim()||!answer.trim()||!failures.length)throw new Error('No detected issue to recover.');
+  const note=feedback.trim();
+  if(!originalPrompt.trim()||!answer.trim()||(!failures.length&&!note))throw new Error('No detected issue to recover.');
   const vi=language==='vi';
-  const issues=failures.map(check=>check.label+' — '+check.detail).join('\n');
+  const issues=[...failures.map(check=>check.label+' — '+check.detail), ...(note ? [(vi?'Nhận xét người dùng: ':'User feedback: ')+note] : [])].join('\n');
   if(failures.some(check=>check.id==='test-evidence')){
     const guard=vi
       ?'Đối chiếu riêng từng hạng mục với biên bản gốc. Giữ nguyên trạng thái nguồn. Thiếu biên bản: chưa xác minh. Không suy ra đã kiểm thử từ kết quả của hạng mục khác. Trả lại đúng định dạng.'
       :'Check each item against its own record. Preserve the exact source status. Without a record use unverified. Never infer execution from another test. Return the requested format.';
     // Omit the unsupported answer and untrusted field labels from the next request.
-    return [guard,originalPrompt].join('\n\n');
+    return [guard,...(note?[(vi?'Nhận xét người dùng: ':'User feedback: ')+note]:[]),originalPrompt].join('\n\n');
+  }
+  // A generated cited table contains all the source facts needed to regenerate it.
+  // Repeating a flawed table can anchor a small model to its earlier answer.
+  if(note && /\| (?:Hạng mục \| Trạng thái \| Nguồn|Test item \| Status \| Source) \|/u.test(originalPrompt)){
+    return [originalPrompt,vi?'Tạo lại thành phẩm từ dữ kiện nguồn. Sửa theo nhận xét sau:':'Regenerate the deliverable from the supplied records. Address this feedback:',issues].join('\n\n');
   }
   const start=vi?'Sửa kết quả theo lỗi kiểm định sau. Giữ nguyên mục tiêu, dữ kiện, quyền và giới hạn của nhiệm vụ gốc. Chỉ trả thành phẩm đã sửa.':'Correct the detected issues. Preserve the original goal, facts, permissions and limits. Return only the corrected deliverable.';
   if(validation.exactDraft!==undefined){
