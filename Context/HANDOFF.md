@@ -1,5 +1,18 @@
 # Tiếp quản theo mục tiêu ASF
 
+## Prompt Studio 0.42.3
+
+Windows candidate. Both count regressions passed. Paired participant and masked independent review data for this version remain outstanding. Verify CI on the exact PR and the Windows package before official release. [0.42.3](Milestones/PROMPT-STUDIO-0423-ACCEPTANCE.md).
+
+## Prompt Studio 0.42.2 · Update 3
+
+Local candidate. Review the 26 paired handoffs and two count errors. Collect paired participant effort and independent masked judgments on this version before official publication. [0.42.2](Milestones/PROMPT-STUDIO-0422-ACCEPTANCE.md).
+
+## Prompt Studio 0.42.1 · Update 3
+
+Prompt Studio 0.42.1 runs the evidence guard on paste, verdict, context changes, restore and continuation. Read [the field results](Milestones/PROMPT-STUDIO-0421-ACCEPTANCE.md). Studio 13/18 vs ordinary 10/18; 331.1 vs 404.7 estimated tokens per acceptance. All three negative testing statuses were preserved. Obtain paired human effort and masked review responses before the official GitHub release.
+
+
 ## Prompt Studio 0.41.0
 
 PROMPT-STUDIO-041: use Plan & context to create a project, edit steps, auto-resume, save checkpoints and export JSON. Verify final CI/release before making publication claims.

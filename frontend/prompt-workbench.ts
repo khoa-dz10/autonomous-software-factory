@@ -2,7 +2,7 @@ import {draftFromIdea, ideaQuestions, ideaPrompt} from './idea-intake.js';
 import {briefKeys, promptKinds, targetAccessOptions, reviewCriteria, criteriaReady, buildClarification, buildContinuation, buildPrompt, clarificationFields, emptyRecord, parseRecord,
   type BriefKey, type PromptRecord} from './prompt-workflow.js';
 import {bindText, t} from './i18n.js';
-import {buildRecoveryPrompt, validateResult, type ResultValidation} from './result-validation.js';
+import {buildRecoveryPrompt, validateResult, testEvidenceIssue, type ResultValidation} from './result-validation.js';
 
 const storageKey = 'asf.prompt-workbench.v1';
 const labels: Record<BriefKey,string> = {
@@ -137,7 +137,7 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
   const kind=document.createElement('select');kind.id='brief-kind';
   const kindLabels:Record<PromptRecord['kind'],string>={
     task:'Task instructions',master:'Master prompt',research:'Research prompt',plan:'Planning prompt',
-    review:'Review prompt',debug:'Debug prompt',recovery:'Recovery prompt',handoff:'Handoff prompt',
+    review:'Review prompt',audit:'Audit prompt',debug:'Debug prompt',recovery:'Recovery prompt',handoff:'Handoff prompt',
     optimize:'Optimization prompt',acceptance:'Acceptance prompt'
   };
   for(const value of promptKinds){
@@ -177,12 +177,20 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
     message('');
   }
   let contextProvider:()=>string=()=>'';
+  let evidenceProvider:()=>string=()=>'';
+  function testConflict(){
+    const request=[record.brief.idea,record.brief.constraints].join('\n');
+    return testEvidenceIssue(evidenceProvider(),record.review.result,record.language,request);
+  }
   function basePrompt():string {
     return record.assisted && record.kind==='task'
       ? ideaPrompt(record.brief,record.language,record.targetAccess)
       : buildPrompt(record.brief,record.language,record.kind,record.targetAccess);
   }
-  function originalPrompt():string { return basePrompt()+contextProvider(); }
+  function originalPrompt():string {
+    const context=contextProvider();
+    return context?context+'\n\n'+basePrompt():basePrompt();
+  }
   const generate=button('Generate prompt',()=>{
     if(!record.brief.idea.trim()){
       message('Enter your idea before generating a prompt.');
@@ -258,7 +266,11 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
     const option=document.createElement('option');option.value=value;bindText(option,()=>t(key));verdict.append(option);
   }
   verdict.addEventListener('change',()=>{
-    if(verdict.value==='accepted' && !criteriaReady(record)){
+    if(verdict.value==='accepted' && testConflict()){
+      verdict.value='pending';record.review.verdict='pending';
+      refreshAutomaticReview();
+      message('Resolve the unsupported test claim first.');
+    }else if(verdict.value==='accepted' && !criteriaReady(record)){
       verdict.value='pending';record.review.verdict='pending';
       message('Verify every criterion with evidence first.');
     }else record.review.verdict=verdict.value as PromptRecord['review']['verdict'];
@@ -304,6 +316,11 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
         const sourceIdea=draft && briefKeys.every(k=>k==='target'||draft[k]===record.brief[k])?record.brief.idea:undefined;
         validation=validateResult(request,basePrompt(),record.review.result,record.language,sourceIdea);
       }catch{/* Incomplete or unsupported brief: retain manual review. */}
+    }
+    const issue=testConflict();
+    if(issue){
+      validation={checks:[...validation.checks,issue],rawFormat:validation.rawFormat};
+      if(record.review.verdict==='accepted')record.review.verdict=verdict.value='pending';
     }
     coverage.hidden=!validation.rawFormat || validation.checks.some(c=>c.id==='exact' || c.id.endsWith('-facts'));
     automaticChecks.replaceChildren();
@@ -364,6 +381,10 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
   section.append(prepareReview,criteriaPanel);
   const continuePrompt=button('Generate continuation',()=>{
     if(showQuestions()){output.value='';message('Finish the questions in Compose first.');return;}
+    refreshAutomaticReview();
+    if(record.review.verdict!=='revise' && testConflict()){
+      output.value='';message('Resolve the unsupported test claim first.');return;
+    }
     try{output.value=buildContinuation(record,originalPrompt());output.dataset.continuation='true';message('Continuation ready to copy.');output.focus();}
     catch{output.value='';message('Complete the brief, result, verdict and evidence first.');}
   });
@@ -419,9 +440,10 @@ export function mountPromptWorkbench(anchor: HTMLElement) {
     generate,clarify,clarificationLinks,output,copy,status,result,verdict,evidence,criteriaPanel,
     transfer,exportRecord,importRecord,save,load,prepareReview,continuePrompt,automaticReview,recover,
     snapshot:()=>({record:parseRecord(record),output:output.value,continuation:!!output.dataset.continuation}),
-    restoreSession:(next:{record:PromptRecord;output:string;continuation:boolean})=>{record=parseRecord(next.record);renderRecord();output.value=next.output;if(next.continuation)output.dataset.continuation='true';else delete output.dataset.continuation;},
+    restoreSession:(next:{record:PromptRecord;output:string;continuation:boolean})=>{record=parseRecord(next.record);renderRecord();output.value=next.continuation&&testConflict()?'':next.output;if(next.continuation&&output.value)output.dataset.continuation='true';else delete output.dataset.continuation;},
     setContextProvider:(provider:()=>string)=>{contextProvider=provider;},
-    invalidateContext:()=>{invalidate();},
+    setEvidenceProvider:(provider:()=>string)=>{evidenceProvider=provider;},
+    invalidateContext:()=>{invalidate();refreshAutomaticReview();},
     usePlanStep:(title:string,deliverable:string,checks:string)=>{record.assisted=false;delete record.pendingAnswer;answer.value='';record.brief.task=[title,deliverable].filter(Boolean).join('\n');fields.task.value=record.brief.task;record.brief.acceptance=checks;fields.acceptance.value=checks;record.review={result:'',verdict:'pending',evidence:''};result.value=evidence.value='';resetCriteria();showQuestions();invalidate();},
     onRestore:(action:()=>void)=>{afterLoad=action;},
     clear:()=>{

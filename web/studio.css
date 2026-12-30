@@ -210,6 +210,7 @@ body.studio {
 .studio .project-body {display:grid;gap:12px}
 .studio .project-field {min-width:0}
 .studio .project-field textarea,.studio .project-field input,.studio .project-field select {width:100%;margin:3px 0 8px}
+.studio .project-field input[type=checkbox] {width:auto}
 .studio .plan-step {border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0;min-width:0}
 .studio .plan-step legend {padding:0 6px;font-weight:700}
 .studio .plan-step textarea {min-height:58px}

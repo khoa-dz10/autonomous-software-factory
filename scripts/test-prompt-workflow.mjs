@@ -152,3 +152,43 @@ assert.match(enOutput,/If workspace access is available/);
 assert.match(enOutput,/Never claim verification/);
 assert.match(m.taskOutput('Write an announcement. Leave blank.','en','portable'),/Preserve the requested blanks/);
 console.log('Prompt quality guidance and existing access constraints PASS');
+
+for(const language of ['vi','en']){
+  const record={...m.emptyRecord(),kind:'audit',language,brief:{...placeholders,target:''}};
+  const restored=m.parseRecord(JSON.parse(JSON.stringify(record)));
+  assert.equal(restored.kind,'audit');
+  const prompt=m.buildPrompt(restored.brief,language,restored.kind,'workspace');
+  assert.match(prompt,language==='vi'?/chưa đủ bằng chứng/:/insufficient evidence/);
+  assert.match(prompt,language==='vi'?/Chỉ đọc, dừng khi thiếu quyền/:/Read only and stop if access is missing/);
+  assert.ok(prompt.includes(restored.brief.constraints.trim()));
+}
+
+const contract={idea:'Delivery audit',audience:'Owner',scope:'JSON with keys owner and state.',
+  constraints:'Use provided evidence only. Output JSON only. Never send or edit files.',
+  acceptance:'Use the requested keys. No extra fields.',task:'Read the dispatch state.',target:''};
+const slim=m.buildPrompt(contract,'en','task','workspace');
+for(const item of Object.values(contract))if(item)assert.ok(slim.includes(item));
+assert.match(slim,/workspace access/);
+assert.ok(slim.includes('JSON only: "owner","state"'));
+assert.doesNotMatch(m.buildPrompt({...contract,scope:'JSON with keys owner and state and date.'},'en'),/JSON only: "/);
+assert.doesNotMatch(m.buildPrompt({...contract,scope:'CSV or JSON with keys a and b.'},'en'),/JSON only: "/);
+
+assert.deepEqual(m.jsonFieldPair('JSON gồm price và units.'),['price','units']);
+assert.deepEqual(m.jsonFieldPair('JSON gồm price và units và total.'),[]);
+assert.deepEqual(m.jsonFieldPair('JSON keys Name and name.'),[]);
+assert.deepEqual(m.jsonFieldPair('JSON fields a and b, plus c.'),[]);
+assert.deepEqual(m.jsonFieldPair('CSV keys name and amount.'),[]);
+const statusBrief={...contract,scope:'JSON keys ready and pending. Keep status words.'};
+assert.match(m.buildPrompt(statusBrief,'en'),/Extract exact facts. Keys: "ready","pending"/);
+assert.match(m.buildPrompt({...contract,scope:'JSON gồm x và y dạng chuỗi.'},'vi'),/nghĩa từng khóa/);
+
+const simple={...contract,constraints:'Use supplied evidence only. Output JSON without Markdown. Do not edit files.'};
+const quick=m.buildPrompt(simple,'en','task','portable');
+assert.equal(quick.split('\n').length,6);
+for(const field of Object.values(simple))assert.ok(quick.includes(field));
+assert.match(m.buildPrompt(simple,'en','task','workspace'),/workspace access/);
+assert.ok(!m.isSimpleExtraction({...simple,scope:'JSON array with keys alpha and beta.'}));
+assert.ok(!m.isSimpleExtraction({...simple,scope:'JSON keys owner and state. Keep status words.'}));
+assert.ok(!m.isSimpleExtraction({...simple,constraints:'Output JSON without Markdown.'}));
+assert.ok(!m.isSimpleExtraction({...simple,task:'Line 1\nLine 2'}));
+assert.match(m.buildPrompt(simple,'en','audit'),/audit/i);

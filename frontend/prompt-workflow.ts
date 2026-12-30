@@ -39,7 +39,7 @@ export const briefKeys = ['idea','audience','scope','constraints','acceptance','
 export type BriefKey = typeof briefKeys[number];
 // The target name is optional metadata. Access is confirmed separately.
 const requiredBriefKeys = briefKeys.filter(key => key !== 'target');
-export const promptKinds = ['task','master','research','plan','review','debug','recovery','handoff','optimize','acceptance'] as const;
+export const promptKinds = ['task','master','research','plan','review','audit','debug','recovery','handoff','optimize','acceptance'] as const;
 export type PromptKind = typeof promptKinds[number];
 const instructions:Record<PromptKind,Record<PromptRecord['language'],string>>={
   task:{vi:'Thực hiện nhiệm vụ hiện tại và cung cấp kết quả có thể kiểm tra.',en:'Perform the current task and provide verifiable results.'},
@@ -47,6 +47,10 @@ const instructions:Record<PromptKind,Record<PromptRecord['language'],string>>={
   research:{vi:'Đề xuất cách nghiên cứu, kiểm tra nguồn và nêu mức độ chắc chắn.',en:'Plan the research, check sources and state uncertainty.'},
   plan:{vi:'Chia công việc thành các bước có phụ thuộc và tiêu chí nghiệm thu.',en:'Break work into steps with dependencies and acceptance criteria.'},
   review:{vi:'Rà soát theo tiêu chí, xếp mức độ vấn đề và đưa bằng chứng.',en:'Review against the criteria, prioritize findings and provide evidence.'},
+  audit:{
+    vi:'Kiểm toán từng yêu cầu theo bằng chứng được phép truy cập. Ghi nguồn, kết luận đạt, chưa đạt hoặc chưa đủ bằng chứng và cách kiểm tra lại. Tách dữ kiện khỏi giả định. Chỉ đọc, dừng khi thiếu quyền.',
+    en:'Audit each requirement against authorized evidence. Cite its source, mark pass, fail or insufficient evidence, and give a reproducible check. Separate facts from assumptions. Read only and stop if access is missing.'
+  },
   debug:{vi:'Tái hiện lỗi, kiểm tra giả thuyết và xác minh cách sửa.',en:'Reproduce the issue, test hypotheses and verify the fix.'},
   recovery:{vi:'Xác định trạng thái còn thiếu, đề xuất cách khôi phục và cách xác minh.',en:'Identify missing state, propose recovery and explain verification.'},
   handoff:{vi:'Tóm tắt quyết định, trạng thái, bằng chứng và việc tiếp theo cho AI nhận bàn giao.',en:'Summarize decisions, state, evidence and next actions for the receiving AI.'},
@@ -122,16 +126,70 @@ export function buildClarification(brief: PromptBrief, language: PromptRecord['l
   return clarificationFields(brief).map(key => contextual[key] ?? clarificationQuestions[language][key]).join('\n');
 }
 
+export function requiresExactStatus(scope:string):boolean {
+  return /\bstatus(?:es)?\b|trạng thái/iu.test(scope);
+}
+
+export function jsonFieldPair(scope:string):string[] {
+  if(!/\bJSON\b/i.test(scope))return [];
+  const pair=scope.match(/(?:^|\s)(?:keys?|fields?|integers?|numbers?|khóa|gồm|số nguyên)\s+([A-Za-z_]\w{0,63})\s+(?:and|và)\s+([A-Za-z_]\w{0,63})(?=[.,\s]|$)/iu);
+  if(!pair || pair[1].toLowerCase()===pair[2].toLowerCase())return [];
+  const rest=scope.slice((pair.index??0)+pair[0].length);
+  if(!/[,;]|(?:^|\s)(?:and|or|và|hoặc)(?=\s|$)/iu.test(rest)){
+    return pair.slice(1);
+  }
+  return [];
+}
+
+// A short extraction contract supplies both the evidence boundary and the output rule.
+export function isSimpleExtraction(brief:PromptBrief):boolean {
+  const {scope,constraints}=brief;
+  return /\bJSON\b/iu.test(scope) && /\b(?:keys?|fields?)\b|khóa/iu.test(scope)
+    && /(?:use (?:confirmed|supplied|provided) [^.\n]{0,48} only|chỉ dùng (?:dữ liệu|dữ kiện))/iu.test(constraints)
+    && /(?:output JSON without|chỉ trả JSON, không)/iu.test(constraints)
+    && !/\b(?:array|stock|schedule|csv|status)\b|trạng thái|mảng|tồn kho|lịch trình/iu.test(scope)
+    && [brief.idea,brief.audience,scope,constraints,brief.acceptance,brief.task].every(item=>item.length<=200&&!/[\r\n]/u.test(item));
+}
+
 export function buildPrompt(brief: PromptBrief, language:PromptRecord['language']='vi',kind:PromptKind='task',targetAccess:TargetAccess='portable'): string {
   if (clarificationFields(brief).length) throw new Error('Complete the brief first.');
-  const labels = language === 'vi'
-    ? ['Nhiệm vụ hiện tại','Ý tưởng và mục tiêu dự án','Đối tượng sử dụng','Phạm vi',
-       'Giới hạn và quyền thực hiện','Tiêu chí nghiệm thu']
-    : ['Current task','Project idea and goal','Audience','Scope',
-       'Constraints and permissions','Acceptance criteria'];
   const values = [brief.task,brief.idea,brief.audience,brief.scope,brief.constraints,brief.acceptance];
-  const lines = values.map((value,index)=>labels[index]+': '+value.trim());
-  if(kind==='task') return taskOutput(lines.join('\n'),language,targetAccess);
+  const vi=language==='vi';
+  const compact=kind==='task';
+  const labels=compact
+    ? (vi?['Việc','Mục tiêu','Cho','Phạm vi','Giới hạn và quyền','Tiêu chí nghiệm thu']
+         :['Task','Goal','For','Scope','Limits and permissions','Acceptance criteria'])
+    : (vi?['Nhiệm vụ hiện tại','Ý tưởng và mục tiêu dự án','Đối tượng sử dụng','Phạm vi','Giới hạn và quyền thực hiện','Tiêu chí nghiệm thu']
+         :['Current task','Project idea and goal','Audience','Scope','Constraints and permissions','Acceptance criteria']);
+  const lines=values.map((value,index)=>labels[index]+': '+value.trim());
+  if(compact){
+    if(isSimpleExtraction(brief)){
+      const fields=[brief.idea,brief.audience,brief.scope,brief.constraints,brief.acceptance,brief.task];
+      return withTargetAccess(fields.map(value=>value.trim()).join('\n'),language,targetAccess);
+    }
+    const request=lines.join('\n');
+    // A structured output contract already carries the format, limits and checks.
+    // Keep the original fields verbatim, including permissions and verification.
+    if(/\bJSON\b/i.test(brief.scope)&&/(?:only (?:output )?json|output json only|json only|chỉ (?:xuất|trả) json)/iu.test(brief.constraints)
+      && !/\b(?:csv|schedule|stock|array)\b|lịch trình|tồn kho|mảng/iu.test(request)){
+      const compactRequest=[
+        brief.idea.trim()+' · '+brief.audience.trim(),brief.task.trim(),brief.scope.trim(),
+        brief.constraints.trim(),brief.acceptance.trim()
+      ];
+      const keys=jsonFieldPair(brief.scope);
+      if(!keys.length)compactRequest.push(vi?'Dừng nếu thiếu dữ kiện.':'Stop if facts are missing.');
+      else if(requiresExactStatus(brief.scope)){
+        const names=keys.map(key=>JSON.stringify(key)).join(',');
+        compactRequest.push((vi?'Trích đúng dữ kiện. Khóa: ':'Extract exact facts. Keys: ')+names);
+      }else if(/\bstrings?\b|chuỗi/iu.test(brief.scope)){
+        compactRequest.push(vi?'Gán giá trị theo nghĩa từng khóa.':'Match each key to its value by meaning.');
+      }else{
+        compactRequest.push((vi?'Chỉ xuất JSON: ':'JSON only: ')+keys.map(key=>JSON.stringify(key)).join(','));
+      }
+      return withTargetAccess(compactRequest.join('\n'),language,targetAccess);
+    }
+    return taskOutput(request,language,targetAccess);
+  }
   lines.push(instructions[kind][language]);
   lines.push(language === 'vi'
     ? 'Nêu giả định, dùng quyền hiện có và dừng trước hành động ngoài phạm vi.'

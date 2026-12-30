@@ -1,5 +1,18 @@
 # Lộ trình
 
+## Prompt Studio 0.42.3
+
+Đã sửa hai lỗi đếm và đo lại 26 bài hồ sơ cùng ba bài ngắn. Chờ đo người dùng, phiếu chấm độc lập và kết quả PR trước khi phát hành chính thức. [0.42.3](Milestones/PROMPT-STUDIO-0423-ACCEPTANCE.md).
+
+## Prompt Studio 0.42.2
+
+Đã đo token và lỗi bàn giao. Chờ dữ liệu người dùng theo cặp, phiếu chấm độc lập và xác nhận bản phát hành. [0.42.2](Milestones/PROMPT-STUDIO-0422-ACCEPTANCE.md).
+
+## Prompt Studio 0.42.1 · Update 3
+
+[Kết quả thử nghiệm 0.42.1](Milestones/PROMPT-STUDIO-0421-ACCEPTANCE.md) ghi nhận 13/18 nhiệm vụ đạt, giữ đúng ba trạng thái chưa kiểm thử. Đang chờ dữ liệu người dùng trên ứng viên và đánh giá độc lập. Chưa tạo bản phát hành chính thức.
+
+
 ## Prompt Studio 0.41.0
 
 Update 2 implements project planning, long-term context, session recovery and bilingual field help. Next: independent real-world outcome and user-effort evaluation.

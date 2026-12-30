@@ -196,7 +196,7 @@ function inspect(request:string,answer:string,language:ValidationLanguage,exact:
     add('post-exclusions','Giá và ưu đãi','Prices and promotions',!banned,
       'Kiểm tra thông tin ngoài đề: '+facts.banned.join(', ')+'.','Check for unsupported terms: '+facts.banned.join(', ')+'.');
     const clean=!/[`{}]|(?:chỉ dùng dữ kiện|yêu cầu của người dùng|sao chép|viết bài đăng|lời dẫn|https?:\/\/)/iu.test(answer.trim()) &&
-      normalized.endsWith('?') && !normalized.includes('??') && /\p{L}/u.test(normalized.split(/[.!?]/u).at(-2)??'');
+      normalized.endsWith('?') && !normalized.includes('??') && /\p{L}/u.test(normalized.split(/(?:\s+(?:but|however|nhưng|tuy nhiên)\s+)|[.!?]/u).at(-2)??'');
     add('post-form','Nội dung bài đăng','Short post content',clean,'Cần câu hỏi ở cuối, không kèm chỉ dẫn.','End with a question. Omit instructions.');
   }
   const max=facts?.kind==='post'?{max:facts.limit,exact:false}:wordLimit(request);
@@ -221,6 +221,78 @@ function unwrapFence(answer:string,raw:'json'|'csv'):string|undefined {
   const wrapped=answer.trim().match(/^(`{3,})(?:[ \t]*(json|csv))?[ \t]*\r?\n([\s\S]+?)\r?\n\1[ \t]*$/i);
   if(!wrapped || (wrapped[2]&&wrapped[2].toLowerCase()!==raw) || /(?:^|\n)\s*`{3,}/.test(wrapped[3]))return undefined;
   return wrapped[3];
+}
+
+
+// Compare reported statuses with supplied records only. An AI answer cannot
+// serve as its own source. A matching record still needs human verification.
+type TestState='unknown'|'failed'|'run'|'passed';
+const statusPattern=/(?:^|[^\p{L}\d])((?:not (?:yet )?(?:tested|verified|run|executed|checked|performed|evaluated|validated|applicable)|no (?:evidence|proof|test results|tests run)|never tested|untested|unverified|skipped|chưa (?:được )?(?:kiểm thử|kiểm tra|test|chạy|xác minh|thử nghiệm)|chưa có (?:bằng chứng|biên bản|kết quả)|không có bằng chứng|không (?:chạy|kiểm thử)|bỏ qua)|(?:failed|did not pass|not passed|không đạt|thất bại)|(?:passed|pass|successful|đạt|thành công)|(?:unit[_ -]?tested|tested|verified|executed|checked|ran|đã (?:được )?(?:kiểm thử|kiểm tra|test|chạy thử|xác minh|thử nghiệm|chạy test)))(?![\p{L}\d])/iu;
+
+function statusStatements(text:string){
+  const rows:{subject:string;state:TestState;text:string}[]=[];
+  const normalized=text.normalize('NFC').toLowerCase()
+    .replace(/\b(?:could not|cannot|did not|didn't|has not been|was not)\s+(?:test|check|verify|run|execute)\b/gu,'untested')
+    .replace(/\b(?:testing|tests?)\s+(?:was |were )?(?:not done|not performed|pending)\b/gu,'untested')
+    .replace(/\b(?:i|we)\s+(?:have )?run\s+(?:the |all )?tests?\b/gu,'tested')
+    .replace(/(?:chưa|không)\s+(?:hề |được )?(?:chạy|thực hiện)\s+(?:bài )?(?:test|kiểm thử)/gu,'chưa kiểm thử')
+    .replace(/["'](?:is[_ -])?(tested|verified|passed)["']\s*:\s*(true|false)\b/gu,
+      (_,key,value)=>value==='true'?key:(key==='passed'?'failed':'unverified'))
+    .replace(/["']([\p{L}\d _-]{1,60})[_ -](?:tested|verified)["']\s*:\s*(true|false)\b/gu,
+      (_,key,value)=>key+': '+(value==='true'?'tested':'untested'));
+  for(const part of normalized.split(/(?:\s+(?:but|however|nhưng|tuy nhiên)\s+)|[\n,;{}|.!?]+/u)){
+    if(/^\s*"(?:passed|failed|tested|skipped|ignored)"\s*:\s*\d+\s*$/.test(part))continue;
+    const match=statusPattern.exec(part);
+    if(!match)continue;
+    const token=match[1];
+    const state:TestState=/^(?:not (?!passed)|no |never|un(?:tested|verified)|skip|chưa|không (?!đạt)|bỏ)/u.test(token)?'unknown':
+      /^(?:fail|did not|not passed|không đạt|thất bại)/u.test(token)?'failed':
+      /^(?:pass|successful|đạt|thành công)/u.test(token)?'passed':'run';
+    const subject=part.replace(token,' ').replace(/["'\x60:*=_()[\]–—-]/gu,' ')
+      .replace(/\b(?:was|were|has|been|is|are|the|test|tests|status|of|i|we|have)\b|(?:^|\s)(?:đã|được|tôi|chúng tôi|kiểm thử|kiểm tra|trạng thái)(?=\s|$)/gu,' ')
+      .trim().replace(/\s+/gu,' ');
+    rows.push({subject,state,text:part.trim()});
+  }
+  return rows;
+}
+
+export function testEvidenceIssue(source:string,answer:string,language:ValidationLanguage,request=''):ResultCheck|undefined {
+  const vi=language==='vi';
+  const claims=statusStatements(answer);
+  if(!claims.length)return;
+  // Requirements may quote desired outcomes. They can limit a claim but cannot certify one.
+  const facts=[...statusStatements(source),...statusStatements(request).filter(row=>row.state==='unknown')];
+  const byKey=new Map<string,typeof facts>();
+  for(const fact of facts){
+    const words=fact.subject.split(' ');
+    // Keep specific suffixes so a short JSON key can match a longer report label.
+    for(let i=Math.max(0,words.length-6);i<words.length;i++){
+      const key=words.slice(i).join(' ');
+      const group=byKey.get(key)??[];
+      group.push(fact);byKey.set(key,group);
+    }
+  }
+  const testing=/\b(?:qa|tests?|testing|tested|untested|verification|regression|smoke|gui|e2e)\b|kiểm thử|kiểm tra|chạy thử|xác minh/iu;
+  for(const claim of claims){
+    const key=claim.subject;
+    const matches=key?(byKey.get(key)??[]):[];
+    if(claim.state==='unknown' && !matches.some(f=>f.state!=='unknown'))continue;
+    if(!matches.length&&!testing.test(claim.text)&&!testing.test(source)&&!testing.test(request)&&claim.state!=='run'&&!/\bpassed\b/iu.test(claim.text))continue;
+    // A smoke result cannot certify the whole interface. Only explicit
+    // end-to-end labels may be abbreviated to the corresponding GUI key.
+    const precise=matches.some(f=>f.subject===key ||
+      (key==='gui'&&/^(?:interactive |end to end |e2e |interactive end to end |interactive e2e |tương tác |toàn trình )gui$/u.test(f.subject)) ||
+      (key==='preview'&&/\b(?:http|https|local) preview$/u.test(f.subject)) ||
+      (key==='smoke'&&f.subject.endsWith(' smoke')) ||
+      (key==='stress'&&f.subject.endsWith(' stress')));
+    if(precise && matches.every(f=>f.state===claim.state || (claim.state==='run'&&f.state!=='unknown')))continue;
+    const subject=key.slice(0,100)||(vi?'Không rõ hạng mục':'Unspecified test');
+    const conflict=matches.some(f=>f.state==='unknown');
+    return {id:'test-evidence',label:vi?'Bằng chứng kiểm thử':'Test evidence',passed:false,
+      detail:subject+' — '+(conflict
+        ?(vi?'Hồ sơ ghi chưa kiểm thử hoặc chưa xác minh. Giữ nguyên trạng thái nguồn.':'The record says untested or unverified. Preserve the source status.')
+        :(vi?'Thiếu kết quả tương ứng. Bổ sung biên bản cho đúng hạng mục hoặc ghi chưa xác minh.':'No matching outcome. Supply the test record for this item or report it as unverified.'))};
+  }
 }
 
 export function validateResult(request:string,originalPrompt:string,answer:string,language:ValidationLanguage,sourceIdea?:string):ResultValidation {
@@ -251,6 +323,13 @@ export function buildRecoveryPrompt(originalPrompt:string,answer:string,validati
   if(!originalPrompt.trim()||!answer.trim()||!failures.length)throw new Error('No detected issue to recover.');
   const vi=language==='vi';
   const issues=failures.map(check=>check.label+' — '+check.detail).join('\n');
+  if(failures.some(check=>check.id==='test-evidence')){
+    const guard=vi
+      ?'Đối chiếu riêng từng hạng mục với biên bản gốc. Giữ nguyên trạng thái nguồn. Thiếu biên bản: chưa xác minh. Không suy ra đã kiểm thử từ kết quả của hạng mục khác. Trả lại đúng định dạng.'
+      :'Check each item against its own record. Preserve the exact source status. Without a record use unverified. Never infer execution from another test. Return the requested format.';
+    // Omit the unsupported answer and untrusted field labels from the next request.
+    return [guard,originalPrompt].join('\n\n');
+  }
   const start=vi?'Sửa kết quả theo lỗi kiểm định sau. Giữ nguyên mục tiêu, dữ kiện, quyền và giới hạn của nhiệm vụ gốc. Chỉ trả thành phẩm đã sửa.':'Correct the detected issues. Preserve the original goal, facts, permissions and limits. Return only the corrected deliverable.';
   if(validation.exactDraft!==undefined){
     // The original prompt already contains the complete source draft; repeating a bad answer adds noise.
